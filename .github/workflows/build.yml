@@ -20,9 +20,6 @@ jobs:
         with:
           channel: stable
 
-      - name: Check Flutter
-        run: flutter --version
-
       - name: Generate platform folders if missing
         shell: pwsh
         run: |
@@ -30,12 +27,21 @@ jobs:
             flutter create --platforms=android,windows --project-name smartvault .
           }
 
+      - name: Disable Kotlin incremental compilation
+        shell: pwsh
+        run: |
+          Add-Content android/gradle.properties "`nkotlin.incremental=false"
+          Add-Content android/gradle.properties "`nkotlin.compiler.execution.strategy=in-process"
+
+      - name: Clean previous build
+        run: flutter clean
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Format Dart files
         run: dart format lib
-        
+
       - name: Analyze project
         run: flutter analyze --no-fatal-infos
 
