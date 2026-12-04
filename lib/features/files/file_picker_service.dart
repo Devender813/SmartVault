@@ -16,4 +16,14 @@ class FilePickerService {
       throw Exception('Unable to select files: $error');
     }
   }
+
+  static Future<String?> pickDirectory() async {
+    try {
+      return await FilePicker.platform.getDirectoryPath(
+        dialogTitle: 'Choose a folder for SmartVault',
+      );
+    } catch (error) {
+      throw Exception('Unable to select folder: $error');
+    }
+  }
 }
