@@ -8,36 +8,55 @@ class AndroidStorageService {
 
   static final Saf _saf = Saf();
 
-  /// Opens Android's folder picker and returns the selected folder URI.
-  static Future<String?> pickFolder() async {
-    if (!Platform.isAndroid) {
-      throw UnsupportedError(
-        'Android folder access is only available on Android.',
-      );
-    }
-
-    final selectedDirectory = await _saf.pickDirectory();
-
-    return selectedDirectory?.uri;
+  /// Opens Android's folder picker.
+  static Future<SafDocumentFile?> pickFolder() async {
+    _ensureAndroid();
+    return _saf.pickDirectory();
   }
 
-  /// Lists the files and folders inside a previously selected folder.
-  static Future<List<dynamic>> listFolder(String uri) async {
-    if (!Platform.isAndroid) {
-      throw UnsupportedError(
-        'Android folder access is only available on Android.',
-      );
-    }
+  /// Lists the contents of a selected folder.
+  static Future<List<SafDocumentFile>> listFolder(String uri) async {
+    _ensureAndroid();
 
-    return await _saf.list(uri);
+    final entries = await _saf.list(uri);
+
+    entries.sort((a, b) {
+      if (a.isDir != b.isDir) {
+        return a.isDir ? -1 : 1;
+      }
+
+      return a.name.toLowerCase().compareTo(
+            b.name.toLowerCase(),
+          );
+    });
+
+    return entries;
   }
 
-  /// Retrieves folder permissions previously granted by the user.
-  static Future<List<dynamic>> getSavedPermissions() async {
-    if (!Platform.isAndroid) {
-      return [];
-    }
+  /// Gets folder permissions saved by Android.
+  static Future<List<SafPersistedPermission>> getSavedPermissions() async {
+    _ensureAndroid();
+    return _saf.persistedPermissions();
+  }
 
-    return await _saf.persistedPermissions();
+  /// Copies an Android document into app cache so it can be
+  /// opened by external applications that require a local path.
+  static Future<String> copyFileToCache(
+    String uri,
+    String destinationPath,
+  ) async {
+    _ensureAndroid();
+
+    await _saf.copyToLocalFile(uri, destinationPath);
+
+    return destinationPath;
+  }
+
+  static void _ensureAndroid() {
+    if (!Platform.isAndroid) {
+      throw UnsupportedError(
+        'This operation is only supported on Android.',
+      );
+    }
   }
 }
