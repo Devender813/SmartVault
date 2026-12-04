@@ -37,11 +37,11 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   Future<void> _loadRoot() async {
     try {
-      final root =
-          await FileExplorerService.getRootDirectory();
+      final root = await FileExplorerService.getRootDirectory();
       await _openDirectory(root);
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         errorMessage = error.toString();
         isLoading = false;
@@ -69,6 +69,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         errorMessage = error.toString();
         isLoading = false;
@@ -98,10 +99,13 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       switch (sortOption) {
         case FileSortOption.nameAscending:
           return aName.compareTo(bName);
+
         case FileSortOption.nameDescending:
           return bName.compareTo(aName);
+
         case FileSortOption.size:
           return _getSize(b).compareTo(_getSize(a));
+
         case FileSortOption.foldersFirst:
           if (a is Directory && b is! Directory) return -1;
           if (a is! Directory && b is Directory) return 1;
@@ -114,19 +118,25 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   int _getSize(FileSystemEntity entity) {
     try {
-      if (entity is File) return entity.lengthSync();
+      if (entity is File) {
+        return entity.lengthSync();
+      }
     } catch (_) {}
+
     return 0;
   }
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
+
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
+
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
+
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -346,7 +356,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     int? size;
 
     try {
-      if (entity is File) size = await entity.length();
+      if (entity is File) {
+        size = await entity.length();
+      }
     } catch (_) {}
 
     if (!mounted) return;
@@ -425,6 +437,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -597,9 +610,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                     ),
                                   ),
                                   onTap: isDirectory
-                                      ? () => _openDirectory(
-                                            entity as Directory,
-                                          )
+                                      ? () => _openDirectory(entity)
                                       : () => _showFileDetails(entity),
                                   onLongPress: () =>
                                       _showItemActions(entity),
