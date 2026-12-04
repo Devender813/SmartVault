@@ -6,6 +6,7 @@ import 'package:open_filex/open_filex.dart';
 
 import 'file_explorer_service.dart';
 import 'file_operations_service.dart';
+import 'file_picker_service.dart';
 
 enum FileSortOption {
   nameAscending,
@@ -48,6 +49,18 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         errorMessage = error.toString();
         isLoading = false;
       });
+    }
+  }
+
+  Future<void> _chooseFolder() async {
+    try {
+      final path = await FilePickerService.pickDirectory();
+
+      if (path == null || path.isEmpty) return;
+
+      await _openDirectory(Directory(path));
+    } catch (error) {
+      _showMessage('Unable to choose folder: $error');
     }
   }
 
@@ -488,7 +501,6 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -519,6 +531,11 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Choose Folder',
+            onPressed: _chooseFolder,
+            icon: const Icon(Icons.folder_open),
+          ),
           IconButton(
             tooltip: 'Go up one folder',
             onPressed: canGoUp ? _goUp : null,
