@@ -16,34 +16,88 @@ class AndroidStorageScreen extends StatefulWidget {
 }
 
 class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
+  static const Color background = Color(0xFF101116);
+  static const Color surface = Color(0xFF1B1C24);
+  static const Color accent = Color(0xFF927CFF);
+
   String? _currentUri;
   String _folderName = 'Phone Storage';
 
   List<dynamic> _entries = [];
   final List<_FolderHistory> _history = [];
 
-  bool _loading = false;
+  bool _loading = true;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _chooseFolder();
+    _restoreOrChooseFolder();
+  }
+
+  /// Reopen the most recently approved folder if possible.
+  Future<void> _restoreOrChooseFolder() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final permissions =
+          await AndroidStorageService.getSavedPermissions();
+
+      if (permissions.isNotEmpty) {
+        permissions.sort(
+          (a, b) => b.persistedTime.compareTo(a.persistedTime),
+        );
+
+        for (final permission in permissions) {
+          if (!permission.read) continue;
+
+          try {
+            _history.clear();
+            _folderName = 'Phone Storage';
+
+            await _loadFolder(permission.uri);
+            return;
+          } catch (_) {
+            // Try another saved permission, if available.
+          }
+        }
+      }
+
+      await _chooseFolder();
+    } catch (_) {
+      await _chooseFolder();
+    }
   }
 
   Future<void> _chooseFolder() async {
     try {
-      final uri = await AndroidStorageService.pickFolder();
+      final directory =
+          await AndroidStorageService.pickFolder();
 
-      if (!mounted || uri == null) return;
+      if (!mounted) return;
+
+      if (directory == null) {
+        setState(() {
+          _loading = false;
+          _error = 'No folder selected.';
+        });
+        return;
+      }
 
       _history.clear();
-      _folderName = 'Phone Storage';
+      _folderName = directory.name;
 
-      await _loadFolder(uri);
+      await _loadFolder(directory.uri);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error.toString());
+
+      setState(() {
+        _loading = false;
+        _error = error.toString();
+      });
     }
   }
 
@@ -59,31 +113,20 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       if (!mounted) return;
 
-      entries.sort((a, b) {
-        final aFolder = a.isDirectory == true;
-        final bFolder = b.isDirectory == true;
-
-        if (aFolder != bFolder) {
-          return aFolder ? -1 : 1;
-        }
-
-        return a.name.toString().toLowerCase().compareTo(
-              b.name.toString().toLowerCase(),
-            );
-      });
-
       setState(() {
         _currentUri = uri;
         _entries = entries;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) rethrow;
 
       setState(() {
         _error = error.toString();
         _loading = false;
       });
+
+      rethrow;
     }
   }
 
@@ -91,7 +134,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     final name = entry.name.toString();
     final uri = entry.uri.toString();
 
-    if (entry.isDirectory == true) {
+    if (entry.isDir == true) {
       if (_currentUri != null) {
         _history.add(
           _FolderHistory(
@@ -112,13 +155,15 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   Future<void> _openDocument(String uri, String name) async {
     try {
       final cache = await getTemporaryDirectory();
+
       final safeName = name.replaceAll(
         RegExp(r'[<>:"/\\|?*]'),
         '_',
       );
 
       final localPath =
-          '${cache.path}${Platform.pathSeparator}$safeName';
+          '${cache.path}${Platform.pathSeparator}'
+          '${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
       final copiedPath =
           await AndroidStorageService.copyFileToCache(
@@ -128,7 +173,21 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       if (!mounted) return;
 
-      await OpenFilex.open(copiedPath);
+      final result = await OpenFilex.open(copiedPath);
+
+      if (!mounted) return;
+
+      if (result.type != ResultType.done) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.message.isEmpty
+                  ? 'No compatible app could open $name.'
+                  : result.message,
+            ),
+          ),
+        );
+      }
     } catch (error) {
       if (!mounted) return;
 
@@ -155,27 +214,34 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF101116),
+      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101116),
+        backgroundColor: background,
         foregroundColor: Colors.white,
         title: Text(_folderName),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: _goBack,
         ),
         actions: [
           IconButton(
             onPressed: _chooseFolder,
-            icon: const Icon(Icons.folder_open),
+            icon: const Icon(Icons.folder_open_rounded),
             tooltip: 'Choose another folder',
+          ),
+          IconButton(
+            onPressed: _currentUri == null
+                ? null
+                : () => _loadFolder(_currentUri!),
+            icon: const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh',
           ),
         ],
       ),
       body: _loading
           ? const Center(
               child: CircularProgressIndicator(
-                color: Color(0xFF927CFF),
+                color: accent,
               ),
             )
           : _error != null
@@ -188,35 +254,53 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                       itemBuilder: (context, index) {
                         final entry = _entries[index];
                         final name = entry.name.toString();
-                        final isFolder =
-                            entry.isDirectory == true;
+                        final isFolder = entry.isDir == true;
 
-                        return Card(
-                          color: const Color(0xFF1B1C24),
-                          margin: const EdgeInsets.only(bottom: 9),
-                          child: ListTile(
-                            leading: Icon(
-                              isFolder
-                                  ? Icons.folder_rounded
-                                  : Icons.insert_drive_file_rounded,
-                              color: isFolder
-                                  ? const Color(0xFFAA96FF)
-                                  : Colors.white70,
-                            ),
-                            title: Text(
-                              name,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: Material(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(14),
+                            child: ListTile(
+                              contentPadding:
+                                  const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 5,
                               ),
+                              leading: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.13),
+                                  borderRadius:
+                                      BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  isFolder
+                                      ? Icons.folder_rounded
+                                      : Icons.insert_drive_file_rounded,
+                                  color: isFolder
+                                      ? const Color(0xFFAA96FF)
+                                      : Colors.white70,
+                                ),
+                              ),
+                              title: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              trailing: Icon(
+                                isFolder
+                                    ? Icons.chevron_right_rounded
+                                    : Icons.open_in_new_rounded,
+                                color: Colors.white54,
+                              ),
+                              onTap: () => _openEntry(entry),
                             ),
-                            trailing: Icon(
-                              isFolder
-                                  ? Icons.chevron_right
-                                  : Icons.open_in_new,
-                              color: Colors.white54,
-                            ),
-                            onTap: () => _openEntry(entry),
                           ),
                         );
                       },
@@ -232,20 +316,21 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.error_outline,
-              color: Colors.redAccent,
-              size: 42,
+              Icons.folder_off_rounded,
+              color: Colors.white38,
+              size: 48,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               _error!,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: 18),
+            FilledButton.icon(
               onPressed: _chooseFolder,
-              child: const Text('Choose folder again'),
+              icon: const Icon(Icons.folder_open_rounded),
+              label: const Text('Choose folder'),
             ),
           ],
         ),
@@ -259,7 +344,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.folder_open,
+            Icons.folder_open_rounded,
             color: Colors.white38,
             size: 52,
           ),
