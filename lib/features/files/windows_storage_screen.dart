@@ -6,6 +6,7 @@ import 'package:open_filex/open_filex.dart';
 
 import 'platform_storage_service.dart';
 import 'windows_file_action_menu.dart';
+import 'windows_file_metadata.dart';
 import 'windows_folder_service.dart';
 import 'windows_path_bar.dart';
 import 'windows_storage_status_bar.dart';
@@ -34,32 +35,22 @@ class WindowsStorageScreen extends StatefulWidget {
 }
 
 class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
-  static const Color background = Color(0xFF101116);
-  static const Color surface = Color(0xFF1B1C24);
-  static const Color accent = Color(0xFF927CFF);
-
   List<StorageLocation> _locations = [];
   List<Directory> _drives = [];
   Directory? _currentDirectory;
   List<FileSystemEntity> _entries = [];
-
-  final List<_WindowsFolderHistory> _history = [];
+  final List<Directory> _history = [];
 
   bool _loading = true;
   String? _error;
-  String _title = 'Quick Access';
+  String _title = 'This PC';
   String _searchQuery = '';
-
   FileSortOption _sortOption = FileSortOption.foldersFirst;
 
-  bool get _browsing => _currentDirectory != null;
-
   List<FileSystemEntity> get _filteredEntries {
-    final query = _searchQuery.trim().toLowerCase();
-
     final entries = _entries.where((entry) {
-      return query.isEmpty ||
-          _name(entry.path).toLowerCase().contains(query);
+      final name = _name(entry).toLowerCase();
+      return name.contains(_searchQuery.toLowerCase());
     }).toList();
 
     entries.sort(_compareEntries);
@@ -75,28 +66,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   @override
   void initState() {
     super.initState();
-    _loadLocations(openInitialLocation: true);
+    _loadLocations();
   }
 
-  Future<List<Directory>> _getAvailableDrives() async {
-    final drives = <Directory>[];
-
-    for (var letter = 65; letter <= 90; letter++) {
-      final drive = Directory('${String.fromCharCode(letter)}:\\');
-
-      try {
-        if (await drive.exists()) drives.add(drive);
-      } catch (_) {
-        // Skip inaccessible drives.
-      }
-    }
-
-    return drives;
-  }
-
-  Future<void> _loadLocations({
-    bool openInitialLocation = false,
-  }) async {
+  Future<void> _loadLocations() async {
     setState(() {
       _loading = true;
       _error = null;
@@ -105,6 +78,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     try {
       final locations =
           await PlatformStorageService.getQuickAccessLocations();
+
       final drives = await _getAvailableDrives();
 
       if (!mounted) return;
@@ -112,70 +86,108 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       setState(() {
         _locations = locations;
         _drives = drives;
-        _loading = false;
       });
 
-      if (openInitialLocation &&
-          widget.initialLocationName != null) {
-        for (final location in locations) {
-          if (location.name.toLowerCase() ==
-              widget.initialLocationName!.toLowerCase()) {
-            await _openLocation(location);
-            break;
-          }
+      if (widget.initialLocationName != null) {
+        final location = locations.where(
+          (item) =>
+              item.name.toLowerCase() ==
+              widget.initialLocationName!.toLowerCase(),
+        );
+
+        if (location.isNotEmpty) {
+          await _openLocation(location.first);
+          return;
         }
       }
+
+      setState(() {
+        _loading = false;
+        _title = 'This PC';
+        _currentDirectory = null;
+        _entries = [];
+      });
     } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
         _loading = false;
+        _error = 'Unable to load storage locations: $error';
       });
     }
   }
 
+  Future<List<Directory>> _getAvailableDrives() async {
+    final drives = <Directory>[];
+
+    for (var code = 65; code <= 90; code++) {
+      final letter = String.fromCharCode(code);
+      final drive = Directory('$letter:\\');
+
+      try {
+        if (await drive.exists()) {
+          drives.add(drive);
+        }
+      } catch (_) {
+        // Skip inaccessible drives.
+      }
+    }
+
+    return drives;
+  }
+
   Future<void> _openLocation(StorageLocation location) async {
-    _history.clear();
-    _searchQuery = '';
-    _title = location.name;
-    await _openDirectory(location.directory);
+    await _openDirectory(
+      location.directory,
+      title: location.name,
+    );
   }
 
   Future<void> _openDrive(Directory drive) async {
-    _history.clear();
-    _searchQuery = '';
-    _title = drive.path;
-    await _openDirectory(drive);
+    await _openDirectory(
+      drive,
+      title: drive.path,
+    );
   }
 
-  Future<void> _openDirectory(Directory directory) async {
+  Future<void> _openDirectory(
+    Directory directory, {
+    String? title,
+  }) async {
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      if (!await directory.exists()) {
-        throw Exception('This folder does not exist.');
+      final exists = await directory.exists();
+
+      if (!exists) {
+        throw FileSystemException(
+          'This folder does not exist.',
+          directory.path,
+        );
       }
 
-      final entries = await directory.list(followLinks: false).toList();
+      final entries = await directory
+          .list(followLinks: false)
+          .toList();
 
       if (!mounted) return;
 
       setState(() {
         _currentDirectory = directory;
         _entries = entries;
-        _searchQuery = '';
+        _title = title ?? _name(directory);
         _loading = false;
+        _searchQuery = '';
       });
     } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
         _loading = false;
+        _error = 'Unable to open this folder: $error';
       });
     }
   }
@@ -184,74 +196,63 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     final target = Directory(path);
 
     if (_currentDirectory != null &&
-        _currentDirectory!.absolute.path.toLowerCase() ==
-            target.absolute.path.toLowerCase()) {
-      return;
+        _currentDirectory!.path != target.path) {
+      _history.add(_currentDirectory!);
     }
-
-    if (_currentDirectory != null) {
-      _history.add(
-        _WindowsFolderHistory(
-          directory: _currentDirectory!,
-          title: _title,
-        ),
-      );
-    }
-
-    final name = _name(path);
-    _title = name.isEmpty ? path : name;
 
     await _openDirectory(target);
   }
 
-  int _compareEntries(FileSystemEntity a, FileSystemEntity b) {
-    final aDirectory = a is Directory;
-    final bDirectory = b is Directory;
+  Future<void> _refreshCurrentDirectory() async {
+    if (_currentDirectory == null) {
+      await _loadLocations();
+      return;
+    }
+
+    await _openDirectory(_currentDirectory!);
+  }
+
+  int _compareEntries(
+    FileSystemEntity a,
+    FileSystemEntity b,
+  ) {
+    final aIsDirectory = a is Directory;
+    final bIsDirectory = b is Directory;
 
     if (_sortOption == FileSortOption.foldersFirst &&
-        aDirectory != bDirectory) {
-      return aDirectory ? -1 : 1;
+        aIsDirectory != bIsDirectory) {
+      return aIsDirectory ? -1 : 1;
     }
 
     switch (_sortOption) {
       case FileSortOption.nameAscending:
-        return _name(a.path)
-            .toLowerCase()
-            .compareTo(_name(b.path).toLowerCase());
+      case FileSortOption.foldersFirst:
+        return _name(a).toLowerCase().compareTo(
+              _name(b).toLowerCase(),
+            );
 
       case FileSortOption.nameDescending:
-        return _name(b.path)
-            .toLowerCase()
-            .compareTo(_name(a.path).toLowerCase());
+        return _name(b).toLowerCase().compareTo(
+              _name(a).toLowerCase(),
+            );
 
       case FileSortOption.sizeAscending:
-      case FileSortOption.sizeDescending:
-        final aSize = _fileSize(a);
-        final bSize = _fileSize(b);
+        return _fileSize(a).compareTo(_fileSize(b));
 
-        return _sortOption == FileSortOption.sizeAscending
-            ? aSize.compareTo(bSize)
-            : bSize.compareTo(aSize);
+      case FileSortOption.sizeDescending:
+        return _fileSize(b).compareTo(_fileSize(a));
 
       case FileSortOption.newestFirst:
+        return _modifiedTime(b).compareTo(_modifiedTime(a));
+
       case FileSortOption.oldestFirst:
-        final aDate = _modifiedTime(a);
-        final bDate = _modifiedTime(b);
-
-        return _sortOption == FileSortOption.newestFirst
-            ? bDate.compareTo(aDate)
-            : aDate.compareTo(bDate);
-
-      case FileSortOption.foldersFirst:
-        return _name(a.path)
-            .toLowerCase()
-            .compareTo(_name(b.path).toLowerCase());
+        return _modifiedTime(a).compareTo(_modifiedTime(b));
     }
   }
 
   int _fileSize(FileSystemEntity entity) {
     try {
-      return entity is File ? entity.lengthSync() : 0;
+      return entity.statSync().size;
     } catch (_) {
       return 0;
     }
@@ -265,43 +266,45 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
+  String get _sortLabel {
+    switch (_sortOption) {
+      case FileSortOption.nameAscending:
+        return 'Name: A to Z';
+      case FileSortOption.nameDescending:
+        return 'Name: Z to A';
+      case FileSortOption.sizeAscending:
+        return 'Size: Smallest first';
+      case FileSortOption.sizeDescending:
+        return 'Size: Largest first';
+      case FileSortOption.newestFirst:
+        return 'Newest first';
+      case FileSortOption.oldestFirst:
+        return 'Oldest first';
+      case FileSortOption.foldersFirst:
+        return 'Folders first';
+    }
+  }
+
   Future<void> _showSortOptions() async {
     final selected = await showModalBottomSheet<FileSortOption>(
       context: context,
-      backgroundColor: surface,
+      backgroundColor: const Color(0xFF1B1C24),
       builder: (context) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Sort files',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ...FileSortOption.values.map((option) {
-                  return RadioListTile<FileSortOption>(
-                    value: option,
-                    groupValue: _sortOption,
-                    activeColor: accent,
-                    title: Text(
-                      _sortLabel(option),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    onChanged: (value) {
-                      Navigator.pop(context, value);
-                    },
-                  );
-                }),
-              ],
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: FileSortOption.values.map((option) {
+              return ListTile(
+                title: Text(_labelForSort(option)),
+                trailing: _sortOption == option
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: Color(0xFFAA96FF),
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, option),
+              );
+            }).toList(),
           ),
         );
       },
@@ -312,75 +315,52 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
-  String _sortLabel(FileSortOption option) {
+  String _labelForSort(FileSortOption option) {
     switch (option) {
       case FileSortOption.nameAscending:
-        return 'Name (A–Z)';
+        return 'Name: A to Z';
       case FileSortOption.nameDescending:
-        return 'Name (Z–A)';
+        return 'Name: Z to A';
       case FileSortOption.sizeAscending:
-        return 'Size (smallest first)';
+        return 'Size: Smallest first';
       case FileSortOption.sizeDescending:
-        return 'Size (largest first)';
+        return 'Size: Largest first';
       case FileSortOption.newestFirst:
-        return 'Date modified (newest first)';
+        return 'Newest first';
       case FileSortOption.oldestFirst:
-        return 'Date modified (oldest first)';
+        return 'Oldest first';
       case FileSortOption.foldersFirst:
         return 'Folders first';
     }
   }
 
-  Future<void> _refreshCurrentDirectory() async {
-    final directory = _currentDirectory;
-
-    if (directory != null) {
-      await _openDirectory(directory);
-    } else {
-      await _loadLocations();
-    }
-  }
-
   Future<void> _createFolder() async {
-    final parent = _currentDirectory;
-    if (parent == null) return;
+    final nameController = TextEditingController();
 
-    final controller = TextEditingController();
-
-    final folderName = await showDialog<String>(
+    final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) {
+      builder: (context) {
         return AlertDialog(
-          backgroundColor: surface,
-          title: const Text(
-            'Create new folder',
-            style: TextStyle(color: Colors.white),
-          ),
+          backgroundColor: const Color(0xFF1B1C24),
+          title: const Text('Create new folder'),
           content: TextField(
-            controller: controller,
+            controller: nameController,
             autofocus: true,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Enter folder name',
-              hintStyle: const TextStyle(color: Colors.white38),
-              filled: true,
-              fillColor: background,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            decoration: const InputDecoration(
+              hintText: 'Folder name',
             ),
-            onSubmitted: (value) {
-              Navigator.pop(dialogContext, value);
-            },
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(context),
               child: const Text('Cancel'),
             ),
             FilledButton(
               onPressed: () {
-                Navigator.pop(dialogContext, controller.text);
+                Navigator.pop(
+                  context,
+                  nameController.text.trim(),
+                );
               },
               child: const Text('Create'),
             ),
@@ -389,22 +369,23 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       },
     );
 
-    controller.dispose();
+    nameController.dispose();
 
-    if (folderName == null || folderName.trim().isEmpty) return;
+    if (name == null || name.trim().isEmpty) return;
+    if (_currentDirectory == null) return;
 
     try {
       await WindowsFolderService.createFolder(
-        parent: parent,
-        name: folderName,
+        parent: _currentDirectory!,
+        name: name,
       );
 
-      await _openDirectory(parent);
+      await _refreshCurrentDirectory();
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Folder created successfully.')),
+        const SnackBar(content: Text('Folder created successfully')),
       );
     } catch (error) {
       if (!mounted) return;
@@ -417,16 +398,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _openEntry(FileSystemEntity entry) async {
     if (entry is Directory) {
-      if (_currentDirectory != null) {
-        _history.add(
-          _WindowsFolderHistory(
-            directory: _currentDirectory!,
-            title: _title,
-          ),
-        );
-      }
-
-      _title = _name(entry.path);
+      _history.add(_currentDirectory!);
       await _openDirectory(entry);
       return;
     }
@@ -453,34 +425,27 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   Future<void> _goBack() async {
     if (_history.isNotEmpty) {
       final previous = _history.removeLast();
-      _title = previous.title;
-      await _openDirectory(previous.directory);
+      await _openDirectory(previous);
       return;
     }
 
-    if (_currentDirectory != null) {
-      setState(() {
-        _currentDirectory = null;
-        _entries = [];
-        _title = 'Quick Access';
-        _searchQuery = '';
-      });
-      return;
-    }
-
-    if (mounted) Navigator.pop(context);
+    setState(() {
+      _currentDirectory = null;
+      _entries = [];
+      _title = 'This PC';
+      _searchQuery = '';
+      _error = null;
+    });
   }
 
-  String _name(String path) {
-    final normalized = path.replaceAll('\\', '/');
-    return normalized.split('/').last;
+  String _name(FileSystemEntity entity) {
+    final normalized = entity.path.replaceAll('\\', '/');
+    final parts = normalized.split('/').where((p) => p.isNotEmpty);
+
+    return parts.isEmpty ? entity.path : parts.last;
   }
 
-  String _formatSize(FileSystemEntity entry) {
-    if (entry is! File) return '';
-
-    final bytes = _fileSize(entry);
-
+  String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
@@ -488,7 +453,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
-
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -503,7 +467,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       case 'pictures':
         return Icons.image_rounded;
       case 'videos':
-        return Icons.movie_rounded;
+        return Icons.video_library_rounded;
       case 'music':
         return Icons.music_note_rounded;
       default:
@@ -511,220 +475,195 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
-  IconData _fileIcon(FileSystemEntity entry) {
-    if (entry is Directory) return Icons.folder_rounded;
+  IconData _fileIcon(FileSystemEntity entity) {
+    if (entity is Directory) return Icons.folder_rounded;
 
-    final name = _name(entry.path).toLowerCase();
+    final extension = entity.path.split('.').last.toLowerCase();
 
-    if (name.endsWith('.pdf')) return Icons.picture_as_pdf_rounded;
-
-    if (name.endsWith('.doc') ||
-        name.endsWith('.docx') ||
-        name.endsWith('.txt')) {
-      return Icons.description_rounded;
-    }
-
-    if (name.endsWith('.jpg') ||
-        name.endsWith('.jpeg') ||
-        name.endsWith('.png') ||
-        name.endsWith('.webp')) {
+    if ([
+      'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'
+    ].contains(extension)) {
       return Icons.image_rounded;
     }
 
-    if (name.endsWith('.mp4') ||
-        name.endsWith('.mkv') ||
-        name.endsWith('.mov')) {
-      return Icons.movie_rounded;
+    if ([
+      'mp4', 'mkv', 'mov', 'avi'
+    ].contains(extension)) {
+      return Icons.video_file_rounded;
     }
 
-    if (name.endsWith('.zip') ||
-        name.endsWith('.rar') ||
-        name.endsWith('.7z')) {
-      return Icons.archive_rounded;
+    if ([
+      'mp3', 'wav', 'flac', 'aac'
+    ].contains(extension)) {
+      return Icons.audio_file_rounded;
+    }
+
+    if ([
+      'pdf'
+    ].contains(extension)) {
+      return Icons.picture_as_pdf_rounded;
+    }
+
+    if ([
+      'doc', 'docx', 'txt', 'rtf'
+    ].contains(extension)) {
+      return Icons.description_rounded;
+    }
+
+    if ([
+      'zip', 'rar', '7z', 'tar', 'gz'
+    ].contains(extension)) {
+      return Icons.folder_zip_rounded;
     }
 
     return Icons.insert_drive_file_rounded;
   }
 
   Widget _buildLocationCard(StorageLocation location) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: Material(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 7,
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => _openLocation(location),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B1C24),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.06),
           ),
-          leading: Container(
-            width: 45,
-            height: 45,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(13),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: const Color(0xFF927CFF)
+                    .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                _locationIcon(location.name),
+                color: const Color(0xFFAA96FF),
+              ),
             ),
-            child: Icon(_locationIcon(location.name), color: accent),
-          ),
-          title: Text(
-            location.name,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    location.name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    location.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFFAAA8B8),
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          subtitle: Text(
-            location.description,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
-          ),
-          trailing: const Icon(
-            Icons.chevron_right_rounded,
-            color: Colors.white54,
-          ),
-          onTap: () => _openLocation(location),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white38,
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildDriveCard(Directory drive) {
-    final driveName = drive.path.replaceAll('\\', '');
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: Material(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 7,
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _openDrive(drive),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B1C24),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.06),
           ),
-          leading: Container(
-            width: 45,
-            height: 45,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(Icons.storage_rounded, color: accent),
-          ),
-          title: Text(
-            'Local Disk ($driveName)',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          subtitle: Text(
-            drive.path,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
-          ),
-          trailing: const Icon(
-            Icons.chevron_right_rounded,
-            color: Colors.white54,
-          ),
-          onTap: () => _openDrive(drive),
         ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: background,
-      appBar: AppBar(
-        backgroundColor: background,
-        foregroundColor: Colors.white,
-        title: Text(_title),
-        leading: IconButton(
-          onPressed: _goBack,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        actions: [
-          if (_browsing) ...[
-            IconButton(
-              onPressed: _showSortOptions,
-              tooltip: 'Sort files',
-              icon: const Icon(Icons.sort_rounded),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.storage_rounded,
+              color: Color(0xFFAA96FF),
+              size: 26,
             ),
-            IconButton(
-              onPressed: _createFolder,
-              tooltip: 'New folder',
-              icon: const Icon(Icons.create_new_folder_outlined),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                drive.path,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white38,
             ),
           ],
-          IconButton(
-            onPressed: _refreshCurrentDirectory,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
-          ),
-        ],
+        ),
       ),
-      body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(color: accent),
-            )
-          : _error != null
-              ? _buildError()
-              : _browsing
-                  ? _buildFileList()
-                  : _buildQuickAccess(),
     );
   }
 
   Widget _buildQuickAccess() {
-    if (_locations.isEmpty && _drives.isEmpty) {
-      return const Center(
-        child: Text(
-          'No folders or drives were found.',
-          style: TextStyle(color: Colors.white70),
-        ),
-      );
-    }
-
     return ListView(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'YOUR FOLDERS',
-          style: TextStyle(
-            color: Color(0xFFAA96FF),
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.8,
-          ),
-        ),
-        const SizedBox(height: 8),
         const Text(
           'Quick Access',
           style: TextStyle(
-            color: Colors.white,
-            fontSize: 25,
-            fontWeight: FontWeight.bold,
+            fontSize: 13,
+            color: Color(0xFFAAA8B8),
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 5),
-        const Text(
-          'Jump straight into your Windows folders.',
-          style: TextStyle(color: Colors.white54),
-        ),
-        const SizedBox(height: 22),
-        ..._locations.map(_buildLocationCard),
-        if (_drives.isNotEmpty) ...[
-          const SizedBox(height: 15),
+        const SizedBox(height: 12),
+        if (_locations.isEmpty)
           const Text(
-            'YOUR DRIVES',
-            style: TextStyle(
-              color: Color(0xFFAA96FF),
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.8,
+            'No accessible folders found.',
+            style: TextStyle(color: Colors.white54),
+          )
+        else
+          ..._locations.map(
+            (location) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildLocationCard(location),
             ),
           ),
-          const SizedBox(height: 14),
-          ..._drives.map(_buildDriveCard),
+        if (_drives.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          const Text(
+            'Drives',
+            style: TextStyle(
+              fontSize: 13,
+              color: Color(0xFFAAA8B8),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ..._drives.map(
+            (drive) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _buildDriveCard(drive),
+            ),
+          ),
         ],
       ],
     );
@@ -740,24 +679,22 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           onNavigate: _navigateToPath,
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: TextField(
             onChanged: (value) {
               setState(() => _searchQuery = value);
             },
-            style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Search this folder...',
-              hintStyle: const TextStyle(color: Colors.white38),
-              prefixIcon: const Icon(
-                Icons.search_rounded,
-                color: Colors.white54,
-              ),
+              hintText: 'Search this folder',
+              prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
-              fillColor: surface,
+              fillColor: const Color(0xFF1B1C24),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 12,
               ),
             ),
           ),
@@ -769,58 +706,47 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     _searchQuery.isEmpty
                         ? 'This folder is empty'
                         : 'No matching files found',
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(color: Colors.white54),
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: entries.length,
                   itemBuilder: (context, index) {
                     final entry = entries[index];
-                    final isFolder = entry is Directory;
-                    final size = _formatSize(entry);
+                    final isDirectory = entry is Directory;
 
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Material(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(13),
-                        child: ListTile(
-                          leading: Icon(
-                            _fileIcon(entry),
-                            color: isFolder ? accent : Colors.white70,
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1B1C24),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ListTile(
+                        onTap: () => _openEntry(entry),
+                        leading: Icon(
+                          _fileIcon(entry),
+                          color: isDirectory
+                              ? const Color(0xFFAA96FF)
+                              : const Color(0xFFB9B6C8),
+                          size: 25,
+                        ),
+                        title: Text(
+                          _name(entry),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
                           ),
-                          title: Text(
-                            _name(entry.path),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          subtitle: size.isEmpty
-                              ? null
-                              : Text(
-                                  size,
-                                  style: const TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isFolder
-                                    ? Icons.chevron_right_rounded
-                                    : Icons.open_in_new_rounded,
-                                color: Colors.white54,
-                              ),
-                              WindowsFileActionMenu(
-                                entity: entry,
-                                onChanged: _refreshCurrentDirectory,
-                              ),
-                            ],
-                          ),
-                          onTap: () => _openEntry(entry),
+                        ),
+                        subtitle: WindowsFileMetadata(
+                          entity: entry,
+                        ),
+                        trailing: WindowsFileActionMenu(
+                          entity: entry,
+                          onChanged: _refreshCurrentDirectory,
                         ),
                       ),
                     );
@@ -829,9 +755,9 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         ),
         WindowsStorageStatusBar(
           totalItems: entries.length,
-          folderCount: entries.whereType<Directory>().length,
-          fileCount: entries.whereType<File>().length,
-          sortLabel: _sortLabel(_sortOption),
+          folderCount: _folderCount,
+          fileCount: _fileCount,
+          sortLabel: _sortLabel,
         ),
       ],
     );
@@ -845,36 +771,74 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.error_outline_rounded,
-              color: Colors.redAccent,
-              size: 42,
+              Icons.folder_off_rounded,
+              color: Color(0xFFAA96FF),
+              size: 48,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(
-              _error!,
+              _error ?? 'Something went wrong.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _browsing
-                  ? _refreshCurrentDirectory
-                  : _loadLocations,
-              child: const Text('Try again'),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _refreshCurrentDirectory,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Try again'),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _WindowsFolderHistory {
-  final Directory directory;
-  final String title;
-
-  const _WindowsFolderHistory({
-    required this.directory,
-    required this.title,
-  });
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF101116),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF101116),
+        foregroundColor: Colors.white,
+        title: Text(_title),
+        leading: _currentDirectory != null
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: _goBack,
+              )
+            : null,
+        actions: [
+          IconButton(
+            tooltip: 'Sort',
+            onPressed: _currentDirectory == null
+                ? null
+                : _showSortOptions,
+            icon: const Icon(Icons.sort_rounded),
+          ),
+          if (_currentDirectory != null)
+            IconButton(
+              tooltip: 'New folder',
+              onPressed: _createFolder,
+              icon: const Icon(Icons.create_new_folder_outlined),
+            ),
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _refreshCurrentDirectory,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFFAA96FF),
+              ),
+            )
+          : _error != null
+              ? _buildError()
+              : _currentDirectory == null
+                  ? _buildQuickAccess()
+                  : _buildFileList(),
+    );
+  }
 }
