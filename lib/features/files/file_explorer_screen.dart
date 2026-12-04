@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'file_explorer_service.dart';
+import 'file_operations_service.dart';
 
 enum FileSortOption {
   nameAscending,
@@ -75,8 +76,14 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    if (currentDirectory != null) {
+      await _openDirectory(currentDirectory!);
+    }
+  }
+
   List<FileSystemEntity> get filteredFiles {
-    var result = files.where((file) {
+    final result = files.where((file) {
       return FileExplorerService.getName(file.path)
           .toLowerCase()
           .contains(searchQuery.toLowerCase());
@@ -91,13 +98,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       switch (sortOption) {
         case FileSortOption.nameAscending:
           return aName.compareTo(bName);
-
         case FileSortOption.nameDescending:
           return bName.compareTo(aName);
-
         case FileSortOption.size:
           return _getSize(b).compareTo(_getSize(a));
-
         case FileSortOption.foldersFirst:
           if (a is Directory && b is! Directory) return -1;
           if (a is! Directory && b is Directory) return 1;
@@ -110,9 +114,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   int _getSize(FileSystemEntity entity) {
     try {
-      if (entity is File) {
-        return entity.lengthSync();
-      }
+      if (entity is File) return entity.lengthSync();
     } catch (_) {}
     return 0;
   }
@@ -128,16 +130,224 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
+  Future<void> _createItem({required bool folder}) async {
+    if (currentDirectory == null) return;
+
+    final controller = TextEditingController();
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1B1C24),
+        title: Text(
+          folder ? 'Create folder' : 'Create file',
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: folder ? 'Folder name' : 'File name',
+            hintStyle: const TextStyle(color: Colors.white38),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(context, controller.text.trim()),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (name == null || name.trim().isEmpty) return;
+
+    try {
+      if (folder) {
+        await FileOperationsService.createFolder(
+          currentDirectory!,
+          name,
+        );
+      } else {
+        await FileOperationsService.createFile(
+          currentDirectory!,
+          name,
+        );
+      }
+
+      await _refresh();
+      _showMessage('${folder ? 'Folder' : 'File'} created.');
+    } catch (error) {
+      _showMessage(error.toString());
+    }
+  }
+
+  Future<void> _renameItem(FileSystemEntity entity) async {
+    final controller = TextEditingController(
+      text: FileExplorerService.getName(entity.path),
+    );
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1B1C24),
+        title: const Text(
+          'Rename item',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            hintText: 'New name',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(context, controller.text.trim()),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (newName == null || newName.trim().isEmpty) return;
+
+    try {
+      await FileOperationsService.rename(entity, newName);
+      await _refresh();
+      _showMessage('Item renamed.');
+    } catch (error) {
+      _showMessage(error.toString());
+    }
+  }
+
+  Future<void> _deleteItem(FileSystemEntity entity) async {
+    final name = FileExplorerService.getName(entity.path);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1B1C24),
+        title: const Text(
+          'Delete item?',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          'Are you sure you want to delete "$name"? '
+          'This cannot be undone.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await FileOperationsService.delete(entity);
+      await _refresh();
+      _showMessage('Item deleted.');
+    } catch (error) {
+      _showMessage(error.toString());
+    }
+  }
+
+  Future<void> _showItemActions(FileSystemEntity entity) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF1B1C24),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(
+                Icons.edit_outlined,
+                color: Colors.white,
+              ),
+              title: const Text(
+                'Rename',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.info_outline,
+                color: Colors.white,
+              ),
+              title: const Text(
+                'Details',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: () => Navigator.pop(context, 'details'),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.delete_outline,
+                color: Colors.redAccent,
+              ),
+              title: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.redAccent),
+              ),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    switch (action) {
+      case 'rename':
+        await _renameItem(entity);
+        break;
+      case 'details':
+        await _showFileDetails(entity);
+        break;
+      case 'delete':
+        await _deleteItem(entity);
+        break;
+    }
+  }
+
   Future<void> _showFileDetails(FileSystemEntity entity) async {
     int? size;
 
     try {
-      if (entity is File) {
-        size = await entity.length();
-      }
-    } catch (_) {
-      size = null;
-    }
+      if (entity is File) size = await entity.length();
+    } catch (_) {}
 
     if (!mounted) return;
 
@@ -169,30 +379,28 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF1B1C24),
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Text(
-                  'Sort files by',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: Text(
+                'Sort files by',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              _sortTile('Name (A–Z)', FileSortOption.nameAscending),
-              _sortTile('Name (Z–A)', FileSortOption.nameDescending),
-              _sortTile('Largest first', FileSortOption.size),
-              _sortTile('Folders first', FileSortOption.foldersFirst),
-            ],
-          ),
-        );
-      },
+            ),
+            _sortTile('Name (A–Z)', FileSortOption.nameAscending),
+            _sortTile('Name (Z–A)', FileSortOption.nameDescending),
+            _sortTile('Largest first', FileSortOption.size),
+            _sortTile('Folders first', FileSortOption.foldersFirst),
+          ],
+        ),
+      ),
     );
   }
 
@@ -209,11 +417,16 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             )
           : null,
       onTap: () {
-        setState(() {
-          sortOption = option;
-        });
+        setState(() => sortOption = option);
         Navigator.pop(context);
       },
+    );
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -232,16 +445,37 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Sort files',
+            tooltip: 'Sort',
             onPressed: _showSortOptions,
             icon: const Icon(Icons.sort_rounded),
           ),
           IconButton(
             tooltip: 'Refresh',
-            onPressed: currentDirectory == null
-                ? null
-                : () => _openDirectory(currentDirectory!),
+            onPressed: _refresh,
             icon: const Icon(Icons.refresh),
+          ),
+          PopupMenuButton<String>(
+            color: const Color(0xFF1B1C24),
+            onSelected: (value) {
+              _createItem(folder: value == 'folder');
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'folder',
+                child: Text(
+                  'New Folder',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'file',
+                child: Text(
+                  'New File',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+            icon: const Icon(Icons.add),
           ),
         ],
       ),
@@ -253,9 +487,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               child: TextField(
                 style: const TextStyle(color: Colors.white),
                 onChanged: (value) {
-                  setState(() {
-                    searchQuery = value;
-                  });
+                  setState(() => searchQuery = value);
                 },
                 decoration: InputDecoration(
                   hintText: 'Search this folder...',
@@ -369,13 +601,15 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                             entity as Directory,
                                           )
                                       : () => _showFileDetails(entity),
+                                  onLongPress: () =>
+                                      _showItemActions(entity),
                                   trailing: IconButton(
                                     icon: const Icon(
-                                      Icons.info_outline,
+                                      Icons.more_vert,
                                       color: Colors.white54,
                                     ),
                                     onPressed: () =>
-                                        _showFileDetails(entity),
+                                        _showItemActions(entity),
                                   ),
                                 );
                               },
