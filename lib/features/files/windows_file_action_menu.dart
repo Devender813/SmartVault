@@ -20,6 +20,101 @@ class WindowsFileActionMenu extends StatelessWidget {
     return path.split('/').last;
   }
 
+  Future<void> _showProperties(BuildContext context) async {
+    String size = 'Unavailable';
+    String modified = 'Unavailable';
+    String type = entity is Directory ? 'Folder' : 'File';
+
+    try {
+      final stat = await entity.stat();
+
+      modified = stat.modified.toLocal().toString();
+
+      if (entity is File) {
+        final bytes = stat.size;
+
+        if (bytes < 1024) {
+          size = '$bytes B';
+        } else if (bytes < 1024 * 1024) {
+          size = '${(bytes / 1024).toStringAsFixed(2)} KB';
+        } else if (bytes < 1024 * 1024 * 1024) {
+          size = '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+        } else {
+          size =
+              '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+        }
+
+        final extension = _name.contains('.')
+            ? _name.split('.').last.toUpperCase()
+            : 'Unknown';
+
+        type = '$extension file';
+      }
+    } catch (_) {
+      // Display unavailable values if the item cannot be inspected.
+    }
+
+    if (!context.mounted) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1B1C24),
+          title: const Text(
+            'Properties',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _propertyRow('Name', _name),
+                _propertyRow('Type', type),
+                _propertyRow('Size', size),
+                _propertyRow('Location', entity.parent.path),
+                _propertyRow('Modified', modified),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _propertyRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFFAA96FF),
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SelectableText(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showRenameDialog(BuildContext context) async {
     final controller = TextEditingController(text: _name);
 
@@ -143,17 +238,40 @@ class WindowsFileActionMenu extends StatelessWidget {
       icon: const Icon(Icons.more_vert),
       onSelected: (action) {
         switch (action) {
+          case 'properties':
+            _showProperties(context);
+            break;
           case 'rename':
             _showRenameDialog(context);
+            break;
           case 'copy':
             _copy(context);
+            break;
           case 'move':
             _move(context);
+            break;
           case 'delete':
             _delete(context);
+            break;
         }
       },
       itemBuilder: (context) => const [
+        PopupMenuItem(
+          value: 'open',
+          child: ListTile(
+            leading: Icon(Icons.open_in_new_rounded),
+            title: Text('Open'),
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'properties',
+          child: ListTile(
+            leading: Icon(Icons.info_outline_rounded),
+            title: Text('Properties'),
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
         PopupMenuItem(
           value: 'rename',
           child: ListTile(
