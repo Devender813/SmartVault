@@ -5,6 +5,13 @@ import 'package:flutter/material.dart';
 
 import 'file_explorer_service.dart';
 
+enum FileSortOption {
+  nameAscending,
+  nameDescending,
+  size,
+  foldersFirst,
+}
+
 class FileExplorerScreen extends StatefulWidget {
   const FileExplorerScreen({super.key});
 
@@ -19,6 +26,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   bool isLoading = true;
   String? errorMessage;
   String searchQuery = '';
+  FileSortOption sortOption = FileSortOption.foldersFirst;
 
   @override
   void initState() {
@@ -60,7 +68,6 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
         errorMessage = error.toString();
         isLoading = false;
@@ -69,13 +76,45 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   }
 
   List<FileSystemEntity> get filteredFiles {
-    if (searchQuery.isEmpty) return files;
-
-    return files.where((file) {
+    var result = files.where((file) {
       return FileExplorerService.getName(file.path)
           .toLowerCase()
           .contains(searchQuery.toLowerCase());
     }).toList();
+
+    result.sort((a, b) {
+      final aName =
+          FileExplorerService.getName(a.path).toLowerCase();
+      final bName =
+          FileExplorerService.getName(b.path).toLowerCase();
+
+      switch (sortOption) {
+        case FileSortOption.nameAscending:
+          return aName.compareTo(bName);
+
+        case FileSortOption.nameDescending:
+          return bName.compareTo(aName);
+
+        case FileSortOption.size:
+          return _getSize(b).compareTo(_getSize(a));
+
+        case FileSortOption.foldersFirst:
+          if (a is Directory && b is! Directory) return -1;
+          if (a is! Directory && b is Directory) return 1;
+          return aName.compareTo(bName);
+      }
+    });
+
+    return result;
+  }
+
+  int _getSize(FileSystemEntity entity) {
+    try {
+      if (entity is File) {
+        return entity.lengthSync();
+      }
+    } catch (_) {}
+    return 0;
   }
 
   String _formatSize(int bytes) {
@@ -126,6 +165,58 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     );
   }
 
+  void _showSortOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1B1C24),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Text(
+                  'Sort files by',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              _sortTile('Name (A–Z)', FileSortOption.nameAscending),
+              _sortTile('Name (Z–A)', FileSortOption.nameDescending),
+              _sortTile('Largest first', FileSortOption.size),
+              _sortTile('Folders first', FileSortOption.foldersFirst),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sortTile(String title, FileSortOption option) {
+    return ListTile(
+      title: Text(
+        title,
+        style: const TextStyle(color: Colors.white),
+      ),
+      trailing: sortOption == option
+          ? const Icon(
+              Icons.check,
+              color: Color(0xFF927CFF),
+            )
+          : null,
+      onTap: () {
+        setState(() {
+          sortOption = option;
+        });
+        Navigator.pop(context);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visibleFiles = filteredFiles;
@@ -140,6 +231,11 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Sort files',
+            onPressed: _showSortOptions,
+            icon: const Icon(Icons.sort_rounded),
+          ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: currentDirectory == null
@@ -180,9 +276,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             ),
             if (currentDirectory != null)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
@@ -265,7 +359,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                   subtitle: Text(
                                     isDirectory
                                         ? 'Folder'
-                                        : 'File',
+                                        : 'File • ${_formatSize(_getSize(entity))}',
                                     style: const TextStyle(
                                       color: Colors.white54,
                                     ),
