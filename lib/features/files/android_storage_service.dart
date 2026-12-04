@@ -8,39 +8,27 @@ class AndroidStorageService {
 
   static final Saf _saf = Saf();
 
-  /// Opens Android's folder picker.
-  static Future<SafDocumentFile?> pickFolder() async {
+  static Future<String?> pickFolder() async {
     _ensureAndroid();
-    return _saf.pickDirectory();
+
+    final directory = await _saf.pickDirectory();
+    return directory?.uri;
   }
 
-  /// Lists the contents of a selected folder.
-  static Future<List<SafDocumentFile>> listFolder(String uri) async {
+  static Future<List<dynamic>> listFolder(String uri) async {
     _ensureAndroid();
 
     final entries = await _saf.list(uri);
-
-    entries.sort((a, b) {
-      if (a.isDir != b.isDir) {
-        return a.isDir ? -1 : 1;
-      }
-
-      return a.name.toLowerCase().compareTo(
-            b.name.toLowerCase(),
-          );
-    });
-
-    return entries;
+    return List<dynamic>.from(entries);
   }
 
-  /// Gets folder permissions saved by Android.
-  static Future<List<SafPersistedPermission>> getSavedPermissions() async {
+  static Future<List<dynamic>> getSavedPermissions() async {
     _ensureAndroid();
-    return _saf.persistedPermissions();
+
+    final permissions = await _saf.persistedPermissions();
+    return List<dynamic>.from(permissions);
   }
 
-  /// Copies an Android document into app cache so it can be
-  /// opened by external applications that require a local path.
   static Future<String> copyFileToCache(
     String uri,
     String destinationPath,
@@ -48,7 +36,6 @@ class AndroidStorageService {
     _ensureAndroid();
 
     await _saf.copyToLocalFile(uri, destinationPath);
-
     return destinationPath;
   }
 
