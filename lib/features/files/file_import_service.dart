@@ -28,62 +28,110 @@ class FileImportService {
     final importedFiles = <File>[];
 
     for (final selectedFile in selectedFiles) {
-      final sourcePath = selectedFile.path;
-
-      if (sourcePath == null || sourcePath.isEmpty) {
-        throw Exception(
-          'Cannot access ${selectedFile.name}. Please select it again.',
-        );
-      }
-
-      final source = File(sourcePath);
-
-      if (!await source.exists()) {
-        throw Exception(
-          '${selectedFile.name} could not be found.',
-        );
-      }
-
-      final extension = _getExtension(selectedFile.name);
-      final baseName = _getBaseName(selectedFile.name);
-
-      var targetName = selectedFile.name;
-      var counter = 1;
-
-      var target = File(
-        '${destination.path}${Platform.pathSeparator}$targetName',
+      final target = await _createUniqueTarget(
+        destination,
+        selectedFile.name,
       );
 
-      while (await target.exists()) {
-        targetName = '$baseName ($counter)$extension';
+      try {
+        final sourcePath = selectedFile.path;
 
-        target = File(
-          '${destination.path}${Platform.pathSeparator}$targetName',
+        if (sourcePath != null && sourcePath.isNotEmpty) {
+          final source = File(sourcePath);
+
+          if (await source.exists()) {
+            final copiedFile = await source.copy(target.path);
+            importedFiles.add(copiedFile);
+            continue;
+          }
+        }
+
+        final stream = selectedFile.readStream;
+
+        if (stream != null) {
+          final sink = target.openWrite();
+
+          try {
+            await for (final chunk in stream) {
+              sink.add(chunk);
+            }
+
+            await sink.flush();
+          } catch (_) {
+            await sink.close();
+
+            if (await target.exists()) {
+              await target.delete();
+            }
+
+            rethrow;
+          }
+
+          await sink.close();
+          importedFiles.add(target);
+          continue;
+        }
+
+        final bytes = selectedFile.bytes;
+
+        if (bytes != null) {
+          await target.writeAsBytes(bytes);
+          importedFiles.add(target);
+          continue;
+        }
+
+        throw Exception(
+          'Cannot read ${selectedFile.name}. '
+          'Please select the file again.',
         );
+      } catch (error) {
+        if (await target.exists()) {
+          await target.delete();
+        }
 
-        counter++;
+        throw Exception(
+          'Could not import ${selectedFile.name}: $error',
+        );
       }
-
-      final copiedFile = await source.copy(target.path);
-      importedFiles.add(copiedFile);
     }
 
     return importedFiles;
   }
 
-  static String _getExtension(String name) {
-    final index = name.lastIndexOf('.');
+  static Future<File> _createUniqueTarget(
+    Directory destination,
+    String originalName,
+  ) async {
+    final extensionIndex = originalName.lastIndexOf('.');
 
-    if (index <= 0) return '';
+    final hasExtension =
+        extensionIndex > 0 && extensionIndex < originalName.length - 1;
 
-    return name.substring(index);
-  }
+    final baseName = hasExtension
+        ? originalName.substring(0, extensionIndex)
+        : originalName;
 
-  static String _getBaseName(String name) {
-    final index = name.lastIndexOf('.');
+    final extension = hasExtension
+        ? originalName.substring(extensionIndex)
+        : '';
 
-    if (index <= 0) return name;
+    var targetName = originalName;
+    var counter = 1;
 
-    return name.substring(0, index);
+    var target = File(
+      '${destination.path}${Platform.pathSeparator}$targetName',
+    );
+
+    while (await target.exists()) {
+      targetName = '$baseName ($counter)$extension';
+
+      target = File(
+        '${destination.path}${Platform.pathSeparator}$targetName',
+      );
+
+      counter++;
+    }
+
+    return target;
   }
 }
