@@ -9,12 +9,16 @@ class AndroidFileListTile extends StatelessWidget {
   final SafDocumentFile entry;
   final VoidCallback onTap;
   final VoidCallback? onChanged;
+  final VoidCallback? onLongPress;
+  final bool selected;
 
   const AndroidFileListTile({
     super.key,
     required this.entry,
     required this.onTap,
     this.onChanged,
+    this.onLongPress,
+    this.selected = false,
   });
 
   IconData _fileIcon() {
@@ -66,9 +70,7 @@ class AndroidFileListTile extends StatelessWidget {
   }
 
   Color _iconColor() {
-    if (entry.isDir) {
-      return const Color(0xFFAA96FF);
-    }
+    if (entry.isDir) return const Color(0xFFAA96FF);
 
     final extension = entry.name.contains('.')
         ? entry.name.split('.').last.toLowerCase()
@@ -104,36 +106,63 @@ class AndroidFileListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconColor = _iconColor();
+
     return Container(
       margin: const EdgeInsets.symmetric(
         horizontal: 16,
         vertical: 4,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.035),
+        color: selected
+            ? const Color(0xFF927CFF).withValues(alpha: 0.16)
+            : Colors.white.withValues(alpha: 0.035),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.045),
+          color: selected
+              ? const Color(0xFF927CFF).withValues(alpha: 0.65)
+              : Colors.white.withValues(alpha: 0.045),
         ),
       ),
       child: ListTile(
+        selected: selected,
         onTap: onTap,
+        onLongPress: onLongPress,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 4,
         ),
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: _iconColor().withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            _fileIcon(),
-            color: _iconColor(),
-            size: 22,
-          ),
+        leading: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                _fileIcon(),
+                color: iconColor,
+                size: 22,
+              ),
+            ),
+            if (selected)
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF927CFF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 23,
+                ),
+              ),
+          ],
         ),
         title: Text(
           entry.name,
@@ -149,22 +178,27 @@ class AndroidFileListTile extends StatelessWidget {
           padding: const EdgeInsets.only(top: 5),
           child: AndroidFileMetadata(entry: entry),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              entry.isDir
-                  ? Icons.chevron_right_rounded
-                  : Icons.open_in_new_rounded,
-              color: Colors.white38,
-              size: 19,
-            ),
-            AndroidFileActionMenu(
-              entry: entry,
-              onChanged: onChanged ?? () {},
-            ),
-          ],
-        ),
+        trailing: selected
+            ? const Icon(
+                Icons.check_circle_rounded,
+                color: Color(0xFFAA96FF),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    entry.isDir
+                        ? Icons.chevron_right_rounded
+                        : Icons.open_in_new_rounded,
+                    color: Colors.white38,
+                    size: 19,
+                  ),
+                  AndroidFileActionMenu(
+                    entry: entry,
+                    onChanged: onChanged ?? () {},
+                  ),
+                ],
+              ),
       ),
     );
   }
