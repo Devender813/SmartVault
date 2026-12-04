@@ -7,7 +7,12 @@ import 'package:open_filex/open_filex.dart';
 import 'platform_storage_service.dart';
 
 class WindowsStorageScreen extends StatefulWidget {
-  const WindowsStorageScreen({super.key});
+  final String? initialLocationName;
+
+  const WindowsStorageScreen({
+    super.key,
+    this.initialLocationName,
+  });
 
   @override
   State<WindowsStorageScreen> createState() =>
@@ -50,6 +55,29 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         _locations = locations;
         _loading = false;
       });
+
+      final requestedName = widget.initialLocationName;
+
+      if (requestedName != null) {
+        StorageLocation? requestedLocation;
+
+        for (final location in locations) {
+          if (location.name.toLowerCase() ==
+              requestedName.toLowerCase()) {
+            requestedLocation = location;
+            break;
+          }
+        }
+
+        if (requestedLocation == null) {
+          setState(() {
+            _error = '$requestedName folder was not found.';
+          });
+          return;
+        }
+
+        await _openLocation(requestedLocation);
+      }
     } catch (error) {
       if (!mounted) return;
 
@@ -77,7 +105,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         throw Exception('This folder does not exist.');
       }
 
-      final entries = await directory.list(followLinks: false).toList();
+      final entries =
+          await directory.list(followLinks: false).toList();
 
       entries.sort((a, b) {
         final aFolder = a is Directory;
