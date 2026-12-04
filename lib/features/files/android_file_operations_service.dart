@@ -33,19 +33,15 @@ class AndroidFileOperationsService {
     return trimmed;
   }
 
-  /// Renames a file or folder.
   static Future<SafDocumentFile> rename({
     required String uri,
     required String newName,
   }) async {
     _ensureAndroid();
-
     final name = _validateName(newName);
     return _saf.rename(uri, name);
   }
 
-  /// Deletes a file or folder.
-  /// Deleting a folder also deletes its contents.
   static Future<void> delete({
     required String uri,
   }) async {
@@ -53,44 +49,55 @@ class AndroidFileOperationsService {
     await _saf.delete(uri);
   }
 
-  /// Creates a new folder inside the selected directory.
   static Future<SafDocumentFile> createFolder({
     required String parentUri,
     required String folderName,
   }) async {
     _ensureAndroid();
-
     final name = _validateName(folderName);
-
-    return _saf.mkdirp(
-      parentUri,
-      [name],
-    );
+    return _saf.mkdirp(parentUri, [name]);
   }
 
-  /// Copies a file or folder into another directory.
   static Future<SafDocumentFile> copy({
     required String sourceUri,
     required String destinationFolderUri,
   }) async {
     _ensureAndroid();
-
-    return _saf.copyTo(
-      sourceUri,
-      destinationFolderUri,
-    );
+    return _saf.copyTo(sourceUri, destinationFolderUri);
   }
 
-  /// Moves a file or folder into another directory.
   static Future<SafDocumentFile> move({
     required String sourceUri,
     required String destinationFolderUri,
   }) async {
     _ensureAndroid();
+    return _saf.moveTo(sourceUri, destinationFolderUri);
+  }
 
-    return _saf.moveTo(
-      sourceUri,
-      destinationFolderUri,
-    );
+  static Future<int> deleteMultiple(
+    Iterable<String> uris,
+  ) async {
+    _ensureAndroid();
+
+    var deletedCount = 0;
+    final failures = <String>[];
+
+    for (final uri in uris.toList()) {
+      try {
+        await _saf.delete(uri);
+        deletedCount++;
+      } catch (_) {
+        failures.add(uri);
+      }
+    }
+
+    if (failures.isNotEmpty) {
+      throw Exception(
+        '$deletedCount items deleted; '
+        '${failures.length} could not be deleted.',
+      );
+    }
+
+    return deletedCount;
   }
 }
