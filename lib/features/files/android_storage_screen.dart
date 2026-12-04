@@ -318,6 +318,12 @@ class _AndroidStorageScreenState
     }
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> _goBack() async {
     if (_history.isNotEmpty) {
       final previous = _history.removeLast();
@@ -560,6 +566,7 @@ class _AndroidStorageScreenState
                 return AndroidFileListTile(
                   entry: entry,
                   onTap: () => _openEntry(entry),
+                  onChanged: _refresh,
                 );
               },
             ),
