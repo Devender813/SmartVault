@@ -445,17 +445,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return parts.isEmpty ? entity.path : parts.last;
   }
 
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-  }
-
   IconData _locationIcon(String name) {
     switch (name.toLowerCase()) {
       case 'desktop':
@@ -498,9 +487,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       return Icons.audio_file_rounded;
     }
 
-    if ([
-      'pdf'
-    ].contains(extension)) {
+    if (['pdf'].contains(extension)) {
       return Icons.picture_as_pdf_rounded;
     }
 
