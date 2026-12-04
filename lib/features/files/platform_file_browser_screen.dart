@@ -23,7 +23,9 @@ class PlatformFileBrowserScreen extends StatelessWidget {
     }
 
     if (Platform.isWindows) {
-      return const WindowsStorageScreen();
+      return WindowsStorageScreen(
+        initialLocationName: documentsMode ? 'Documents' : null,
+      );
     }
 
     return const Scaffold(
