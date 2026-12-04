@@ -1,0 +1,61 @@
+
+name: SmartVault Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android and Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Check Flutter
+        run: flutter --version
+
+      - name: Generate platform folders if missing
+        shell: pwsh
+        run: |
+          if (!(Test-Path android) -or !(Test-Path windows)) {
+            flutter create --platforms=android,windows --project-name smartvault .
+          }
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib
+
+      - name: Analyze project
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      - name: Build Windows app
+        run: flutter build windows --release
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartVault-Android
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartVault-Windows
+          path: build/windows/x64/runner/Release/
