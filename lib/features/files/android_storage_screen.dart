@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:saf/saf.dart';
 
 import 'android_file_list_tile.dart';
+import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
 import 'android_storage_service.dart';
 
@@ -194,6 +195,28 @@ class _AndroidStorageScreenState
     }).toList();
   }
 
+  List<String> get _breadcrumbNames => [
+        ..._history.map((folder) => folder.name),
+        _currentName,
+      ];
+
+  Future<void> _navigateToBreadcrumb(int index) async {
+    if (index < 0 || index >= _history.length) {
+      return;
+    }
+
+    final target = _history[index];
+
+    setState(() {
+      _history.removeRange(index, _history.length);
+    });
+
+    await _loadFolder(
+      target.uri,
+      name: target.name,
+    );
+  }
+
   Future<void> _openEntry(SafDocumentFile entry) async {
     if (entry.isDir) {
       if (_currentUri == null) return;
@@ -282,20 +305,6 @@ class _AndroidStorageScreenState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
-  }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   Widget _buildHeader() {
@@ -512,6 +521,11 @@ class _AndroidStorageScreenState
         child: Column(
           children: [
             _buildHeader(),
+            if (!_loading && _error == null)
+              AndroidFolderBreadcrumb(
+                folderNames: _breadcrumbNames,
+                onNavigate: _navigateToBreadcrumb,
+              ),
             _buildContent(),
             if (!_loading && _error == null)
               Padding(
