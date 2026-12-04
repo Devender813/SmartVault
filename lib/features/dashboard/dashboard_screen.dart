@@ -4,7 +4,6 @@ import 'package:open_filex/open_filex.dart';
 
 import 'dashboard_service.dart';
 import '../files/file_import_screen.dart';
-import '../files/file_explorer_screen.dart';
 import '../files/platform_file_browser_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -64,15 +63,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _openDocuments() {
+  void _openFileBrowser({bool documentsMode = false}) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const PlatformFileBrowserScreen(
-          documentsMode: true,
+        builder: (_) => PlatformFileBrowserScreen(
+          documentsMode: documentsMode,
         ),
       ),
-    );
+    ).then((_) => _refreshDashboard());
   }
 
   @override
@@ -308,14 +307,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: Icons.folder_rounded,
           title: 'File Explorer',
           subtitle: 'Browse your files',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const FileExplorerScreen(),
-              ),
-            ).then((_) => _refreshDashboard());
-          },
+          onTap: () => _openFileBrowser(),
         ),
         _QuickAccessTile(
           icon: Icons.upload_file_rounded,
@@ -334,7 +326,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           icon: Icons.description_rounded,
           title: 'Documents',
           subtitle: 'Open your Documents folder',
-          onTap: _openDocuments,
+          onTap: () => _openFileBrowser(documentsMode: true),
         ),
         _QuickAccessTile(
           icon: Icons.copy_all_rounded,
