@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:saf/saf.dart';
 
-import 'android_file_operations_service.dart';
 import 'android_file_details.dart';
+import 'android_file_operations_service.dart';
 
 class AndroidFileActionMenu extends StatelessWidget {
   final SafDocumentFile entry;
@@ -20,7 +20,7 @@ class AndroidFileActionMenu extends StatelessWidget {
 
     final newName = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1B1C24),
         title: const Text('Rename'),
         content: TextField(
@@ -32,12 +32,13 @@ class AndroidFileActionMenu extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, controller.text.trim()),
+            onPressed: () {
+              Navigator.pop(dialogContext, controller.text.trim());
+            },
             child: const Text('Rename'),
           ),
         ],
@@ -46,7 +47,10 @@ class AndroidFileActionMenu extends StatelessWidget {
 
     controller.dispose();
 
-    if (newName == null || newName.isEmpty || newName == entry.name) {
+    if (!context.mounted ||
+        newName == null ||
+        newName.isEmpty ||
+        newName == entry.name) {
       return;
     }
 
@@ -55,6 +59,8 @@ class AndroidFileActionMenu extends StatelessWidget {
         uri: entry.uri,
         newName: newName,
       );
+
+      if (!context.mounted) return;
       onChanged();
     } catch (error) {
       if (context.mounted) {
@@ -66,7 +72,7 @@ class AndroidFileActionMenu extends StatelessWidget {
   Future<void> _delete(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1B1C24),
         title: const Text('Delete item?'),
         content: Text(
@@ -75,24 +81,26 @@ class AndroidFileActionMenu extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Colors.redAccent,
             ),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Delete'),
           ),
         ],
       ),
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
 
     try {
       await AndroidFileOperationsService.delete(uri: entry.uri);
+
+      if (!context.mounted) return;
       onChanged();
     } catch (error) {
       if (context.mounted) {
@@ -113,7 +121,7 @@ class AndroidFileActionMenu extends StatelessWidget {
         persistablePermission: true,
       );
 
-      if (destination == null) return;
+      if (destination == null || !context.mounted) return;
 
       if (move) {
         await AndroidFileOperationsService.move(
@@ -127,15 +135,15 @@ class AndroidFileActionMenu extends StatelessWidget {
         );
       }
 
+      if (!context.mounted) return;
+
       onChanged();
 
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(move ? 'Item moved.' : 'Item copied.'),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(move ? 'Item moved.' : 'Item copied.'),
+        ),
+      );
     } catch (error) {
       if (context.mounted) {
         _showError(context, error);
@@ -200,10 +208,10 @@ class AndroidFileActionMenu extends StatelessWidget {
             label: 'Copy to',
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'move',
           child: _MenuItem(
-            icon: Icons.drive_file_move_outline_rounded,
+            icon: Icons.drive_file_move,
             label: 'Move to',
           ),
         ),
