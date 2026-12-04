@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 
 import 'platform_storage_service.dart';
+import 'windows_file_action_menu.dart';
 
 class WindowsStorageScreen extends StatefulWidget {
   final String? initialLocationName;
@@ -27,7 +28,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   List<StorageLocation> _locations = [];
   Directory? _currentDirectory;
   List<FileSystemEntity> _entries = [];
-
   final List<_WindowsFolderHistory> _history = [];
 
   bool _loading = true;
@@ -40,20 +40,22 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   List<FileSystemEntity> get _filteredEntries {
     if (_searchQuery.trim().isEmpty) return _entries;
 
+    final query = _searchQuery.toLowerCase();
+
     return _entries.where((entry) {
-      return _name(entry.path).toLowerCase().contains(
-            _searchQuery.toLowerCase(),
-          );
+      return _name(entry.path).toLowerCase().contains(query);
     }).toList();
   }
 
   @override
   void initState() {
     super.initState();
-    _loadLocations();
+    _loadLocations(openInitialLocation: true);
   }
 
-  Future<void> _loadLocations() async {
+  Future<void> _loadLocations({
+    bool openInitialLocation = false,
+  }) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -70,27 +72,21 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         _loading = false;
       });
 
-      final requestedName = widget.initialLocationName;
-
-      if (requestedName != null) {
-        StorageLocation? requestedLocation;
+      if (openInitialLocation &&
+          widget.initialLocationName != null) {
+        StorageLocation? initialLocation;
 
         for (final location in locations) {
           if (location.name.toLowerCase() ==
-              requestedName.toLowerCase()) {
-            requestedLocation = location;
+              widget.initialLocationName!.toLowerCase()) {
+            initialLocation = location;
             break;
           }
         }
 
-        if (requestedLocation == null) {
-          setState(() {
-            _error = '$requestedName folder was not found.';
-          });
-          return;
+        if (initialLocation != null) {
+          await _openLocation(initialLocation);
         }
-
-        await _openLocation(requestedLocation);
       }
     } catch (error) {
       if (!mounted) return;
@@ -104,6 +100,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _openLocation(StorageLocation location) async {
     _history.clear();
+    _searchQuery = '';
     _title = location.name;
     await _openDirectory(location.directory);
   }
@@ -119,8 +116,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         throw Exception('This folder does not exist.');
       }
 
-      final entries =
-          await directory.list(followLinks: false).toList();
+      final entries = await directory.list(followLinks: false).toList();
 
       entries.sort((a, b) {
         final aFolder = a is Directory;
@@ -153,6 +149,16 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
+  Future<void> _refreshCurrentDirectory() async {
+    final directory = _currentDirectory;
+
+    if (directory != null) {
+      await _openDirectory(directory);
+    } else {
+      await _loadLocations();
+    }
+  }
+
   Future<void> _openEntry(FileSystemEntity entry) async {
     if (entry is Directory) {
       if (_currentDirectory != null) {
@@ -170,27 +176,19 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
 
     if (entry is File) {
-      try {
-        final result = await OpenFilex.open(entry.path);
+      final result = await OpenFilex.open(entry.path);
 
-        if (!mounted) return;
+      if (!mounted) return;
 
-        if (result.type != ResultType.done) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                result.message.isEmpty
-                    ? 'Unable to open this file.'
-                    : result.message,
-              ),
-            ),
-          );
-        }
-      } catch (error) {
-        if (!mounted) return;
-
+      if (result.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open file: $error')),
+          SnackBar(
+            content: Text(
+              result.message.isEmpty
+                  ? 'Unable to open this file.'
+                  : result.message,
+            ),
+          ),
         );
       }
     }
@@ -224,59 +222,23 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return normalized.split('/').last;
   }
 
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
+  String _formatSize(FileSystemEntity entry) {
+    if (entry is! File) return '';
 
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-  }
-
-  String _entrySize(FileSystemEntity entry) {
     try {
-      if (entry is File) {
-        return _formatSize(entry.lengthSync());
+      final bytes = entry.lengthSync();
+
+      if (bytes < 1024) return '$bytes B';
+      if (bytes < 1024 * 1024) {
+        return '${(bytes / 1024).toStringAsFixed(1)} KB';
       }
+      if (bytes < 1024 * 1024 * 1024) {
+        return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+      }
+
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
     } catch (_) {
-      // File may no longer be available.
-    }
-
-    return 'Folder';
-  }
-
-  IconData _fileIcon(String name) {
-    final extension = name.split('.').last.toLowerCase();
-
-    switch (extension) {
-      case 'pdf':
-        return Icons.picture_as_pdf_rounded;
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'webp':
-        return Icons.image_rounded;
-      case 'mp4':
-      case 'mkv':
-      case 'mov':
-        return Icons.movie_rounded;
-      case 'mp3':
-      case 'wav':
-      case 'flac':
-        return Icons.music_note_rounded;
-      case 'doc':
-      case 'docx':
-      case 'txt':
-        return Icons.description_rounded;
-      case 'zip':
-      case 'rar':
-      case '7z':
-        return Icons.archive_rounded;
-      default:
-        return Icons.insert_drive_file_rounded;
+      return '';
     }
   }
 
@@ -299,6 +261,41 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
+  IconData _fileIcon(FileSystemEntity entry) {
+    if (entry is Directory) return Icons.folder_rounded;
+
+    final name = _name(entry.path).toLowerCase();
+
+    if (name.endsWith('.pdf')) return Icons.picture_as_pdf_rounded;
+
+    if (name.endsWith('.doc') ||
+        name.endsWith('.docx') ||
+        name.endsWith('.txt')) {
+      return Icons.description_rounded;
+    }
+
+    if (name.endsWith('.jpg') ||
+        name.endsWith('.jpeg') ||
+        name.endsWith('.png') ||
+        name.endsWith('.webp')) {
+      return Icons.image_rounded;
+    }
+
+    if (name.endsWith('.mp4') ||
+        name.endsWith('.mkv') ||
+        name.endsWith('.mov')) {
+      return Icons.movie_rounded;
+    }
+
+    if (name.endsWith('.zip') ||
+        name.endsWith('.rar') ||
+        name.endsWith('.7z')) {
+      return Icons.archive_rounded;
+    }
+
+    return Icons.insert_drive_file_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -306,37 +303,14 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       appBar: AppBar(
         backgroundColor: background,
         foregroundColor: Colors.white,
-        elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              _browsing ? 'Windows storage' : 'Your folders',
-              style: const TextStyle(
-                color: Colors.white54,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ),
+        title: Text(_title),
         leading: IconButton(
           onPressed: _goBack,
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         actions: [
           IconButton(
-            onPressed: _browsing
-                ? () => _openDirectory(_currentDirectory!)
-                : _loadLocations,
+            onPressed: _refreshCurrentDirectory,
             icon: const Icon(Icons.refresh_rounded),
             tooltip: 'Refresh',
           ),
@@ -349,7 +323,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           : _error != null
               ? _buildError()
               : _browsing
-                  ? _buildBrowsingView()
+                  ? _buildFileList()
                   : _buildQuickAccess(),
     );
   }
@@ -441,200 +415,90 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     );
   }
 
-  Widget _buildBrowsingView() {
+  Widget _buildFileList() {
     final entries = _filteredEntries;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          margin: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-          padding: const EdgeInsets.all(19),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF29233F),
-                Color(0xFF1B1C24),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(
-              color: accent.withValues(alpha: 0.16),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                height: 48,
-                width: 48,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.17),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.folder_open_rounded,
-                  color: Color(0xFFAA96FF),
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Browsing folder',
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.folder_rounded,
-                color: Color(0xFFAA96FF),
-                size: 21,
-              ),
-            ],
-          ),
-        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
             onChanged: (value) {
-              setState(() {
-                _searchQuery = value;
-              });
+              setState(() => _searchQuery = value);
             },
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Search in this folder...',
-              hintStyle: const TextStyle(
-                color: Colors.white38,
-                fontSize: 13,
-              ),
+              hintText: 'Search this folder...',
+              hintStyle: const TextStyle(color: Colors.white38),
               prefixIcon: const Icon(
                 Icons.search_rounded,
                 color: Colors.white54,
               ),
               filled: true,
               fillColor: surface,
-              contentPadding: const EdgeInsets.symmetric(
-                vertical: 14,
-              ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none,
               ),
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-          child: Row(
-            children: [
-              const Text(
-                'CONTENTS',
-                style: TextStyle(
-                  color: Colors.white54,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${entries.length} items',
-                style: const TextStyle(
-                  color: Colors.white38,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
         Expanded(
           child: entries.isEmpty
-              ? _buildEmpty()
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(
-                    16, 0, 16, 24,
+              ? Center(
+                  child: Text(
+                    _searchQuery.isEmpty
+                        ? 'This folder is empty'
+                        : 'No matching files found',
+                    style: const TextStyle(color: Colors.white70),
                   ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
                   itemCount: entries.length,
                   itemBuilder: (context, index) {
                     final entry = entries[index];
                     final isFolder = entry is Directory;
-                    final name = _name(entry.path);
 
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 9),
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: Material(
                         color: surface,
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(13),
                         child: ListTile(
-                          contentPadding:
-                              const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 5,
-                          ),
-                          leading: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.13),
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Icon(
-                              isFolder
-                                  ? Icons.folder_rounded
-                                  : _fileIcon(name),
-                              color: isFolder
-                                  ? const Color(0xFFAA96FF)
-                                  : Colors.white70,
-                              size: 23,
-                            ),
+                          leading: Icon(
+                            _fileIcon(entry),
+                            color: isFolder ? accent : Colors.white70,
                           ),
                           title: Text(
-                            name,
+                            _name(entry.path),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
-                            ),
+                            style: const TextStyle(color: Colors.white),
                           ),
-                          subtitle: Text(
-                            _entrySize(entry),
-                            style: const TextStyle(
-                              color: Colors.white54,
-                              fontSize: 11,
-                            ),
-                          ),
-                          trailing: Icon(
-                            isFolder
-                                ? Icons.chevron_right_rounded
-                                : Icons.open_in_new_rounded,
-                            color: Colors.white38,
-                            size: 20,
+                          subtitle: _formatSize(entry).isEmpty
+                              ? null
+                              : Text(
+                                  _formatSize(entry),
+                                  style: const TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isFolder
+                                    ? Icons.chevron_right_rounded
+                                    : Icons.open_in_new_rounded,
+                                color: Colors.white54,
+                              ),
+                              WindowsFileActionMenu(
+                                entity: entry,
+                                onChanged: _refreshCurrentDirectory,
+                              ),
+                            ],
                           ),
                           onTap: () => _openEntry(entry),
                         ),
@@ -644,37 +508,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 ),
         ),
       ],
-    );
-  }
-
-  Widget _buildEmpty() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(25),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              _searchQuery.isEmpty
-                  ? Icons.folder_open_rounded
-                  : Icons.search_off_rounded,
-              color: Colors.white30,
-              size: 55,
-            ),
-            const SizedBox(height: 15),
-            Text(
-              _searchQuery.isEmpty
-                  ? 'This folder is empty'
-                  : 'No matching files found',
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -699,7 +532,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _browsing
-                  ? () => _openDirectory(_currentDirectory!)
+                  ? _refreshCurrentDirectory
                   : _loadLocations,
               child: const Text('Try again'),
             ),
