@@ -44,9 +44,8 @@ class FileOperationsService {
   ) async {
     _validateName(newName);
 
-    final parent = entity.parent;
-    final destination = '${parent.path}'
-        '${Platform.pathSeparator}$newName';
+    final destination =
+        '${entity.parent.path}${Platform.pathSeparator}$newName';
 
     if (await FileSystemEntity.type(destination) !=
         FileSystemEntityType.notFound) {
@@ -64,52 +63,131 @@ class FileOperationsService {
     throw Exception('Unsupported file type.');
   }
 
-  static Future<File> copyFile(
-    File source,
+  static Future<FileSystemEntity> copyEntity(
+    FileSystemEntity source,
     Directory destination,
   ) async {
     if (!await source.exists()) {
-      throw Exception('Source file does not exist.');
+      throw Exception('Source item does not exist.');
     }
 
     if (!await destination.exists()) {
       throw Exception('Destination folder does not exist.');
     }
 
-    final target = File(
-      '${destination.path}${Platform.pathSeparator}'
-      '${source.uri.pathSegments.last}',
-    );
+    final name = source.uri.pathSegments.last;
+    final targetPath =
+        '${destination.path}${Platform.pathSeparator}$name';
 
-    if (await target.exists()) {
-      throw Exception('A file with this name already exists.');
+    if (await FileSystemEntity.type(targetPath) !=
+        FileSystemEntityType.notFound) {
+      throw Exception('An item with this name already exists.');
     }
 
-    return await source.copy(target.path);
+    if (source is File) {
+      return await source.copy(targetPath);
+    }
+
+    if (source is Directory) {
+      final target = Directory(targetPath);
+      await _copyDirectory(source, target);
+      return target;
+    }
+
+    throw Exception('Unsupported file type.');
   }
 
-  static Future<File> moveFile(
-    File source,
+  static Future<FileSystemEntity> moveEntity(
+    FileSystemEntity source,
     Directory destination,
   ) async {
     if (!await source.exists()) {
-      throw Exception('Source file does not exist.');
+      throw Exception('Source item does not exist.');
     }
 
     if (!await destination.exists()) {
       throw Exception('Destination folder does not exist.');
     }
 
-    final target = File(
-      '${destination.path}${Platform.pathSeparator}'
-      '${source.uri.pathSegments.last}',
-    );
+    final sourcePath = _normalizePath(source.path);
+    final destinationPath = _normalizePath(destination.path);
 
-    if (await target.exists()) {
-      throw Exception('A file with this name already exists.');
+    if (sourcePath == destinationPath ||
+        destinationPath.startsWith('$sourcePath/')) {
+      throw Exception(
+        'You cannot move a folder into itself or its own subfolder.',
+      );
     }
 
-    return await source.rename(target.path);
+    final name = source.uri.pathSegments.last;
+    final targetPath =
+        '${destination.path}${Platform.pathSeparator}$name';
+
+    if (await FileSystemEntity.type(targetPath) !=
+        FileSystemEntityType.notFound) {
+      throw Exception('An item with this name already exists.');
+    }
+
+    try {
+      if (source is File) {
+        return await source.rename(targetPath);
+      }
+
+      if (source is Directory) {
+        return await source.rename(targetPath);
+      }
+    } on FileSystemException {
+      // Cross-volume moves may not support rename.
+      // Fall back to copy followed by deletion.
+    }
+
+    final copied = await copyEntity(source, destination);
+
+    try {
+      await source.delete(recursive: true);
+    } catch (error) {
+      // Avoid silently leaving two copies after a failed move.
+      try {
+        await copied.delete(recursive: true);
+      } catch (_) {}
+
+      throw Exception('Could not remove the original item: $error');
+    }
+
+    return copied;
+  }
+
+  static Future<void> _copyDirectory(
+    Directory source,
+    Directory destination,
+  ) async {
+    await destination.create(recursive: true);
+
+    await for (final entity in source.list(followLinks: false)) {
+      final name = entity.uri.pathSegments.last;
+      final targetPath =
+          '${destination.path}${Platform.pathSeparator}$name';
+
+      if (entity is File) {
+        await entity.copy(targetPath);
+      } else if (entity is Directory) {
+        await _copyDirectory(
+          entity,
+          Directory(targetPath),
+        );
+      } else if (entity is Link) {
+        throw Exception(
+          'Cannot copy symbolic links: ${entity.path}',
+        );
+      }
+    }
+  }
+
+  static String _normalizePath(String path) {
+    return path
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'/+$'), '')
+        .toLowerCase();
   }
 
   static Future<void> delete(
