@@ -8,27 +8,41 @@ class AndroidStorageService {
 
   static final Saf _saf = Saf();
 
-  static Future<String?> pickFolder() async {
+  /// Returns previously approved folders.
+  static Future<List<SafPersistedPermission>> getSavedPermissions() async {
     _ensureAndroid();
-
-    final directory = await _saf.pickDirectory();
-    return directory?.uri;
+    return _saf.persistedPermissions();
   }
 
-  static Future<List<dynamic>> listFolder(String uri) async {
+  /// Opens the Android folder picker.
+  static Future<SafDocumentFile?> pickFolder() async {
+    _ensureAndroid();
+    return _saf.pickDirectory(
+      writePermission: true,
+      persistablePermission: true,
+    );
+  }
+
+  /// Lists a folder's contents.
+  static Future<List<SafDocumentFile>> listFolder(String uri) async {
     _ensureAndroid();
 
     final entries = await _saf.list(uri);
-    return List<dynamic>.from(entries);
+
+    entries.sort((a, b) {
+      if (a.isDir != b.isDir) {
+        return a.isDir ? -1 : 1;
+      }
+
+      return a.name.toLowerCase().compareTo(
+            b.name.toLowerCase(),
+          );
+    });
+
+    return entries;
   }
 
-  static Future<List<dynamic>> getSavedPermissions() async {
-    _ensureAndroid();
-
-    final permissions = await _saf.persistedPermissions();
-    return List<dynamic>.from(permissions);
-  }
-
+  /// Copies a selected document to temporary local storage.
   static Future<String> copyFileToCache(
     String uri,
     String destinationPath,
