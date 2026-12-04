@@ -8,6 +8,7 @@ import 'platform_storage_service.dart';
 import 'windows_file_action_menu.dart';
 import 'windows_folder_service.dart';
 import 'windows_path_bar.dart';
+import 'windows_storage_status_bar.dart';
 
 enum FileSortOption {
   nameAscending,
@@ -65,6 +66,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return entries;
   }
 
+  int get _folderCount =>
+      _filteredEntries.whereType<Directory>().length;
+
+  int get _fileCount =>
+      _filteredEntries.whereType<File>().length;
+
   @override
   void initState() {
     super.initState();
@@ -120,6 +127,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       }
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         _error = error.toString();
         _loading = false;
@@ -164,6 +172,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         _error = error.toString();
         _loading = false;
@@ -219,6 +228,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       case FileSortOption.sizeDescending:
         final aSize = _fileSize(a);
         final bSize = _fileSize(b);
+
         return _sortOption == FileSortOption.sizeAscending
             ? aSize.compareTo(bSize)
             : bSize.compareTo(aSize);
@@ -227,6 +237,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       case FileSortOption.oldestFirst:
         final aDate = _modifiedTime(a);
         final bDate = _modifiedTime(b);
+
         return _sortOption == FileSortOption.newestFirst
             ? bDate.compareTo(aDate)
             : aDate.compareTo(bDate);
@@ -322,6 +333,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _refreshCurrentDirectory() async {
     final directory = _currentDirectory;
+
     if (directory != null) {
       await _openDirectory(directory);
     } else {
@@ -386,14 +398,17 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         parent: parent,
         name: folderName,
       );
+
       await _openDirectory(parent);
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Folder created successfully.')),
       );
     } catch (error) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not create folder: $error')),
       );
@@ -420,6 +435,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final result = await OpenFilex.open(entry.path);
 
       if (!mounted) return;
+
       if (result.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -464,6 +480,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     if (entry is! File) return '';
 
     final bytes = _fileSize(entry);
+
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
@@ -471,6 +488,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
+
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -499,22 +517,26 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     final name = _name(entry.path).toLowerCase();
 
     if (name.endsWith('.pdf')) return Icons.picture_as_pdf_rounded;
+
     if (name.endsWith('.doc') ||
         name.endsWith('.docx') ||
         name.endsWith('.txt')) {
       return Icons.description_rounded;
     }
+
     if (name.endsWith('.jpg') ||
         name.endsWith('.jpeg') ||
         name.endsWith('.png') ||
         name.endsWith('.webp')) {
       return Icons.image_rounded;
     }
+
     if (name.endsWith('.mp4') ||
         name.endsWith('.mkv') ||
         name.endsWith('.mov')) {
       return Icons.movie_rounded;
     }
+
     if (name.endsWith('.zip') ||
         name.endsWith('.rar') ||
         name.endsWith('.7z')) {
@@ -804,6 +826,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     );
                   },
                 ),
+        ),
+        WindowsStorageStatusBar(
+          totalItems: entries.length,
+          folderCount: entries.whereType<Directory>().length,
+          fileCount: entries.whereType<File>().length,
+          sortLabel: _sortLabel(_sortOption),
         ),
       ],
     );
