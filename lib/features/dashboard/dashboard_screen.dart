@@ -1,47 +1,75 @@
 
 import 'package:flutter/material.dart';
 
+const Color backgroundColor = Color(0xFF101116);
+const Color cardColor = Color(0xFF1B1C24);
+const Color accentColor = Color(0xFF927CFF);
+const Color secondaryTextColor = Color(0xFF9293A1);
+
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
-
-  static const background = Color(0xFF101116);
-  static const cardColor = Color(0xFF1B1C24);
-  static const accent = Color(0xFF927CFF);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        backgroundColor: backgroundColor,
+        elevation: 0,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.shield_rounded, color: accentColor),
+            SizedBox(width: 10),
+            Text(
+              'SmartVault',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Search',
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none_rounded),
+            tooltip: 'Notifications',
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final desktop = constraints.maxWidth >= 700;
+            final isWide = constraints.maxWidth >= 900;
 
-            return Row(
-              children: [
-                if (desktop) _sidebar(),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _header(),
-                        const SizedBox(height: 30),
-                        _storageCard(),
-                        const SizedBox(height: 28),
-                        _sectionTitle('Quick Access'),
-                        const SizedBox(height: 16),
-                        _quickActions(desktop),
-                        const SizedBox(height: 28),
-                        _sectionTitle('Recent Files'),
-                        const SizedBox(height: 14),
-                        _recentFiles(),
-                      ],
-                    ),
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 24),
+                      _buildStorageCard(),
+                      const SizedBox(height: 28),
+                      _buildSectionTitle('Quick Access'),
+                      const SizedBox(height: 14),
+                      _buildQuickAccess(isWide),
+                      const SizedBox(height: 28),
+                      _buildSectionTitle('Recent Files'),
+                      const SizedBox(height: 14),
+                      _buildRecentFiles(),
+                      const SizedBox(height: 30),
+                    ],
                   ),
                 ),
-              ],
+              ),
             );
           },
         ),
@@ -49,134 +77,102 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _sidebar() {
-    return Container(
-      width: 230,
-      color: cardColor,
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '◆ SmartVault',
-            style: TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 45),
-          _navItem(Icons.dashboard_rounded, 'Dashboard'),
-          _navItem(Icons.folder_rounded, 'My Files'),
-          _navItem(Icons.archive_rounded, 'Archives'),
-          _navItem(Icons.description_rounded, 'Documents'),
-          _navItem(Icons.copy_rounded, 'Duplicates'),
-          _navItem(Icons.cleaning_services_rounded, 'Storage Cleaner'),
-          const Spacer(),
-          _navItem(Icons.settings_rounded, 'Settings'),
-        ],
-      ),
-    );
-  }
-
-  Widget _navItem(IconData icon, String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white60, size: 20),
-          const SizedBox(width: 13),
-          Text(title, style: const TextStyle(color: Colors.white70)),
-        ],
-      ),
-    );
-  }
-
-  Widget _header() {
-    return Row(
+  Widget _buildHeader() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Welcome to SmartVault',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'Manage everything in one place.',
-                style: TextStyle(color: Colors.white54),
-              ),
-            ],
+        const Text(
+          'Welcome back 👋',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 26,
+            fontWeight: FontWeight.bold,
           ),
         ),
-        const Icon(Icons.search, color: Colors.white70, size: 25),
-        const SizedBox(width: 18),
-        const CircleAvatar(
-          backgroundColor: accent,
-          child: Icon(Icons.person, color: Colors.white),
+        const SizedBox(height: 6),
+        Text(
+          'Your files, organized in one place.',
+          style: TextStyle(color: secondaryTextColor, fontSize: 14),
         ),
       ],
     );
   }
 
-  Widget _storageCard() {
+  Widget _buildStorageCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF5140A9), Color(0xFF25264D)],
-        ),
+        color: cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'STORAGE OVERVIEW',
-            style: TextStyle(
-              color: Colors.white70,
-              letterSpacing: 1.5,
-              fontSize: 12,
-            ),
+          Row(
+            children: [
+              const Icon(
+                Icons.storage_rounded,
+                color: accentColor,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Storage Overview',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.more_horiz_rounded,
+                color: secondaryTextColor,
+              ),
+            ],
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 22),
           const Text(
-            '128 GB',
+            '87 GB used',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 34,
+              fontSize: 28,
               fontWeight: FontWeight.bold,
             ),
           ),
-          const Text(
-            'Demo storage capacity',
-            style: TextStyle(color: Colors.white60),
+          const SizedBox(height: 5),
+          Text(
+            'of 128 GB available storage',
+            style: TextStyle(color: secondaryTextColor, fontSize: 13),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: const LinearProgressIndicator(
-              value: 0.68,
-              minHeight: 10,
-              backgroundColor: Colors.white24,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                Colors.white,
-              ),
+              value: 87 / 128,
+              minHeight: 9,
+              backgroundColor: Color(0xFF30313B),
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
             ),
           ),
-          const SizedBox(height: 12),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const SizedBox(height: 18),
+          const Wrap(
+            spacing: 22,
+            runSpacing: 12,
             children: [
-              Text('87 GB used', style: TextStyle(color: Colors.white)),
-              Text('41 GB free', style: TextStyle(color: Colors.white)),
+              _StorageLegend(
+                color: accentColor,
+                label: 'Used',
+                amount: '87 GB',
+              ),
+              _StorageLegend(
+                color: Color(0xFF454653),
+                label: 'Free',
+                amount: '41 GB',
+              ),
             ],
           ),
         ],
@@ -184,111 +180,227 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionTitle(String title) {
+  Widget _buildSectionTitle(String title) {
     return Text(
       title,
       style: const TextStyle(
+        color: Colors.white,
         fontSize: 19,
         fontWeight: FontWeight.bold,
-        color: Colors.white,
       ),
     );
   }
 
-  Widget _quickActions(bool desktop) {
-    final actions = [
-      [Icons.folder_open, 'My Files'],
-      [Icons.archive, 'Archives'],
-      [Icons.description, 'Documents'],
-      [Icons.copy, 'Duplicates'],
-      [Icons.storage, 'Storage'],
-      [Icons.swap_horiz, 'Converter'],
+  Widget _buildQuickAccess(bool isWide) {
+    final items = [
+      _QuickItem('All Files', Icons.folder_rounded, accentColor),
+      _QuickItem('Images', Icons.image_rounded, Colors.orangeAccent),
+      _QuickItem('Videos', Icons.video_library_rounded, Colors.pinkAccent),
+      _QuickItem('Documents', Icons.description_rounded, Colors.lightBlue),
+      _QuickItem('Archives', Icons.archive_rounded, Colors.greenAccent),
+      _QuickItem('Downloads', Icons.download_rounded, Colors.amber),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: actions.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: desktop ? 3 : 2,
-        crossAxisSpacing: 14,
-        mainAxisSpacing: 14,
-        childAspectRatio: 1.7,
-      ),
-      itemBuilder: (context, index) {
-        return Container(
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(17),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                actions[index][0] as IconData,
-                color: accent,
-                size: 27,
-              ),
-              const SizedBox(height: 9),
-              Text(
-                actions[index][1] as String,
-                style: const TextStyle(color: Colors.white),
-              ),
-            ],
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width >= 800
+            ? 3
+            : width >= 480
+                ? 2
+                : 2;
+
+        final itemWidth =
+            (width - (14 * (columns - 1))) / columns;
+
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: items.map((item) {
+            return SizedBox(
+              width: itemWidth,
+              child: _QuickAccessCard(item: item),
+            );
+          }).toList(),
         );
       },
     );
   }
 
-  Widget _recentFiles() {
+  Widget _buildRecentFiles() {
     final files = [
-      ['Project_Report.pdf', 'PDF Document', Icons.picture_as_pdf],
-      ['Project_Files.zip', 'Compressed Archive', Icons.archive],
-      ['Assignment.docx', 'Word Document', Icons.description],
-      ['Vacation.jpg', 'Image File', Icons.image],
+      _FileItem(
+        'Project_Report.pdf',
+        'PDF Document • 2.4 MB',
+        Icons.picture_as_pdf_rounded,
+        Colors.redAccent,
+      ),
+      _FileItem(
+        'Vacation_Photo.jpg',
+        'Image • 4.8 MB',
+        Icons.image_rounded,
+        Colors.orangeAccent,
+      ),
+      _FileItem(
+        'Presentation.pptx',
+        'PowerPoint • 8.1 MB',
+        Icons.slideshow_rounded,
+        Colors.deepOrangeAccent,
+      ),
+      _FileItem(
+        'Backup_Archive.zip',
+        'ZIP Archive • 1.2 GB',
+        Icons.archive_rounded,
+        Colors.greenAccent,
+      ),
     ];
 
-    return Column(
-      children: files.map((file) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: files.asMap().entries.map((entry) {
+          final index = entry.key;
+          final file = entry.value;
+
+          return Column(
             children: [
-              Icon(
-                file[2] as IconData,
-                color: accent,
-                size: 25,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      file[0] as String,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    Text(
-                      file[1] as String,
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 5,
+                ),
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: file.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(file.icon, color: file.color),
+                ),
+                title: Text(
+                  file.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                subtitle: Text(
+                  file.details,
+                  style: TextStyle(
+                    color: secondaryTextColor,
+                    fontSize: 12,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.more_vert_rounded,
+                  color: secondaryTextColor,
                 ),
               ),
-              const Icon(Icons.more_vert, color: Colors.white54),
+              if (index != files.length - 1)
+                Divider(
+                  height: 1,
+                  indent: 72,
+                  color: Colors.white.withValues(alpha: 0.05),
+                ),
             ],
-          ),
-        );
-      }).toList(),
+          );
+        }).toList(),
+      ),
     );
   }
+}
+
+class _StorageLegend extends StatelessWidget {
+  const _StorageLegend({
+    required this.color,
+    required this.label,
+    required this.amount,
+  });
+
+  final Color color;
+  final String label;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          '$label  $amount',
+          style: TextStyle(color: secondaryTextColor, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickItem {
+  const _QuickItem(this.title, this.icon, this.color);
+
+  final String title;
+  final IconData icon;
+  final Color color;
+}
+
+class _QuickAccessCard extends StatelessWidget {
+  const _QuickAccessCard({required this.item});
+
+  final _QuickItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(item.icon, color: item.color, size: 25),
+          const SizedBox(height: 12),
+          Text(
+            item.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FileItem {
+  const _FileItem(
+    this.name,
+    this.details,
+    this.icon,
+    this.color,
+  );
+
+  final String name;
+  final String details;
+  final IconData icon;
+  final Color color;
 }
