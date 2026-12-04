@@ -7,12 +7,19 @@ import 'android_storage_screen.dart';
 import 'windows_storage_screen.dart';
 
 class PlatformFileBrowserScreen extends StatelessWidget {
-  const PlatformFileBrowserScreen({super.key});
+  final bool documentsMode;
+
+  const PlatformFileBrowserScreen({
+    super.key,
+    this.documentsMode = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (Platform.isAndroid) {
-      return const AndroidStorageScreen();
+      return AndroidStorageScreen(
+        documentsMode: documentsMode,
+      );
     }
 
     if (Platform.isWindows) {
