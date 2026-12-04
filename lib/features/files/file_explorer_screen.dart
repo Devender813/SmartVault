@@ -23,6 +23,8 @@ class FileExplorerScreen extends StatefulWidget {
 
 class _FileExplorerScreenState extends State<FileExplorerScreen> {
   Directory? currentDirectory;
+  final List<Directory> directoryHistory = [];
+
   List<FileSystemEntity> files = [];
   bool isLoading = true;
   String? errorMessage;
@@ -38,7 +40,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   Future<void> _loadRoot() async {
     try {
       final root = await FileExplorerService.getRootDirectory();
-      await _openDirectory(root);
+      await _openDirectory(root, addToHistory: false);
     } catch (error) {
       if (!mounted) return;
 
@@ -49,7 +51,14 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     }
   }
 
-  Future<void> _openDirectory(Directory directory) async {
+  Future<void> _openDirectory(
+    Directory directory, {
+    bool addToHistory = true,
+  }) async {
+    if (addToHistory && currentDirectory != null) {
+      directoryHistory.add(currentDirectory!);
+    }
+
     setState(() {
       isLoading = true;
       errorMessage = null;
@@ -70,6 +79,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     } catch (error) {
       if (!mounted) return;
 
+      if (addToHistory && directoryHistory.isNotEmpty) {
+        directoryHistory.removeLast();
+      }
+
       setState(() {
         errorMessage = error.toString();
         isLoading = false;
@@ -77,9 +90,33 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     }
   }
 
+  Future<void> _goBack() async {
+    if (directoryHistory.isEmpty) return;
+
+    final previousDirectory = directoryHistory.removeLast();
+
+    await _openDirectory(
+      previousDirectory,
+      addToHistory: false,
+    );
+  }
+
+  Future<void> _goUp() async {
+    if (currentDirectory == null) return;
+
+    final parent = currentDirectory!.parent;
+
+    if (parent.path == currentDirectory!.path) return;
+
+    await _openDirectory(parent);
+  }
+
   Future<void> _refresh() async {
     if (currentDirectory != null) {
-      await _openDirectory(currentDirectory!);
+      await _openDirectory(
+        currentDirectory!,
+        addToHistory: false,
+      );
     }
   }
 
@@ -118,9 +155,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   int _getSize(FileSystemEntity entity) {
     try {
-      if (entity is File) {
-        return entity.lengthSync();
-      }
+      if (entity is File) return entity.lengthSync();
     } catch (_) {}
 
     return 0;
@@ -446,17 +481,39 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   @override
   Widget build(BuildContext context) {
     final visibleFiles = filteredFiles;
+    final canGoUp = currentDirectory != null &&
+        currentDirectory!.parent.path != currentDirectory!.path;
 
     return Scaffold(
       backgroundColor: const Color(0xFF101116),
       appBar: AppBar(
         backgroundColor: const Color(0xFF101116),
         foregroundColor: Colors.white,
-        title: const Text(
-          'File Explorer',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        leading: IconButton(
+          tooltip: 'Go back',
+          onPressed: directoryHistory.isNotEmpty
+              ? _goBack
+              : () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: Text(
+          currentDirectory == null
+              ? 'File Explorer'
+              : FileExplorerService.getName(
+                  currentDirectory!.path,
+                ).isEmpty
+                  ? 'File Explorer'
+                  : FileExplorerService.getName(
+                      currentDirectory!.path,
+                    ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Go up one folder',
+            onPressed: canGoUp ? _goUp : null,
+            icon: const Icon(Icons.arrow_upward),
+          ),
           IconButton(
             tooltip: 'Sort',
             onPressed: _showSortOptions,
@@ -574,8 +631,6 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                   const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final entity = visibleFiles[index];
-                                final isDirectory =
-                                    entity is Directory;
 
                                 return ListTile(
                                   tileColor:
@@ -585,7 +640,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                         BorderRadius.circular(12),
                                   ),
                                   leading: Icon(
-                                    isDirectory
+                                    entity is Directory
                                         ? Icons.folder_rounded
                                         : Icons.insert_drive_file,
                                     color: const Color(0xFF927CFF),
@@ -602,14 +657,14 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                     ),
                                   ),
                                   subtitle: Text(
-                                    isDirectory
+                                    entity is Directory
                                         ? 'Folder'
                                         : 'File • ${_formatSize(_getSize(entity))}',
                                     style: const TextStyle(
                                       color: Colors.white54,
                                     ),
                                   ),
-                                  onTap: isDirectory
+                                  onTap: entity is Directory
                                       ? () => _openDirectory(entity)
                                       : () => _showFileDetails(entity),
                                   onLongPress: () =>
