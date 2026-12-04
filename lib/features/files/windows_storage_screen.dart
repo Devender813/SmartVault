@@ -8,6 +8,16 @@ import 'platform_storage_service.dart';
 import 'windows_file_action_menu.dart';
 import 'windows_folder_service.dart';
 
+enum FileSortOption {
+  nameAscending,
+  nameDescending,
+  sizeAscending,
+  sizeDescending,
+  newestFirst,
+  oldestFirst,
+  foldersFirst,
+}
+
 class WindowsStorageScreen extends StatefulWidget {
   final String? initialLocationName;
 
@@ -38,16 +48,21 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   String _title = 'Quick Access';
   String _searchQuery = '';
 
+  FileSortOption _sortOption = FileSortOption.foldersFirst;
+
   bool get _browsing => _currentDirectory != null;
 
   List<FileSystemEntity> get _filteredEntries {
-    if (_searchQuery.trim().isEmpty) return _entries;
+    final query = _searchQuery.trim().toLowerCase();
 
-    final query = _searchQuery.toLowerCase();
-
-    return _entries.where((entry) {
-      return _name(entry.path).toLowerCase().contains(query);
+    final entries = _entries.where((entry) {
+      return query.isEmpty ||
+          _name(entry.path).toLowerCase().contains(query);
     }).toList();
+
+    entries.sort(_compareEntries);
+
+    return entries;
   }
 
   @override
@@ -67,7 +82,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           drives.add(drive);
         }
       } catch (_) {
-        // Skip drives that cannot be accessed.
+        // Skip inaccessible drives.
       }
     }
 
@@ -85,7 +100,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     try {
       final locations =
           await PlatformStorageService.getQuickAccessLocations();
-
       final drives = await _getAvailableDrives();
 
       if (!mounted) return;
@@ -98,18 +112,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
       if (openInitialLocation &&
           widget.initialLocationName != null) {
-        StorageLocation? initialLocation;
-
         for (final location in locations) {
           if (location.name.toLowerCase() ==
               widget.initialLocationName!.toLowerCase()) {
-            initialLocation = location;
+            await _openLocation(location);
             break;
           }
-        }
-
-        if (initialLocation != null) {
-          await _openLocation(initialLocation);
         }
       }
     } catch (error) {
@@ -149,19 +157,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
       final entries = await directory.list(followLinks: false).toList();
 
-      entries.sort((a, b) {
-        final aFolder = a is Directory;
-        final bFolder = b is Directory;
-
-        if (aFolder != bFolder) {
-          return aFolder ? -1 : 1;
-        }
-
-        return _name(a.path).toLowerCase().compareTo(
-              _name(b.path).toLowerCase(),
-            );
-      });
-
       if (!mounted) return;
 
       setState(() {
@@ -180,6 +175,133 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
+  int _compareEntries(FileSystemEntity a, FileSystemEntity b) {
+    final aDirectory = a is Directory;
+    final bDirectory = b is Directory;
+
+    if (_sortOption == FileSortOption.foldersFirst &&
+        aDirectory != bDirectory) {
+      return aDirectory ? -1 : 1;
+    }
+
+    switch (_sortOption) {
+      case FileSortOption.nameAscending:
+        return _name(a.path)
+            .toLowerCase()
+            .compareTo(_name(b.path).toLowerCase());
+
+      case FileSortOption.nameDescending:
+        return _name(b.path)
+            .toLowerCase()
+            .compareTo(_name(a.path).toLowerCase());
+
+      case FileSortOption.sizeAscending:
+      case FileSortOption.sizeDescending:
+        final aSize = _fileSize(a);
+        final bSize = _fileSize(b);
+
+        return _sortOption == FileSortOption.sizeAscending
+            ? aSize.compareTo(bSize)
+            : bSize.compareTo(aSize);
+
+      case FileSortOption.newestFirst:
+      case FileSortOption.oldestFirst:
+        final aDate = _modifiedTime(a);
+        final bDate = _modifiedTime(b);
+
+        return _sortOption == FileSortOption.newestFirst
+            ? bDate.compareTo(aDate)
+            : aDate.compareTo(bDate);
+
+      case FileSortOption.foldersFirst:
+        return _name(a.path)
+            .toLowerCase()
+            .compareTo(_name(b.path).toLowerCase());
+    }
+  }
+
+  int _fileSize(FileSystemEntity entity) {
+    try {
+      return entity is File ? entity.lengthSync() : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  DateTime _modifiedTime(FileSystemEntity entity) {
+    try {
+      return entity.statSync().modified;
+    } catch (_) {
+      return DateTime.fromMillisecondsSinceEpoch(0);
+    }
+  }
+
+  Future<void> _showSortOptions() async {
+    final selected = await showModalBottomSheet<FileSortOption>(
+      context: context,
+      backgroundColor: surface,
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Sort files',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ...FileSortOption.values.map((option) {
+                  return RadioListTile<FileSortOption>(
+                    value: option,
+                    groupValue: _sortOption,
+                    activeColor: accent,
+                    title: Text(
+                      _sortLabel(option),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    onChanged: (value) {
+                      Navigator.pop(context, value);
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selected != null && mounted) {
+      setState(() => _sortOption = selected);
+    }
+  }
+
+  String _sortLabel(FileSortOption option) {
+    switch (option) {
+      case FileSortOption.nameAscending:
+        return 'Name (A–Z)';
+      case FileSortOption.nameDescending:
+        return 'Name (Z–A)';
+      case FileSortOption.sizeAscending:
+        return 'Size (smallest first)';
+      case FileSortOption.sizeDescending:
+        return 'Size (largest first)';
+      case FileSortOption.newestFirst:
+        return 'Date modified (newest first)';
+      case FileSortOption.oldestFirst:
+        return 'Date modified (oldest first)';
+      case FileSortOption.foldersFirst:
+        return 'Folders first';
+    }
+  }
+
   Future<void> _refreshCurrentDirectory() async {
     final directory = _currentDirectory;
 
@@ -192,7 +314,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _createFolder() async {
     final parent = _currentDirectory;
-
     if (parent == null) return;
 
     final controller = TextEditingController();
@@ -329,23 +450,17 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   String _formatSize(FileSystemEntity entry) {
     if (entry is! File) return '';
 
-    try {
-      final bytes = entry.lengthSync();
+    final bytes = _fileSize(entry);
 
-      if (bytes < 1024) return '$bytes B';
-
-      if (bytes < 1024 * 1024) {
-        return '${(bytes / 1024).toStringAsFixed(1)} KB';
-      }
-
-      if (bytes < 1024 * 1024 * 1024) {
-        return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-      }
-
-      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-    } catch (_) {
-      return '';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   IconData _locationIcon(String name) {
@@ -373,26 +488,22 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     final name = _name(entry.path).toLowerCase();
 
     if (name.endsWith('.pdf')) return Icons.picture_as_pdf_rounded;
-
     if (name.endsWith('.doc') ||
         name.endsWith('.docx') ||
         name.endsWith('.txt')) {
       return Icons.description_rounded;
     }
-
     if (name.endsWith('.jpg') ||
         name.endsWith('.jpeg') ||
         name.endsWith('.png') ||
         name.endsWith('.webp')) {
       return Icons.image_rounded;
     }
-
     if (name.endsWith('.mp4') ||
         name.endsWith('.mkv') ||
         name.endsWith('.mov')) {
       return Icons.movie_rounded;
     }
-
     if (name.endsWith('.zip') ||
         name.endsWith('.rar') ||
         name.endsWith('.7z')) {
@@ -420,10 +531,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(
-              _locationIcon(location.name),
-              color: accent,
-            ),
+            child: Icon(_locationIcon(location.name), color: accent),
           ),
           title: Text(
             location.name,
@@ -434,10 +542,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           ),
           subtitle: Text(
             location.description,
-            style: const TextStyle(
-              color: Colors.white54,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
           trailing: const Icon(
             Icons.chevron_right_rounded,
@@ -469,10 +574,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: const Icon(
-              Icons.storage_rounded,
-              color: accent,
-            ),
+            child: const Icon(Icons.storage_rounded, color: accent),
           ),
           title: Text(
             'Local Disk ($driveName)',
@@ -483,10 +585,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           ),
           subtitle: Text(
             drive.path,
-            style: const TextStyle(
-              color: Colors.white54,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
           trailing: const Icon(
             Icons.chevron_right_rounded,
@@ -511,12 +610,18 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         actions: [
-          if (_browsing)
+          if (_browsing) ...[
+            IconButton(
+              onPressed: _showSortOptions,
+              tooltip: 'Sort files',
+              icon: const Icon(Icons.sort_rounded),
+            ),
             IconButton(
               onPressed: _createFolder,
               tooltip: 'New folder',
               icon: const Icon(Icons.create_new_folder_outlined),
             ),
+          ],
           IconButton(
             onPressed: _refreshCurrentDirectory,
             icon: const Icon(Icons.refresh_rounded),
@@ -573,9 +678,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           style: TextStyle(color: Colors.white54),
         ),
         const SizedBox(height: 22),
-
         ..._locations.map(_buildLocationCard),
-
         if (_drives.isNotEmpty) ...[
           const SizedBox(height: 15),
           const Text(
