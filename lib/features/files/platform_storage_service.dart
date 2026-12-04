@@ -39,53 +39,65 @@ class PlatformStorageService {
       return _getAppLocations();
     }
 
-    final folders = <StorageLocation>[
-      StorageLocation(
-        name: 'Desktop',
-        path: '$userProfile${Platform.pathSeparator}Desktop',
-        description: 'Your desktop files',
-      ),
-      StorageLocation(
-        name: 'Documents',
-        path: '$userProfile${Platform.pathSeparator}Documents',
-        description: 'Your documents',
-      ),
-      StorageLocation(
-        name: 'Downloads',
-        path: '$userProfile${Platform.pathSeparator}Downloads',
-        description: 'Downloaded files',
-      ),
-      StorageLocation(
-        name: 'Pictures',
-        path: '$userProfile${Platform.pathSeparator}Pictures',
-        description: 'Your pictures',
-      ),
-      StorageLocation(
-        name: 'Videos',
-        path: '$userProfile${Platform.pathSeparator}Videos',
-        description: 'Your videos',
-      ),
-      StorageLocation(
-        name: 'Music',
-        path: '$userProfile${Platform.pathSeparator}Music',
-        description: 'Your music',
-      ),
+    final oneDrivePaths = <String?>[
+      Platform.environment['OneDrive'],
+      Platform.environment['OneDriveConsumer'],
+      Platform.environment['OneDriveCommercial'],
+    ].whereType<String>().where((path) => path.isNotEmpty).toList();
+
+    final folderNames = [
+      'Desktop',
+      'Documents',
+      'Downloads',
+      'Pictures',
+      'Videos',
+      'Music',
     ];
 
-    final availableFolders = <StorageLocation>[];
+    final descriptions = {
+      'Desktop': 'Your desktop files',
+      'Documents': 'Your documents and work',
+      'Downloads': 'Your downloaded files',
+      'Pictures': 'Your photos and images',
+      'Videos': 'Your videos',
+      'Music': 'Your music collection',
+    };
 
-    for (final folder in folders) {
-      if (await folder.directory.exists()) {
-        availableFolders.add(folder);
+    final locations = <StorageLocation>[];
+
+    for (final name in folderNames) {
+      final possiblePaths = <String>[
+        '$userProfile${Platform.pathSeparator}$name',
+        ...oneDrivePaths.map(
+          (path) => '$path${Platform.pathSeparator}$name',
+        ),
+      ];
+
+      String? existingPath;
+
+      for (final path in possiblePaths) {
+        if (await Directory(path).exists()) {
+          existingPath = path;
+          break;
+        }
+      }
+
+      if (existingPath != null) {
+        locations.add(
+          StorageLocation(
+            name: name,
+            path: existingPath,
+            description: descriptions[name]!,
+          ),
+        );
       }
     }
 
-    return availableFolders;
+    return locations;
   }
 
   static Future<List<StorageLocation>> _getAndroidLocations() async {
-    // Android shared folders require Storage Access Framework access.
-    // They will be connected through the Android folder picker.
+    // Shared Android folders are accessed through the Storage Access Framework.
     return _getAppLocations();
   }
 
