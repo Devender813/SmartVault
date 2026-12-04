@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:saf/saf.dart';
 
 import 'android_file_list_tile.dart';
+import 'android_file_operations_service.dart';
 import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
 import 'android_new_folder_dialog.dart';
@@ -49,6 +50,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   String _searchQuery = '';
 
   bool _loading = true;
+  bool _deleting = false;
   String? _error;
 
   AndroidSortOption _sortOption = AndroidSortOption.foldersFirst;
@@ -226,19 +228,14 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       case AndroidSortOption.foldersFirst:
       case AndroidSortOption.nameAscending:
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-
       case AndroidSortOption.nameDescending:
         return b.name.toLowerCase().compareTo(a.name.toLowerCase());
-
       case AndroidSortOption.sizeAscending:
         return a.length.compareTo(b.length);
-
       case AndroidSortOption.sizeDescending:
         return b.length.compareTo(a.length);
-
       case AndroidSortOption.newestFirst:
         return b.lastModified.compareTo(a.lastModified);
-
       case AndroidSortOption.oldestFirst:
         return a.lastModified.compareTo(b.lastModified);
     }
@@ -347,6 +344,75 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       parentUri: uri,
       onCreated: _refresh,
     );
+  }
+
+  Future<void> _deleteSelected() async {
+    if (!_selection.hasSelection || _deleting) return;
+
+    final count = _selection.selectedCount;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1B1C24),
+          title: const Text(
+            'Delete selected items?',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: Text(
+            'Are you sure you want to delete $count selected '
+            '${count == 1 ? 'item' : 'items'}? This cannot be undone.',
+            style: const TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white60),
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final selectedUris = _selection.selectedUris.toList();
+
+    setState(() => _deleting = true);
+
+    try {
+      final deletedCount =
+          await AndroidFileOperationsService.deleteMultiple(
+        selectedUris,
+      );
+
+      if (!mounted) return;
+
+      _selection.clear();
+      await _refresh();
+
+      if (!mounted) return;
+      _showMessage('$deletedCount items deleted.');
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage('Some items could not be deleted: $error');
+      await _refresh();
+    } finally {
+      if (mounted) {
+        setState(() => _deleting = false);
+      }
+    }
   }
 
   void _showMessage(String message) {
@@ -471,7 +537,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      selecting ? 'Tap items to change selection' : _currentName,
+                      selecting
+                          ? 'Tap items to change selection'
+                          : _currentName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -482,15 +550,32 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   ],
                 ),
               ),
-              if (selecting)
+              if (selecting) ...[
                 TextButton(
                   onPressed: _selectAll,
                   child: const Text(
                     'Select all',
                     style: TextStyle(color: Color(0xFFAA96FF)),
                   ),
-                )
-              else ...[
+                ),
+                IconButton(
+                  tooltip: 'Delete selected',
+                  onPressed: _deleting ? null : _deleteSelected,
+                  icon: _deleting
+                      ? const SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.redAccent,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.redAccent,
+                        ),
+                ),
+              ] else ...[
                 IconButton(
                   tooltip: 'New folder',
                   onPressed: _loading ? null : _createFolder,
@@ -656,50 +741,6 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     return _buildFileList();
   }
 
-  Widget _buildSelectionBar() {
-    if (!_selection.hasSelection) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF252033),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFF927CFF).withValues(alpha: 0.35),
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.check_circle_outline_rounded,
-            color: Color(0xFFAA96FF),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '${_selection.selectedCount} items selected',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: _selection.clear,
-            child: const Text(
-              'Clear',
-              style: TextStyle(color: Color(0xFFAA96FF)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope<void>(
@@ -718,7 +759,6 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   folderNames: _breadcrumbNames,
                   onNavigate: _navigateToBreadcrumb,
                 ),
-              _buildSelectionBar(),
               _buildContent(),
               if (!_loading && _error == null)
                 Padding(
