@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+
 import 'file_picker_service.dart';
 
 class FileImportScreen extends StatefulWidget {
@@ -15,7 +16,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
   bool isLoading = false;
 
   Future<void> _selectFiles() async {
-    setState(() => isLoading = true);
+    setState(() {
+      isLoading = true;
+    });
 
     try {
       final result = await FilePickerService.pickFiles(
@@ -33,23 +36,32 @@ class _FileImportScreenState extends State<FileImportScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
+        SnackBar(
+          content: Text('Unable to select files: $error'),
+        ),
       );
     } finally {
       if (mounted) {
-        setState(() => isLoading = false);
+        setState(() {
+          isLoading = false;
+        });
       }
     }
   }
 
   String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
+
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
+
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -59,9 +71,13 @@ class _FileImportScreenState extends State<FileImportScreen> {
       backgroundColor: const Color(0xFF101116),
       appBar: AppBar(
         backgroundColor: const Color(0xFF101116),
+        foregroundColor: Colors.white,
+        elevation: 0,
         title: const Text(
           'Import Files',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
       body: SafeArea(
@@ -81,9 +97,14 @@ class _FileImportScreenState extends State<FileImportScreen> {
               const SizedBox(height: 8),
               const Text(
                 'Select files from your device to get started.',
-                style: TextStyle(color: Colors.white54),
+                style: TextStyle(
+                  color: Colors.white54,
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 24),
+
+              // File selection card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(24),
@@ -91,7 +112,8 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   color: const Color(0xFF1B1C24),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: const Color(0xFF927CFF).withValues(alpha: 0.4),
+                    color: const Color(0xFF927CFF)
+                        .withValues(alpha: 0.4),
                   ),
                 ),
                 child: Column(
@@ -113,7 +135,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Select one or multiple files',
-                      style: TextStyle(color: Colors.white54),
+                      style: TextStyle(
+                        color: Colors.white54,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     SizedBox(
@@ -127,14 +151,19 @@ class _FileImportScreenState extends State<FileImportScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF927CFF),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
+
               const SizedBox(height: 26),
+
+              // Selected files heading
               Row(
                 children: [
                   const Expanded(
@@ -149,23 +178,31 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   ),
                   Text(
                     '${selectedFiles.length} files',
-                    style: const TextStyle(color: Colors.white54),
+                    style: const TextStyle(
+                      color: Colors.white54,
+                    ),
                   ),
                 ],
               ),
+
               const SizedBox(height: 12),
+
+              // Selected files list
               Expanded(
                 child: selectedFiles.isEmpty
                     ? const Center(
                         child: Text(
                           'No files selected yet',
-                          style: TextStyle(color: Colors.white38),
+                          style: TextStyle(
+                            color: Colors.white38,
+                          ),
                         ),
                       )
                     : ListView.separated(
                         itemCount: selectedFiles.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: 10),
+                        separatorBuilder: (context, index) {
+                          return const SizedBox(height: 10);
+                        },
                         itemBuilder: (context, index) {
                           final file = selectedFiles[index];
 
