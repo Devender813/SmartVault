@@ -1,25 +1,65 @@
 
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
 
+import 'dashboard_service.dart';
 import '../files/file_import_screen.dart';
 import '../files/file_explorer_screen.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
-  void _openFileExplorer(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const FileExplorerScreen(),
-      ),
-    );
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  late Future<DashboardData> dashboardFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
   }
 
-  void _openFileImport(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const FileImportScreen(),
-      ),
+  void _loadDashboard() {
+    dashboardFuture = DashboardService.loadDashboardData();
+  }
+
+  Future<void> _refreshDashboard() async {
+    setState(_loadDashboard);
+    await dashboardFuture;
+  }
+
+  void _openFile(String path) async {
+    try {
+      final result = await OpenFilex.open(path);
+
+      if (!mounted) return;
+
+      if (result.type != ResultType.done) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.message.isEmpty
+                  ? 'Unable to open file.'
+                  : result.message,
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to open file: $error')),
+      );
+    }
+  }
+
+  void _showComingSoon(String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$feature is coming soon!')),
     );
   }
 
@@ -27,296 +67,339 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF101116),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF101116),
-        elevation: 0,
-        title: const Row(
-          children: [
-            Icon(
-              Icons.shield_rounded,
-              color: Color(0xFF927CFF),
-              size: 28,
-            ),
-            SizedBox(width: 10),
-            Text(
-              'SmartVault',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 21,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.white70,
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openFileImport(context),
         backgroundColor: const Color(0xFF927CFF),
         foregroundColor: Colors.white,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const FileImportScreen(),
+            ),
+          ).then((_) => _refreshDashboard());
+        },
         icon: const Icon(Icons.add),
         label: const Text('Import Files'),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 1100,
+        child: RefreshIndicator(
+          color: const Color(0xFF927CFF),
+          onRefresh: _refreshDashboard,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _buildHeader(),
+                    const SizedBox(height: 28),
+                    _buildSectionTitle('Storage Overview'),
+                    const SizedBox(height: 14),
+                    _buildStorageCard(),
+                    const SizedBox(height: 30),
+                    _buildSectionTitle('Quick Access'),
+                    const SizedBox(height: 14),
+                    _buildQuickAccess(),
+                    const SizedBox(height: 30),
+                    _buildSectionTitle('Recent Files'),
+                    const SizedBox(height: 14),
+                    _buildRecentFiles(),
+                  ]),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        Container(
+          height: 48,
+          width: 48,
+          decoration: BoxDecoration(
+            color: const Color(0xFF927CFF).withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: const Icon(
+            Icons.shield_rounded,
+            color: Color(0xFF927CFF),
+            size: 28,
+          ),
+        ),
+        const SizedBox(width: 13),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'SmartVault',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: 3),
+              Text(
+                'Your files. Your control.',
+                style: TextStyle(
+                  color: Colors.white54,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          onPressed: _refreshDashboard,
+          icon: const Icon(
+            Icons.refresh_rounded,
+            color: Colors.white70,
+          ),
+          tooltip: 'Refresh dashboard',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
+  Widget _buildStorageCard() {
+    return FutureBuilder<DashboardData>(
+      future: dashboardFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _storageContainer(
+            const Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF927CFF),
+              ),
+            ),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return _storageContainer(
+            const Text(
+              'Unable to load storage information.',
+              style: TextStyle(color: Colors.white70),
+            ),
+          );
+        }
+
+        final data = snapshot.data!;
+
+        return _storageContainer(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
                 children: [
-                  const Text(
-                    'Your digital space.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Icon(
+                    Icons.folder_copy_rounded,
+                    color: Color(0xFF927CFF),
+                    size: 23,
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Manage everything in one secure place.',
+                  SizedBox(width: 9),
+                  Text(
+                    'SmartVault files',
                     style: TextStyle(
-                      color: Colors.white54,
+                      color: Colors.white70,
                       fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 26),
-
-                  // Storage overview
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFF302750),
-                          Color(0xFF1B1C24),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.cloud_outlined,
-                              color: Color(0xFFB7A8FF),
-                              size: 25,
-                            ),
-                            SizedBox(width: 10),
-                            Text(
-                              'Storage Overview',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        const Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              '87 GB',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(width: 8),
-                            Padding(
-                              padding: EdgeInsets.only(bottom: 5),
-                              child: Text(
-                                'of 128 GB used',
-                                style: TextStyle(
-                                  color: Colors.white60,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: const LinearProgressIndicator(
-                            value: 87 / 128,
-                            minHeight: 9,
-                            backgroundColor: Color(0xFF454052),
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(
-                              Color(0xFFAA96FF),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        const Row(
-                          mainAxisAlignment:
-                              MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '87 GB Used',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                            Text(
-                              '41 GB Free',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-
-                  // Quick Access
-                  const Text(
-                    'Quick Access',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  LayoutBuilder(
-                    builder: (context, tileConstraints) {
-                      final columns =
-                          tileConstraints.maxWidth >= 850
-                              ? 4
-                              : tileConstraints.maxWidth >= 500
-                                  ? 3
-                                  : 2;
-
-                      const spacing = 12.0;
-
-                      final tileWidth =
-                          (tileConstraints.maxWidth -
-                                  (spacing * (columns - 1))) /
-                              columns;
-
-                      return Wrap(
-                        spacing: spacing,
-                        runSpacing: spacing,
-                        children: [
-                          _QuickAccessTile(
-                            width: tileWidth,
-                            title: 'File Explorer',
-                            subtitle: 'Browse files',
-                            icon: Icons.folder_open_rounded,
-                            onTap: () =>
-                                _openFileExplorer(context),
-                          ),
-                          _QuickAccessTile(
-                            width: tileWidth,
-                            title: 'Import Files',
-                            subtitle: 'Add your files',
-                            icon: Icons.cloud_upload_outlined,
-                            onTap: () =>
-                                _openFileImport(context),
-                          ),
-                          _QuickAccessTile(
-                            width: tileWidth,
-                            title: 'Documents',
-                            subtitle: 'Your documents',
-                            icon: Icons.description_outlined,
-                            onTap: () =>
-                                _openFileExplorer(context),
-                          ),
-                          _QuickAccessTile(
-                            width: tileWidth,
-                            title: 'Archives',
-                            subtitle: 'ZIP and more',
-                            icon: Icons.archive_outlined,
-                            onTap: () =>
-                                _openFileExplorer(context),
-                          ),
-                          _QuickAccessTile(
-                            width: tileWidth,
-                            title: 'Duplicates',
-                            subtitle: 'Find duplicates',
-                            icon: Icons.copy_all_rounded,
-                            onTap: () {},
-                          ),
-                          _QuickAccessTile(
-                            width: tileWidth,
-                            title: 'Storage',
-                            subtitle: 'Storage analysis',
-                            icon: Icons.pie_chart_outline_rounded,
-                            onTap: () {},
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 30),
-
-                  // Recent files
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Recent Files',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            _openFileExplorer(context),
-                        child: const Text(
-                          'View All',
-                          style: TextStyle(
-                            color: Color(0xFFAA96FF),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const _RecentFileTile(
-                    name: 'Welcome to SmartVault',
-                    type: 'Getting started',
-                    icon: Icons.description_outlined,
-                  ),
-                  const SizedBox(height: 10),
-                  const _RecentFileTile(
-                    name: 'Your files will appear here',
-                    type: 'Recent files',
-                    icon: Icons.folder_outlined,
-                  ),
                 ],
               ),
-            ),
+              const SizedBox(height: 18),
+              Text(
+                DashboardService.formatBytes(data.usedBytes),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                '${data.totalFiles} files stored in SmartVault',
+                style: const TextStyle(
+                  color: Colors.white54,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: const LinearProgressIndicator(
+                  value: 1,
+                  minHeight: 6,
+                  backgroundColor: Color(0xFF30313B),
+                  valueColor: AlwaysStoppedAnimation(
+                    Color(0xFF927CFF),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Showing usage of SmartVault app files only',
+                style: TextStyle(
+                  color: Colors.white38,
+                  fontSize: 11,
+                ),
+              ),
+            ],
           ),
+        );
+      },
+    );
+  }
+
+  Widget _storageContainer(Widget child) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B1C24),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.05),
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildQuickAccess() {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.55,
+      children: [
+        _QuickAccessTile(
+          icon: Icons.folder_rounded,
+          title: 'File Explorer',
+          subtitle: 'Browse your files',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const FileExplorerScreen(),
+              ),
+            ).then((_) => _refreshDashboard());
+          },
+        ),
+        _QuickAccessTile(
+          icon: Icons.upload_file_rounded,
+          title: 'Import Files',
+          subtitle: 'Add new files',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const FileImportScreen(),
+              ),
+            ).then((_) => _refreshDashboard());
+          },
+        ),
+        _QuickAccessTile(
+          icon: Icons.description_rounded,
+          title: 'Documents',
+          subtitle: 'Manage documents',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const FileExplorerScreen(),
+              ),
+            );
+          },
+        ),
+        _QuickAccessTile(
+          icon: Icons.copy_all_rounded,
+          title: 'Duplicates',
+          subtitle: 'Find duplicate files',
+          onTap: () => _showComingSoon('Duplicate Manager'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecentFiles() {
+    return FutureBuilder<DashboardData>(
+      future: dashboardFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF927CFF),
+              ),
+            ),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return _emptyRecentFiles(
+            'Could not load recent files.',
+          );
+        }
+
+        final recentFiles = snapshot.data!.recentFiles;
+
+        if (recentFiles.isEmpty) {
+          return _emptyRecentFiles(
+            'Your recent files will appear here.',
+          );
+        }
+
+        return Column(
+          children: recentFiles.map((file) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: _RecentFileTile(
+                name: file.name,
+                size: DashboardService.formatBytes(file.size),
+                onTap: () => _openFile(file.path),
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _emptyRecentFiles(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B1C24),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Colors.white54,
+          fontSize: 13,
         ),
       ),
     );
@@ -324,63 +407,55 @@ class DashboardScreen extends StatelessWidget {
 }
 
 class _QuickAccessTile extends StatelessWidget {
-  final double width;
+  final IconData icon;
   final String title;
   final String subtitle;
-  final IconData icon;
   final VoidCallback onTap;
 
   const _QuickAccessTile({
-    required this.width,
+    required this.icon,
     required this.title,
     required this.subtitle,
-    required this.icon,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      child: Material(
-        color: const Color(0xFF1B1C24),
+    return Material(
+      color: const Color(0xFF1B1C24),
+      borderRadius: BorderRadius.circular(17),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(17),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(17),
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  icon,
-                  color: const Color(0xFFAA96FF),
-                  size: 27,
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: const Color(0xFF927CFF),
+                size: 25,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
                 ),
-                const SizedBox(height: 17),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: Colors.white54,
+                  fontSize: 11,
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -390,58 +465,49 @@ class _QuickAccessTile extends StatelessWidget {
 
 class _RecentFileTile extends StatelessWidget {
   final String name;
-  final String type;
-  final IconData icon;
+  final String size;
+  final VoidCallback onTap;
 
   const _RecentFileTile({
     required this.name,
-    required this.type,
-    required this.icon,
+    required this.size,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1B1C24),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            color: const Color(0xFF927CFF),
-            size: 27,
+    return Material(
+      color: const Color(0xFF1B1C24),
+      borderRadius: BorderRadius.circular(14),
+      child: ListTile(
+        onTap: onTap,
+        leading: const Icon(
+          Icons.insert_drive_file_rounded,
+          color: Color(0xFF927CFF),
+          size: 27,
+        ),
+        title: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
           ),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  type,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
+        ),
+        subtitle: Text(
+          size,
+          style: const TextStyle(
+            color: Colors.white54,
+            fontSize: 11,
           ),
-        ],
+        ),
+        trailing: const Icon(
+          Icons.chevron_right,
+          color: Colors.white38,
+        ),
       ),
     );
   }
 }
-
