@@ -100,4 +100,60 @@ class AndroidFileOperationsService {
 
     return deletedCount;
   }
+
+  static Future<int> copyMultiple({
+    required Iterable<String> sourceUris,
+    required String destinationFolderUri,
+  }) async {
+    _ensureAndroid();
+
+    var copiedCount = 0;
+    final failures = <String>[];
+
+    for (final uri in sourceUris.toList()) {
+      try {
+        await _saf.copyTo(uri, destinationFolderUri);
+        copiedCount++;
+      } catch (_) {
+        failures.add(uri);
+      }
+    }
+
+    if (failures.isNotEmpty) {
+      throw Exception(
+        '$copiedCount items copied; '
+        '${failures.length} could not be copied.',
+      );
+    }
+
+    return copiedCount;
+  }
+
+  static Future<int> moveMultiple({
+    required Iterable<String> sourceUris,
+    required String destinationFolderUri,
+  }) async {
+    _ensureAndroid();
+
+    var movedCount = 0;
+    final failures = <String>[];
+
+    for (final uri in sourceUris.toList()) {
+      try {
+        await _saf.moveTo(uri, destinationFolderUri);
+        movedCount++;
+      } catch (_) {
+        failures.add(uri);
+      }
+    }
+
+    if (failures.isNotEmpty) {
+      throw Exception(
+        '$movedCount items moved; '
+        '${failures.length} could not be moved.',
+      );
+    }
+
+    return movedCount;
+  }
 }
