@@ -1,5 +1,10 @@
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+
 import 'android_storage_service.dart';
 
 class AndroidStorageScreen extends StatefulWidget {
@@ -13,6 +18,7 @@ class AndroidStorageScreen extends StatefulWidget {
 class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   String? _currentUri;
   String _folderName = 'Phone Storage';
+
   List<dynamic> _entries = [];
   final List<_FolderHistory> _history = [];
 
@@ -33,6 +39,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       _history.clear();
       _folderName = 'Phone Storage';
+
       await _loadFolder(uri);
     } catch (error) {
       if (!mounted) return;
@@ -47,9 +54,23 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     });
 
     try {
-      final entries = await AndroidStorageService.listFolder(uri);
+      final entries =
+          await AndroidStorageService.listFolder(uri);
 
       if (!mounted) return;
+
+      entries.sort((a, b) {
+        final aFolder = a.isDirectory == true;
+        final bFolder = b.isDirectory == true;
+
+        if (aFolder != bFolder) {
+          return aFolder ? -1 : 1;
+        }
+
+        return a.name.toString().toLowerCase().compareTo(
+              b.name.toString().toLowerCase(),
+            );
+      });
 
       setState(() {
         _currentUri = uri;
@@ -67,39 +88,54 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   }
 
   Future<void> _openEntry(dynamic entry) async {
-    try {
-      final name = entry.name?.toString() ?? 'Folder';
-      final uri = entry.uri?.toString();
+    final name = entry.name.toString();
+    final uri = entry.uri.toString();
 
-      if (uri == null || uri.isEmpty) return;
-
-      if (entry.isDirectory == true || entry.isDir == true) {
-        if (_currentUri != null) {
-          _history.add(
-            _FolderHistory(
-              uri: _currentUri!,
-              name: _folderName,
-            ),
-          );
-        }
-
-        _folderName = name;
-        await _loadFolder(uri);
-        return;
+    if (entry.isDirectory == true) {
+      if (_currentUri != null) {
+        _history.add(
+          _FolderHistory(
+            uri: _currentUri!,
+            name: _folderName,
+          ),
+        );
       }
+
+      _folderName = name;
+      await _loadFolder(uri);
+      return;
+    }
+
+    await _openDocument(uri, name);
+  }
+
+  Future<void> _openDocument(String uri, String name) async {
+    try {
+      final cache = await getTemporaryDirectory();
+      final safeName = name.replaceAll(
+        RegExp(r'[<>:"/\\|?*]'),
+        '_',
+      );
+
+      final localPath =
+          '${cache.path}${Platform.pathSeparator}$safeName';
+
+      final copiedPath =
+          await AndroidStorageService.copyFileToCache(
+        uri,
+        localPath,
+      );
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Selected: $name'),
-        ),
-      );
+      await OpenFilex.open(copiedPath);
     } catch (error) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to open item: $error')),
+        SnackBar(
+          content: Text('Could not open $name: $error'),
+        ),
       );
     }
   }
@@ -112,6 +148,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
     final previous = _history.removeLast();
     _folderName = previous.name;
+
     await _loadFolder(previous.uri);
   }
 
@@ -150,11 +187,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                       itemCount: _entries.length,
                       itemBuilder: (context, index) {
                         final entry = _entries[index];
-                        final name =
-                            entry.name?.toString() ?? 'Unnamed';
+                        final name = entry.name.toString();
                         final isFolder =
-                            entry.isDirectory == true ||
-                            entry.isDir == true;
+                            entry.isDirectory == true;
 
                         return Card(
                           color: const Color(0xFF1B1C24),
@@ -175,12 +210,12 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            trailing: isFolder
-                                ? const Icon(
-                                    Icons.chevron_right,
-                                    color: Colors.white54,
-                                  )
-                                : null,
+                            trailing: Icon(
+                              isFolder
+                                  ? Icons.chevron_right
+                                  : Icons.open_in_new,
+                              color: Colors.white54,
+                            ),
                             onTap: () => _openEntry(entry),
                           ),
                         );
