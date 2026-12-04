@@ -11,6 +11,7 @@ class FilePickerService {
       return await FilePicker.platform.pickFiles(
         type: FileType.any,
         allowMultiple: allowMultiple,
+        withReadStream: true,
       );
     } catch (error) {
       throw Exception('Unable to select files: $error');
