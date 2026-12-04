@@ -6,6 +6,8 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:saf/saf.dart';
 
+import 'android_bulk_file_action.dart';
+import 'android_bulk_selection_actions.dart';
 import 'android_file_list_tile.dart';
 import 'android_file_operations_service.dart';
 import 'android_folder_breadcrumb.dart';
@@ -415,6 +417,28 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     }
   }
 
+  Future<void> _runBulkAction({required bool move}) async {
+    if (!_selection.hasSelection || _deleting) return;
+
+    setState(() => _deleting = true);
+
+    try {
+      await AndroidBulkFileAction.show(
+        context: context,
+        sourceUris: _selection.selectedUris,
+        move: move,
+        onCompleted: () {
+          _selection.clear();
+          _refresh();
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _deleting = false);
+      }
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
@@ -550,32 +574,15 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   ],
                 ),
               ),
-              if (selecting) ...[
+              if (selecting)
                 TextButton(
                   onPressed: _selectAll,
                   child: const Text(
                     'Select all',
                     style: TextStyle(color: Color(0xFFAA96FF)),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Delete selected',
-                  onPressed: _deleting ? null : _deleteSelected,
-                  icon: _deleting
-                      ? const SizedBox(
-                          width: 19,
-                          height: 19,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.redAccent,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.delete_outline_rounded,
-                          color: Colors.redAccent,
-                        ),
-                ),
-              ] else ...[
+                )
+              else ...[
                 IconButton(
                   tooltip: 'New folder',
                   onPressed: _loading ? null : _createFolder,
@@ -790,6 +797,15 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                       ),
                     ],
                   ),
+                ),
+              if (_selection.hasSelection && !_loading && _error == null)
+                AndroidBulkSelectionActions(
+                  selectedCount: _selection.selectedCount,
+                  busy: _deleting,
+                  onCopy: () => _runBulkAction(move: false),
+                  onMove: () => _runBulkAction(move: true),
+                  onDelete: _deleteSelected,
+                  onClear: _selection.clear,
                 ),
             ],
           ),
