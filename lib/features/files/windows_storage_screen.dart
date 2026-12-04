@@ -7,6 +7,7 @@ import 'package:open_filex/open_filex.dart';
 import 'platform_storage_service.dart';
 import 'windows_file_action_menu.dart';
 import 'windows_folder_service.dart';
+import 'windows_path_bar.dart';
 
 enum FileSortOption {
   nameAscending,
@@ -61,7 +62,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }).toList();
 
     entries.sort(_compareEntries);
-
     return entries;
   }
 
@@ -78,9 +78,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final drive = Directory('${String.fromCharCode(letter)}:\\');
 
       try {
-        if (await drive.exists()) {
-          drives.add(drive);
-        }
+        if (await drive.exists()) drives.add(drive);
       } catch (_) {
         // Skip inaccessible drives.
       }
@@ -122,7 +120,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
         _error = error.toString();
         _loading = false;
@@ -167,12 +164,35 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
         _error = error.toString();
         _loading = false;
       });
     }
+  }
+
+  Future<void> _navigateToPath(String path) async {
+    final target = Directory(path);
+
+    if (_currentDirectory != null &&
+        _currentDirectory!.absolute.path.toLowerCase() ==
+            target.absolute.path.toLowerCase()) {
+      return;
+    }
+
+    if (_currentDirectory != null) {
+      _history.add(
+        _WindowsFolderHistory(
+          directory: _currentDirectory!,
+          title: _title,
+        ),
+      );
+    }
+
+    final name = _name(path);
+    _title = name.isEmpty ? path : name;
+
+    await _openDirectory(target);
   }
 
   int _compareEntries(FileSystemEntity a, FileSystemEntity b) {
@@ -199,7 +219,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       case FileSortOption.sizeDescending:
         final aSize = _fileSize(a);
         final bSize = _fileSize(b);
-
         return _sortOption == FileSortOption.sizeAscending
             ? aSize.compareTo(bSize)
             : bSize.compareTo(aSize);
@@ -208,7 +227,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       case FileSortOption.oldestFirst:
         final aDate = _modifiedTime(a);
         final bDate = _modifiedTime(b);
-
         return _sortOption == FileSortOption.newestFirst
             ? bDate.compareTo(aDate)
             : aDate.compareTo(bDate);
@@ -304,7 +322,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _refreshCurrentDirectory() async {
     final directory = _currentDirectory;
-
     if (directory != null) {
       await _openDirectory(directory);
     } else {
@@ -369,17 +386,14 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         parent: parent,
         name: folderName,
       );
-
       await _openDirectory(parent);
 
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Folder created successfully.')),
       );
     } catch (error) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not create folder: $error')),
       );
@@ -406,7 +420,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final result = await OpenFilex.open(entry.path);
 
       if (!mounted) return;
-
       if (result.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -451,7 +464,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     if (entry is! File) return '';
 
     final bytes = _fileSize(entry);
-
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
@@ -459,7 +471,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
-
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -702,8 +713,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     return Column(
       children: [
+        WindowsPathBar(
+          path: _currentDirectory!.path,
+          onNavigate: _navigateToPath,
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: TextField(
             onChanged: (value) {
               setState(() => _searchQuery = value);
