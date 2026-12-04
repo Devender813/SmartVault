@@ -6,6 +6,7 @@ import 'package:open_filex/open_filex.dart';
 
 import 'platform_storage_service.dart';
 import 'windows_file_action_menu.dart';
+import 'windows_folder_service.dart';
 
 class WindowsStorageScreen extends StatefulWidget {
   final String? initialLocationName;
@@ -159,6 +160,81 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
+  Future<void> _createFolder() async {
+    final parent = _currentDirectory;
+
+    if (parent == null) return;
+
+    final controller = TextEditingController();
+
+    final folderName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: surface,
+          title: const Text(
+            'Create new folder',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: 'Enter folder name',
+              hintStyle: const TextStyle(color: Colors.white38),
+              filled: true,
+              fillColor: background,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onSubmitted: (value) {
+              Navigator.pop(dialogContext, value);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, controller.text);
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (folderName == null || folderName.trim().isEmpty) return;
+
+    try {
+      await WindowsFolderService.createFolder(
+        parent: parent,
+        name: folderName,
+      );
+
+      await _openDirectory(parent);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Folder created successfully.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create folder: $error')),
+      );
+    }
+  }
+
   Future<void> _openEntry(FileSystemEntity entry) async {
     if (entry is Directory) {
       if (_currentDirectory != null) {
@@ -212,9 +288,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       return;
     }
 
-    if (mounted) {
-      Navigator.pop(context);
-    }
+    if (mounted) Navigator.pop(context);
   }
 
   String _name(String path) {
@@ -309,6 +383,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         actions: [
+          if (_browsing)
+            IconButton(
+              onPressed: _createFolder,
+              tooltip: 'New folder',
+              icon: const Icon(Icons.create_new_folder_outlined),
+            ),
           IconButton(
             onPressed: _refreshCurrentDirectory,
             icon: const Icon(Icons.refresh_rounded),
@@ -459,6 +539,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   itemBuilder: (context, index) {
                     final entry = entries[index];
                     final isFolder = entry is Directory;
+                    final size = _formatSize(entry);
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -476,10 +557,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white),
                           ),
-                          subtitle: _formatSize(entry).isEmpty
+                          subtitle: size.isEmpty
                               ? null
                               : Text(
-                                  _formatSize(entry),
+                                  size,
                                   style: const TextStyle(
                                     color: Colors.white38,
                                     fontSize: 11,
