@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
 
 import 'windows_file_actions_service.dart';
 
@@ -18,6 +19,28 @@ class WindowsFileActionMenu extends StatelessWidget {
   String get _name {
     final path = entity.path.replaceAll('\\', '/');
     return path.split('/').last;
+  }
+
+  Future<void> _open(BuildContext context) async {
+    if (entity is Directory) {
+      _showMessage(context, 'Open folders by selecting them in the file list.');
+      return;
+    }
+
+    if (entity is File) {
+      final result = await OpenFilex.open(entity.path);
+
+      if (!context.mounted) return;
+
+      if (result.type != ResultType.done) {
+        _showMessage(
+          context,
+          result.message.isEmpty
+              ? 'Unable to open this file.'
+              : result.message,
+        );
+      }
+    }
   }
 
   Future<void> _showProperties(BuildContext context) async {
@@ -51,7 +74,7 @@ class WindowsFileActionMenu extends StatelessWidget {
         type = '$extension file';
       }
     } catch (_) {
-      // Display unavailable values if the item cannot be inspected.
+      // Keep unavailable values if the item cannot be inspected.
     }
 
     if (!context.mounted) return;
@@ -238,6 +261,9 @@ class WindowsFileActionMenu extends StatelessWidget {
       icon: const Icon(Icons.more_vert),
       onSelected: (action) {
         switch (action) {
+          case 'open':
+            _open(context);
+            break;
           case 'properties':
             _showProperties(context);
             break;
