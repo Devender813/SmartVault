@@ -8,88 +8,131 @@ import 'android_file_metadata.dart';
 class AndroidFileListTile extends StatelessWidget {
   final SafDocumentFile entry;
   final VoidCallback onTap;
+  final VoidCallback? onChanged;
 
   const AndroidFileListTile({
     super.key,
     required this.entry,
     required this.onTap,
+    this.onChanged,
   });
 
-  IconData _getIcon() {
+  IconData _fileIcon() {
+    if (entry.isDir) return Icons.folder_rounded;
+
+    final extension = entry.name.contains('.')
+        ? entry.name.split('.').last.toLowerCase()
+        : '';
+
+    switch (extension) {
+      case 'pdf':
+        return Icons.picture_as_pdf_rounded;
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+      case 'webp':
+        return Icons.image_rounded;
+      case 'mp4':
+      case 'mkv':
+      case 'mov':
+        return Icons.movie_rounded;
+      case 'mp3':
+      case 'wav':
+      case 'flac':
+        return Icons.audio_file_rounded;
+      case 'doc':
+      case 'docx':
+        return Icons.description_rounded;
+      case 'xls':
+      case 'xlsx':
+        return Icons.table_chart_rounded;
+      case 'ppt':
+      case 'pptx':
+        return Icons.slideshow_rounded;
+      case 'zip':
+      case 'rar':
+      case '7z':
+      case 'tar':
+        return Icons.archive_rounded;
+      case 'txt':
+      case 'md':
+        return Icons.text_snippet_rounded;
+      case 'apk':
+        return Icons.android_rounded;
+      default:
+        return Icons.insert_drive_file_rounded;
+    }
+  }
+
+  Color _iconColor() {
     if (entry.isDir) {
-      return Icons.folder_rounded;
+      return const Color(0xFFAA96FF);
     }
 
     final extension = entry.name.contains('.')
         ? entry.name.split('.').last.toLowerCase()
         : '';
 
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
-        .contains(extension)) {
-      return Icons.image_rounded;
+    switch (extension) {
+      case 'pdf':
+        return Colors.redAccent;
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+      case 'webp':
+        return Colors.lightBlueAccent;
+      case 'mp4':
+      case 'mkv':
+      case 'mov':
+        return Colors.pinkAccent;
+      case 'mp3':
+      case 'wav':
+      case 'flac':
+        return Colors.orangeAccent;
+      case 'doc':
+      case 'docx':
+        return Colors.blueAccent;
+      case 'xls':
+      case 'xlsx':
+        return Colors.greenAccent;
+      default:
+        return const Color(0xFFAAA8B8);
     }
-
-    if (['mp4', 'mkv', 'mov', 'avi']
-        .contains(extension)) {
-      return Icons.video_file_rounded;
-    }
-
-    if (['mp3', 'wav', 'flac', 'aac']
-        .contains(extension)) {
-      return Icons.audio_file_rounded;
-    }
-
-    if (extension == 'pdf') {
-      return Icons.picture_as_pdf_rounded;
-    }
-
-    if (['doc', 'docx', 'txt', 'rtf']
-        .contains(extension)) {
-      return Icons.description_rounded;
-    }
-
-    if (['zip', 'rar', '7z', 'tar', 'gz']
-        .contains(extension)) {
-      return Icons.folder_zip_rounded;
-    }
-
-    return Icons.insert_drive_file_rounded;
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(
-        horizontal: 12,
+        horizontal: 16,
         vertical: 4,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B1C24),
-        borderRadius: BorderRadius.circular(13),
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.035),
+          color: Colors.white.withValues(alpha: 0.045),
         ),
       ),
       child: ListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 3,
+          vertical: 4,
         ),
         leading: Container(
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: const Color(0xFF927CFF)
-                .withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(11),
+            color: _iconColor().withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
-            _getIcon(),
-            color: entry.isDir
-                ? const Color(0xFFAA96FF)
-                : const Color(0xFFB9B6C8),
-            size: 23,
+            _fileIcon(),
+            color: _iconColor(),
+            size: 22,
           ),
         ),
         title: Text(
@@ -99,14 +142,29 @@ class AndroidFileListTile extends StatelessWidget {
           style: const TextStyle(
             color: Colors.white,
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),
           child: AndroidFileMetadata(entry: entry),
         ),
-        trailing: AndroidFileActionMenu(entry: entry),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              entry.isDir
+                  ? Icons.chevron_right_rounded
+                  : Icons.open_in_new_rounded,
+              color: Colors.white38,
+              size: 19,
+            ),
+            AndroidFileActionMenu(
+              entry: entry,
+              onChanged: onChanged ?? () {},
+            ),
+          ],
+        ),
       ),
     );
   }
