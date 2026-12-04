@@ -75,7 +75,7 @@ class AndroidBulkSelectionActions extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _ActionButton(
-                  icon: Icons.drive_file_move_outline_rounded,
+                  icon: Icons.drive_file_move,
                   label: 'Move',
                   onPressed: busy ? null : onMove,
                 ),
