@@ -1,5 +1,6 @@
-import '../files/file_import_screen.dart';
+
 import 'package:flutter/material.dart';
+import '../files/file_import_screen.dart';
 
 const Color backgroundColor = Color(0xFF101116);
 const Color cardColor = Color(0xFF1B1C24);
@@ -15,6 +16,7 @@ class DashboardScreen extends StatelessWidget {
       backgroundColor: backgroundColor,
       appBar: AppBar(
         backgroundColor: backgroundColor,
+        foregroundColor: Colors.white,
         elevation: 0,
         title: const Row(
           mainAxisSize: MainAxisSize.min,
@@ -41,37 +43,47 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 900;
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeader(),
-                      const SizedBox(height: 24),
-                      _buildStorageCard(),
-                      const SizedBox(height: 28),
-                      _buildSectionTitle('Quick Access'),
-                      const SizedBox(height: 14),
-                      _buildQuickAccess(isWide),
-                      const SizedBox(height: 28),
-                      _buildSectionTitle('Recent Files'),
-                      const SizedBox(height: 14),
-                      _buildRecentFiles(),
-                      const SizedBox(height: 30),
-                    ],
-                  ),
-                ),
+      // Open the file import screen
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const FileImportScreen(),
+            ),
+          );
+        },
+        backgroundColor: accentColor,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Import Files'),
+      ),
+
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 24),
+                  _buildStorageCard(),
+                  const SizedBox(height: 28),
+                  _buildSectionTitle('Quick Access'),
+                  const SizedBox(height: 14),
+                  _buildQuickAccess(),
+                  const SizedBox(height: 28),
+                  _buildSectionTitle('Recent Files'),
+                  const SizedBox(height: 14),
+                  _buildRecentFiles(),
+                  const SizedBox(height: 90),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
@@ -105,20 +117,22 @@ class DashboardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.06),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.storage_rounded,
                 color: accentColor,
                 size: 22,
               ),
-              const SizedBox(width: 10),
-              const Expanded(
+              SizedBox(width: 10),
+              Expanded(
                 child: Text(
                   'Storage Overview',
                   style: TextStyle(
@@ -128,10 +142,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(
-                Icons.more_horiz_rounded,
-                color: secondaryTextColor,
-              ),
+              Icon(Icons.more_horiz_rounded, color: secondaryTextColor),
             ],
           ),
           const SizedBox(height: 22),
@@ -191,7 +202,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickAccess(bool isWide) {
+  Widget _buildQuickAccess() {
     final items = [
       _QuickItem('All Files', Icons.folder_rounded, accentColor),
       _QuickItem('Images', Icons.image_rounded, Colors.orangeAccent),
@@ -203,15 +214,9 @@ class DashboardScreen extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = width >= 800
-            ? 3
-            : width >= 480
-                ? 2
-                : 2;
-
+        final columns = constraints.maxWidth >= 800 ? 3 : 2;
         final itemWidth =
-            (width - (14 * (columns - 1))) / columns;
+            (constraints.maxWidth - (14 * (columns - 1))) / columns;
 
         return Wrap(
           spacing: 14,
@@ -343,7 +348,10 @@ class _StorageLegend extends StatelessWidget {
         const SizedBox(width: 7),
         Text(
           '$label  $amount',
-          style: TextStyle(color: secondaryTextColor, fontSize: 12),
+          style: TextStyle(
+            color: secondaryTextColor,
+            fontSize: 12,
+          ),
         ),
       ],
     );
