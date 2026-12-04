@@ -10,6 +10,7 @@ import 'android_file_list_tile.dart';
 import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
 import 'android_new_folder_dialog.dart';
+import 'android_selection_controller.dart';
 import 'android_storage_service.dart';
 
 enum AndroidSortOption {
@@ -37,6 +38,8 @@ class AndroidStorageScreen extends StatefulWidget {
 
 class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   final Saf _saf = Saf();
+  final AndroidSelectionController _selection =
+      AndroidSelectionController();
 
   List<SafDocumentFile> _entries = [];
   final List<_FolderHistory> _history = [];
@@ -53,7 +56,19 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   @override
   void initState() {
     super.initState();
+    _selection.addListener(_onSelectionChanged);
     _restoreOrChooseFolder();
+  }
+
+  @override
+  void dispose() {
+    _selection.removeListener(_onSelectionChanged);
+    _selection.dispose();
+    super.dispose();
+  }
+
+  void _onSelectionChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _restoreOrChooseFolder() async {
@@ -135,6 +150,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       }
 
       _history.clear();
+      _selection.clear();
 
       await _loadFolder(
         folder.uri,
@@ -163,6 +179,8 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       final entries = await AndroidStorageService.listFolder(uri);
 
       if (!mounted) return;
+
+      _selection.clear();
 
       setState(() {
         _currentUri = uri;
@@ -255,6 +273,11 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   }
 
   Future<void> _openEntry(SafDocumentFile entry) async {
+    if (_selection.hasSelection) {
+      _selection.toggle(entry);
+      return;
+    }
+
     if (entry.isDir) {
       if (_currentUri == null) return;
 
@@ -270,6 +293,14 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     }
 
     await _openFile(entry);
+  }
+
+  void _startSelection(SafDocumentFile entry) {
+    _selection.toggle(entry);
+  }
+
+  void _selectAll() {
+    _selection.selectAll(_filteredEntries);
   }
 
   Future<void> _openFile(SafDocumentFile entry) async {
@@ -309,7 +340,6 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
   Future<void> _createFolder() async {
     final uri = _currentUri;
-
     if (uri == null || _loading) return;
 
     await AndroidNewFolderDialog.show(
@@ -326,13 +356,14 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   }
 
   Future<void> _goBack() async {
+    if (_selection.hasSelection) {
+      _selection.clear();
+      return;
+    }
+
     if (_history.isNotEmpty) {
       final previous = _history.removeLast();
-
-      await _loadFolder(
-        previous.uri,
-        name: previous.name,
-      );
+      await _loadFolder(previous.uri, name: previous.name);
       return;
     }
 
@@ -403,6 +434,8 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   }
 
   Widget _buildHeader() {
+    final selecting = _selection.hasSelection;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
       child: Column(
@@ -411,32 +444,25 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Go back',
+                tooltip: selecting ? 'Clear selection' : 'Go back',
                 onPressed: _goBack,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
+                icon: Icon(
+                  selecting
+                      ? Icons.close_rounded
+                      : Icons.arrow_back_rounded,
                   color: Colors.white70,
                 ),
               ),
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF927CFF).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.folder_open_rounded,
-                  color: Color(0xFFAA96FF),
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.documentsMode ? 'Documents' : 'File Explorer',
+                      selecting
+                          ? '${_selection.selectedCount} selected'
+                          : widget.documentsMode
+                              ? 'Documents'
+                              : 'File Explorer',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 19,
@@ -445,7 +471,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _currentName,
+                      selecting ? 'Tap items to change selection' : _currentName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -456,38 +482,48 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'New folder',
-                onPressed: _loading ? null : _createFolder,
-                icon: const Icon(
-                  Icons.create_new_folder_outlined,
-                  color: Color(0xFFAA96FF),
+              if (selecting)
+                TextButton(
+                  onPressed: _selectAll,
+                  child: const Text(
+                    'Select all',
+                    style: TextStyle(color: Color(0xFFAA96FF)),
+                  ),
+                )
+              else ...[
+                IconButton(
+                  tooltip: 'New folder',
+                  onPressed: _loading ? null : _createFolder,
+                  icon: const Icon(
+                    Icons.create_new_folder_outlined,
+                    color: Color(0xFFAA96FF),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Sort',
-                onPressed: _showSortOptions,
-                icon: const Icon(
-                  Icons.sort_rounded,
-                  color: Color(0xFFAA96FF),
+                IconButton(
+                  tooltip: 'Sort',
+                  onPressed: _showSortOptions,
+                  icon: const Icon(
+                    Icons.sort_rounded,
+                    color: Color(0xFFAA96FF),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Refresh',
-                onPressed: _refresh,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  color: Colors.white70,
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _refresh,
+                  icon: const Icon(
+                    Icons.refresh_rounded,
+                    color: Colors.white70,
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Choose folder',
-                onPressed: _chooseFolder,
-                icon: const Icon(
-                  Icons.folder_open_rounded,
-                  color: Color(0xFFAA96FF),
+                IconButton(
+                  tooltip: 'Choose folder',
+                  onPressed: _chooseFolder,
+                  icon: const Icon(
+                    Icons.folder_open_rounded,
+                    color: Color(0xFFAA96FF),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 20),
@@ -524,12 +560,10 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            _searchQuery.isEmpty
-                ? Icons.folder_open_outlined
-                : Icons.search_off_rounded,
+          const Icon(
+            Icons.folder_open_outlined,
             size: 54,
-            color: const Color(0xFFAA96FF),
+            color: Color(0xFFAA96FF),
           ),
           const SizedBox(height: 14),
           Text(
@@ -540,14 +574,6 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
               color: Colors.white70,
               fontSize: 15,
               fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Files in this folder will appear here',
-            style: TextStyle(
-              color: Colors.white38,
-              fontSize: 12,
             ),
           ),
         ],
@@ -569,7 +595,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
                 return AndroidFileListTile(
                   entry: entry,
+                  selected: _selection.isSelected(entry),
                   onTap: () => _openEntry(entry),
+                  onLongPress: () => _startSelection(entry),
                   onChanged: _refresh,
                 );
               },
@@ -628,14 +656,56 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     return _buildFileList();
   }
 
+  Widget _buildSelectionBar() {
+    if (!_selection.hasSelection) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF252033),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFF927CFF).withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle_outline_rounded,
+            color: Color(0xFFAA96FF),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${_selection.selectedCount} items selected',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _selection.clear,
+            child: const Text(
+              'Clear',
+              style: TextStyle(color: Color(0xFFAA96FF)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope<void>(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          _goBack();
-        }
+        if (!didPop) _goBack();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF101116),
@@ -648,6 +718,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   folderNames: _breadcrumbNames,
                   onNavigate: _navigateToBreadcrumb,
                 ),
+              _buildSelectionBar(),
               _buildContent(),
               if (!_loading && _error == null)
                 Padding(
