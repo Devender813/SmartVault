@@ -11,6 +11,16 @@ import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
 import 'android_storage_service.dart';
 
+enum AndroidSortOption {
+  foldersFirst,
+  nameAscending,
+  nameDescending,
+  sizeAscending,
+  sizeDescending,
+  newestFirst,
+  oldestFirst,
+}
+
 class AndroidStorageScreen extends StatefulWidget {
   final bool documentsMode;
 
@@ -37,6 +47,8 @@ class _AndroidStorageScreenState
 
   bool _loading = true;
   String? _error;
+
+  AndroidSortOption _sortOption = AndroidSortOption.foldersFirst;
 
   @override
   void initState() {
@@ -187,12 +199,115 @@ class _AndroidStorageScreenState
     }
   }
 
+  int _compareEntries(SafDocumentFile a, SafDocumentFile b) {
+    if (_sortOption == AndroidSortOption.foldersFirst &&
+        a.isDir != b.isDir) {
+      return a.isDir ? -1 : 1;
+    }
+
+    switch (_sortOption) {
+      case AndroidSortOption.foldersFirst:
+      case AndroidSortOption.nameAscending:
+        return a.name.toLowerCase().compareTo(
+              b.name.toLowerCase(),
+            );
+
+      case AndroidSortOption.nameDescending:
+        return b.name.toLowerCase().compareTo(
+              a.name.toLowerCase(),
+            );
+
+      case AndroidSortOption.sizeAscending:
+        return a.length.compareTo(b.length);
+
+      case AndroidSortOption.sizeDescending:
+        return b.length.compareTo(a.length);
+
+      case AndroidSortOption.newestFirst:
+        return b.lastModified.compareTo(a.lastModified);
+
+      case AndroidSortOption.oldestFirst:
+        return a.lastModified.compareTo(b.lastModified);
+    }
+  }
+
   List<SafDocumentFile> get _filteredEntries {
-    return _entries.where((entry) {
+    final entries = _entries.where((entry) {
       return entry.name.toLowerCase().contains(
             _searchQuery.toLowerCase(),
           );
     }).toList();
+
+    entries.sort(_compareEntries);
+    return entries;
+  }
+
+  String get _sortLabel {
+    switch (_sortOption) {
+      case AndroidSortOption.foldersFirst:
+        return 'Folders first';
+      case AndroidSortOption.nameAscending:
+        return 'Name: A to Z';
+      case AndroidSortOption.nameDescending:
+        return 'Name: Z to A';
+      case AndroidSortOption.sizeAscending:
+        return 'Smallest first';
+      case AndroidSortOption.sizeDescending:
+        return 'Largest first';
+      case AndroidSortOption.newestFirst:
+        return 'Newest first';
+      case AndroidSortOption.oldestFirst:
+        return 'Oldest first';
+    }
+  }
+
+  Future<void> _showSortOptions() async {
+    final selected = await showModalBottomSheet<AndroidSortOption>(
+      context: context,
+      backgroundColor: const Color(0xFF1B1C24),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: AndroidSortOption.values.map((option) {
+              return ListTile(
+                title: Text(_labelForSort(option)),
+                trailing: _sortOption == option
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: Color(0xFFAA96FF),
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, option),
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+
+    if (selected != null && mounted) {
+      setState(() => _sortOption = selected);
+    }
+  }
+
+  String _labelForSort(AndroidSortOption option) {
+    switch (option) {
+      case AndroidSortOption.foldersFirst:
+        return 'Folders first';
+      case AndroidSortOption.nameAscending:
+        return 'Name: A to Z';
+      case AndroidSortOption.nameDescending:
+        return 'Name: Z to A';
+      case AndroidSortOption.sizeAscending:
+        return 'Size: Smallest first';
+      case AndroidSortOption.sizeDescending:
+        return 'Size: Largest first';
+      case AndroidSortOption.newestFirst:
+        return 'Newest first';
+      case AndroidSortOption.oldestFirst:
+        return 'Oldest first';
+    }
   }
 
   List<String> get _breadcrumbNames => [
@@ -201,9 +316,7 @@ class _AndroidStorageScreenState
       ];
 
   Future<void> _navigateToBreadcrumb(int index) async {
-    if (index < 0 || index >= _history.length) {
-      return;
-    }
+    if (index < 0 || index >= _history.length) return;
 
     final target = _history[index];
 
@@ -354,6 +467,14 @@ class _AndroidStorageScreenState
                       ),
                     ),
                   ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Sort',
+                onPressed: _showSortOptions,
+                icon: const Icon(
+                  Icons.sort_rounded,
+                  color: Color(0xFFAA96FF),
                 ),
               ),
               IconButton(
