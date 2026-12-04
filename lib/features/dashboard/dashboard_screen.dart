@@ -67,258 +67,256 @@ class DashboardScreen extends StatelessWidget {
         label: const Text('Import Files'),
       ),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 700;
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 1100,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: 1100,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Your digital space.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 27,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Your digital space.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 27,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Manage everything in one secure place.',
-                        style: TextStyle(
-                          color: Colors.white54,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 26),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Manage everything in one secure place.',
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
 
-                      // Storage overview
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF302750),
-                              Color(0xFF1B1C24),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  // Storage overview
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFF302750),
+                          Color(0xFF1B1C24),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
                           children: [
-                            const Row(
-                              children: [
-                                Icon(
-                                  Icons.cloud_outlined,
-                                  color: Color(0xFFB7A8FF),
-                                  size: 25,
-                                ),
-                                SizedBox(width: 10),
-                                Text(
-                                  'Storage Overview',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                            Icon(
+                              Icons.cloud_outlined,
+                              color: Color(0xFFB7A8FF),
+                              size: 25,
                             ),
-                            const SizedBox(height: 24),
-                            const Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  '87 GB',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(width: 8),
-                                Padding(
-                                  padding: EdgeInsets.only(bottom: 5),
-                                  child: Text(
-                                    'of 128 GB used',
-                                    style: TextStyle(
-                                      color: Colors.white60,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(20),
-                              child: const LinearProgressIndicator(
-                                value: 87 / 128,
-                                minHeight: 9,
-                                backgroundColor: Color(0xFF454052),
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(
-                                  Color(0xFFAA96FF),
-                                ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Storage Overview',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            const Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  '87 GB Used',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                Text(
-                                  '41 GB Free',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
                             ),
                           ],
                         ),
-                      ),
+                        const SizedBox(height: 24),
+                        const Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '87 GB',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(width: 8),
+                            Padding(
+                              padding: EdgeInsets.only(bottom: 5),
+                              child: Text(
+                                'of 128 GB used',
+                                style: TextStyle(
+                                  color: Colors.white60,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: const LinearProgressIndicator(
+                            value: 87 / 128,
+                            minHeight: 9,
+                            backgroundColor: Color(0xFF454052),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(
+                              Color(0xFFAA96FF),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '87 GB Used',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              '41 GB Free',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 30),
 
-                      const SizedBox(height: 30),
+                  // Quick Access
+                  const Text(
+                    'Quick Access',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  LayoutBuilder(
+                    builder: (context, tileConstraints) {
+                      final columns =
+                          tileConstraints.maxWidth >= 850
+                              ? 4
+                              : tileConstraints.maxWidth >= 500
+                                  ? 3
+                                  : 2;
 
-                      // Quick Access
+                      const spacing = 12.0;
+
+                      final tileWidth =
+                          (tileConstraints.maxWidth -
+                                  (spacing * (columns - 1))) /
+                              columns;
+
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        children: [
+                          _QuickAccessTile(
+                            width: tileWidth,
+                            title: 'File Explorer',
+                            subtitle: 'Browse files',
+                            icon: Icons.folder_open_rounded,
+                            onTap: () =>
+                                _openFileExplorer(context),
+                          ),
+                          _QuickAccessTile(
+                            width: tileWidth,
+                            title: 'Import Files',
+                            subtitle: 'Add your files',
+                            icon: Icons.cloud_upload_outlined,
+                            onTap: () =>
+                                _openFileImport(context),
+                          ),
+                          _QuickAccessTile(
+                            width: tileWidth,
+                            title: 'Documents',
+                            subtitle: 'Your documents',
+                            icon: Icons.description_outlined,
+                            onTap: () =>
+                                _openFileExplorer(context),
+                          ),
+                          _QuickAccessTile(
+                            width: tileWidth,
+                            title: 'Archives',
+                            subtitle: 'ZIP and more',
+                            icon: Icons.archive_outlined,
+                            onTap: () =>
+                                _openFileExplorer(context),
+                          ),
+                          _QuickAccessTile(
+                            width: tileWidth,
+                            title: 'Duplicates',
+                            subtitle: 'Find duplicates',
+                            icon: Icons.copy_all_rounded,
+                            onTap: () {},
+                          ),
+                          _QuickAccessTile(
+                            width: tileWidth,
+                            title: 'Storage',
+                            subtitle: 'Storage analysis',
+                            icon: Icons.pie_chart_outline_rounded,
+                            onTap: () {},
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 30),
+
+                  // Recent files
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
+                    children: [
                       const Text(
-                        'Quick Access',
+                        'Recent Files',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      LayoutBuilder(
-                        builder: (context, tileConstraints) {
-                          final columns = tileConstraints.maxWidth >= 850
-                              ? 4
-                              : tileConstraints.maxWidth >= 500
-                                  ? 3
-                                  : 2;
-
-                          final spacing = 12.0;
-                          final tileWidth =
-                              (tileConstraints.maxWidth -
-                                  (spacing * (columns - 1))) /
-                                  columns;
-
-                          return Wrap(
-                            spacing: spacing,
-                            runSpacing: spacing,
-                            children: [
-                              _QuickAccessTile(
-                                width: tileWidth,
-                                title: 'File Explorer',
-                                subtitle: 'Browse files',
-                                icon: Icons.folder_open_rounded,
-                                onTap: () => _openFileExplorer(context),
-                              ),
-                              _QuickAccessTile(
-                                width: tileWidth,
-                                title: 'Import Files',
-                                subtitle: 'Add your files',
-                                icon: Icons.cloud_upload_outlined,
-                                onTap: () => _openFileImport(context),
-                              ),
-                              _QuickAccessTile(
-                                width: tileWidth,
-                                title: 'Documents',
-                                subtitle: 'Your documents',
-                                icon: Icons.description_outlined,
-                                onTap: () => _openFileExplorer(context),
-                              ),
-                              _QuickAccessTile(
-                                width: tileWidth,
-                                title: 'Archives',
-                                subtitle: 'ZIP and more',
-                                icon: Icons.archive_outlined,
-                                onTap: () => _openFileExplorer(context),
-                              ),
-                              _QuickAccessTile(
-                                width: tileWidth,
-                                title: 'Duplicates',
-                                subtitle: 'Find duplicates',
-                                icon: Icons.copy_all_rounded,
-                                onTap: () {},
-                              ),
-                              _QuickAccessTile(
-                                width: tileWidth,
-                                title: 'Storage',
-                                subtitle: 'Storage analysis',
-                                icon: Icons.pie_chart_outline_rounded,
-                                onTap: () {},
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: 30),
-
-                      // Recent files
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Recent Files',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
+                      TextButton(
+                        onPressed: () =>
+                            _openFileExplorer(context),
+                        child: const Text(
+                          'View All',
+                          style: TextStyle(
+                            color: Color(0xFFAA96FF),
                           ),
-                          TextButton(
-                            onPressed: () => _openFileExplorer(context),
-                            child: const Text(
-                              'View All',
-                              style: TextStyle(
-                                color: Color(0xFFAA96FF),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-
-                      const _RecentFileTile(
-                        name: 'Welcome to SmartVault',
-                        type: 'Getting started',
-                        icon: Icons.description_outlined,
-                      ),
-                      const SizedBox(height: 10),
-                      const _RecentFileTile(
-                        name: 'Your files will appear here',
-                        type: 'Recent files',
-                        icon: Icons.folder_outlined,
+                        ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  const _RecentFileTile(
+                    name: 'Welcome to SmartVault',
+                    type: 'Getting started',
+                    icon: Icons.description_outlined,
+                  ),
+                  const SizedBox(height: 10),
+                  const _RecentFileTile(
+                    name: 'Your files will appear here',
+                    type: 'Recent files',
+                    icon: Icons.folder_outlined,
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
@@ -446,3 +444,4 @@ class _RecentFileTile extends StatelessWidget {
     );
   }
 }
+
