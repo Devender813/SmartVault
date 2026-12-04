@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'android_storage_screen.dart';
-import 'file_explorer_screen.dart';
+import 'windows_storage_screen.dart';
 
 class PlatformFileBrowserScreen extends StatelessWidget {
   const PlatformFileBrowserScreen({super.key});
@@ -15,6 +15,14 @@ class PlatformFileBrowserScreen extends StatelessWidget {
       return const AndroidStorageScreen();
     }
 
-    return const FileExplorerScreen();
+    if (Platform.isWindows) {
+      return const WindowsStorageScreen();
+    }
+
+    return const Scaffold(
+      body: Center(
+        child: Text('This platform is not supported yet.'),
+      ),
+    );
   }
 }
