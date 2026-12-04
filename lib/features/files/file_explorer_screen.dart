@@ -58,7 +58,11 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
       if (path == null || path.isEmpty) return;
 
-      await _openDirectory(Directory(path));
+      directoryHistory.clear();
+      await _openDirectory(
+        Directory(path),
+        addToHistory: false,
+      );
     } catch (error) {
       _showMessage('Unable to choose folder: $error');
     }
@@ -351,6 +355,39 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     }
   }
 
+  Future<void> _copyOrMoveItem(
+    FileSystemEntity entity, {
+    required bool move,
+  }) async {
+    try {
+      final path = await FilePickerService.pickDirectory();
+
+      if (path == null || path.isEmpty) return;
+
+      final destination = Directory(path);
+
+      if (move) {
+        await FileOperationsService.moveEntity(
+          entity,
+          destination,
+        );
+      } else {
+        await FileOperationsService.copyEntity(
+          entity,
+          destination,
+        );
+      }
+
+      await _refresh();
+
+      _showMessage(
+        move ? 'Item moved successfully.' : 'Item copied successfully.',
+      );
+    } catch (error) {
+      _showMessage('Operation failed: $error');
+    }
+  }
+
   Future<void> _showItemActions(FileSystemEntity entity) async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -366,6 +403,22 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                 style: TextStyle(color: Colors.white),
               ),
               onTap: () => Navigator.pop(context, 'open'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy, color: Colors.white),
+              title: const Text(
+                'Copy to folder',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: () => Navigator.pop(context, 'copy'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.drive_file_move, color: Colors.white),
+              title: const Text(
+                'Move to folder',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: () => Navigator.pop(context, 'move'),
             ),
             ListTile(
               leading: const Icon(Icons.edit_outlined, color: Colors.white),
@@ -408,6 +461,12 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         } else if (entity is File) {
           await _openFile(entity);
         }
+        break;
+      case 'copy':
+        await _copyOrMoveItem(entity, move: false);
+        break;
+      case 'move':
+        await _copyOrMoveItem(entity, move: true);
         break;
       case 'rename':
         await _renameItem(entity);
@@ -501,6 +560,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
