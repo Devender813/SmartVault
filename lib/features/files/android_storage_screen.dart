@@ -242,74 +242,6 @@ class _AndroidStorageScreenState
     return entries;
   }
 
-  String get _sortLabel {
-    switch (_sortOption) {
-      case AndroidSortOption.foldersFirst:
-        return 'Folders first';
-      case AndroidSortOption.nameAscending:
-        return 'Name: A to Z';
-      case AndroidSortOption.nameDescending:
-        return 'Name: Z to A';
-      case AndroidSortOption.sizeAscending:
-        return 'Smallest first';
-      case AndroidSortOption.sizeDescending:
-        return 'Largest first';
-      case AndroidSortOption.newestFirst:
-        return 'Newest first';
-      case AndroidSortOption.oldestFirst:
-        return 'Oldest first';
-    }
-  }
-
-  Future<void> _showSortOptions() async {
-    final selected = await showModalBottomSheet<AndroidSortOption>(
-      context: context,
-      backgroundColor: const Color(0xFF1B1C24),
-      builder: (context) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: AndroidSortOption.values.map((option) {
-              return ListTile(
-                title: Text(_labelForSort(option)),
-                trailing: _sortOption == option
-                    ? const Icon(
-                        Icons.check_rounded,
-                        color: Color(0xFFAA96FF),
-                      )
-                    : null,
-                onTap: () => Navigator.pop(context, option),
-              );
-            }).toList(),
-          ),
-        );
-      },
-    );
-
-    if (selected != null && mounted) {
-      setState(() => _sortOption = selected);
-    }
-  }
-
-  String _labelForSort(AndroidSortOption option) {
-    switch (option) {
-      case AndroidSortOption.foldersFirst:
-        return 'Folders first';
-      case AndroidSortOption.nameAscending:
-        return 'Name: A to Z';
-      case AndroidSortOption.nameDescending:
-        return 'Name: Z to A';
-      case AndroidSortOption.sizeAscending:
-        return 'Size: Smallest first';
-      case AndroidSortOption.sizeDescending:
-        return 'Size: Largest first';
-      case AndroidSortOption.newestFirst:
-        return 'Newest first';
-      case AndroidSortOption.oldestFirst:
-        return 'Oldest first';
-    }
-  }
-
   List<String> get _breadcrumbNames => [
         ..._history.map((folder) => folder.name),
         _currentName,
@@ -414,20 +346,71 @@ class _AndroidStorageScreenState
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+  Future<void> _showSortOptions() async {
+    final selected = await showModalBottomSheet<AndroidSortOption>(
+      context: context,
+      backgroundColor: const Color(0xFF1B1C24),
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: AndroidSortOption.values.map((option) {
+              return ListTile(
+                title: Text(_labelForSort(option)),
+                trailing: _sortOption == option
+                    ? const Icon(
+                        Icons.check_rounded,
+                        color: Color(0xFFAA96FF),
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, option),
+              );
+            }).toList(),
+          ),
+        );
+      },
     );
+
+    if (selected != null && mounted) {
+      setState(() => _sortOption = selected);
+    }
+  }
+
+  String _labelForSort(AndroidSortOption option) {
+    switch (option) {
+      case AndroidSortOption.foldersFirst:
+        return 'Folders first';
+      case AndroidSortOption.nameAscending:
+        return 'Name: A to Z';
+      case AndroidSortOption.nameDescending:
+        return 'Name: Z to A';
+      case AndroidSortOption.sizeAscending:
+        return 'Size: Smallest first';
+      case AndroidSortOption.sizeDescending:
+        return 'Size: Largest first';
+      case AndroidSortOption.newestFirst:
+        return 'Newest first';
+      case AndroidSortOption.oldestFirst:
+        return 'Oldest first';
+    }
   }
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+      padding: const EdgeInsets.fromLTRB(12, 18, 20, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              IconButton(
+                tooltip: 'Go back',
+                onPressed: _goBack,
+                icon: const Icon(
+                  Icons.arrow_back_rounded,
+                  color: Colors.white70,
+                ),
+              ),
               Container(
                 width: 42,
                 height: 42,
@@ -636,50 +619,58 @@ class _AndroidStorageScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF101116),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-            if (!_loading && _error == null)
-              AndroidFolderBreadcrumb(
-                folderNames: _breadcrumbNames,
-                onNavigate: _navigateToBreadcrumb,
-              ),
-            _buildContent(),
-            if (!_loading && _error == null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-                child: Row(
-                  children: [
-                    Text(
-                      '${_filteredEntries.length} items',
-                      style: const TextStyle(
-                        color: Color(0xFFAAA8B8),
-                        fontSize: 11,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${_filteredEntries.where((e) => e.isDir).length} folders',
-                      style: const TextStyle(
-                        color: Color(0xFFAAA8B8),
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '${_filteredEntries.where((e) => !e.isDir).length} files',
-                      style: const TextStyle(
-                        color: Color(0xFFAAA8B8),
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _goBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF101116),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              if (!_loading && _error == null)
+                AndroidFolderBreadcrumb(
+                  folderNames: _breadcrumbNames,
+                  onNavigate: _navigateToBreadcrumb,
                 ),
-              ),
-          ],
+              _buildContent(),
+              if (!_loading && _error == null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+                  child: Row(
+                    children: [
+                      Text(
+                        '${_filteredEntries.length} items',
+                        style: const TextStyle(
+                          color: Color(0xFFAAA8B8),
+                          fontSize: 11,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${_filteredEntries.where((e) => e.isDir).length} folders',
+                        style: const TextStyle(
+                          color: Color(0xFFAAA8B8),
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${_filteredEntries.where((e) => !e.isDir).length} files',
+                        style: const TextStyle(
+                          color: Color(0xFFAAA8B8),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
