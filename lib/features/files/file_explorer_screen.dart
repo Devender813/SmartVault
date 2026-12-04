@@ -42,9 +42,25 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   Future<void> _loadRoot() async {
     try {
       final root = await FileExplorerService.getRootDirectory();
-      await _openDirectory(root, addToHistory: false);
+
+      final importDirectory = Directory(
+        '${root.path}${Platform.pathSeparator}Imported Files',
+      );
+
+      if (await importDirectory.exists()) {
+        await _openDirectory(
+          importDirectory,
+          addToHistory: false,
+        );
+      } else {
+        await _openDirectory(
+          root,
+          addToHistory: false,
+        );
+      }
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         errorMessage = error.toString();
         isLoading = false;
@@ -59,6 +75,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       if (path == null || path.isEmpty) return;
 
       directoryHistory.clear();
+
       await _openDirectory(
         Directory(path),
         addToHistory: false,
@@ -171,10 +188,13 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       switch (sortOption) {
         case FileSortOption.nameAscending:
           return aName.compareTo(bName);
+
         case FileSortOption.nameDescending:
           return bName.compareTo(aName);
+
         case FileSortOption.size:
           return _getSize(b).compareTo(_getSize(a));
+
         case FileSortOption.foldersFirst:
           if (a is Directory && b is! Directory) return -1;
           if (a is! Directory && b is Directory) return 1;
@@ -381,7 +401,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       await _refresh();
 
       _showMessage(
-        move ? 'Item moved successfully.' : 'Item copied successfully.',
+        move
+            ? 'Item moved successfully.'
+            : 'Item copied successfully.',
       );
     } catch (error) {
       _showMessage('Operation failed: $error');
@@ -397,7 +419,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.open_in_new, color: Colors.white),
+              leading: const Icon(
+                Icons.open_in_new,
+                color: Colors.white,
+              ),
               title: const Text(
                 'Open',
                 style: TextStyle(color: Colors.white),
@@ -405,7 +430,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'open'),
             ),
             ListTile(
-              leading: const Icon(Icons.copy, color: Colors.white),
+              leading: const Icon(
+                Icons.copy,
+                color: Colors.white,
+              ),
               title: const Text(
                 'Copy to folder',
                 style: TextStyle(color: Colors.white),
@@ -413,7 +441,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'copy'),
             ),
             ListTile(
-              leading: const Icon(Icons.drive_file_move, color: Colors.white),
+              leading: const Icon(
+                Icons.drive_file_move,
+                color: Colors.white,
+              ),
               title: const Text(
                 'Move to folder',
                 style: TextStyle(color: Colors.white),
@@ -421,7 +452,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'move'),
             ),
             ListTile(
-              leading: const Icon(Icons.edit_outlined, color: Colors.white),
+              leading: const Icon(
+                Icons.edit_outlined,
+                color: Colors.white,
+              ),
               title: const Text(
                 'Rename',
                 style: TextStyle(color: Colors.white),
@@ -429,7 +463,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'rename'),
             ),
             ListTile(
-              leading: const Icon(Icons.info_outline, color: Colors.white),
+              leading: const Icon(
+                Icons.info_outline,
+                color: Colors.white,
+              ),
               title: const Text(
                 'Details',
                 style: TextStyle(color: Colors.white),
@@ -462,18 +499,23 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
           await _openFile(entity);
         }
         break;
+
       case 'copy':
         await _copyOrMoveItem(entity, move: false);
         break;
+
       case 'move':
         await _copyOrMoveItem(entity, move: true);
         break;
+
       case 'rename':
         await _renameItem(entity);
         break;
+
       case 'details':
         await _showFileDetails(entity);
         break;
+
       case 'delete':
         await _deleteItem(entity);
         break;
@@ -549,7 +591,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         style: const TextStyle(color: Colors.white),
       ),
       trailing: sortOption == option
-          ? const Icon(Icons.check, color: Color(0xFF927CFF))
+          ? const Icon(
+              Icons.check,
+              color: Color(0xFF927CFF),
+            )
           : null,
       onTap: () {
         setState(() => sortOption = option);
@@ -569,6 +614,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   @override
   Widget build(BuildContext context) {
     final visibleFiles = filteredFiles;
+
     final canGoUp = currentDirectory != null &&
         currentDirectory!.parent.path != currentDirectory!.path;
 
@@ -587,8 +633,12 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         title: Text(
           currentDirectory == null
               ? 'File Explorer'
-              : FileExplorerService.getName(currentDirectory!.path),
-          style: const TextStyle(fontWeight: FontWeight.bold),
+              : FileExplorerService.getName(
+                  currentDirectory!.path,
+                ),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
           IconButton(
@@ -648,7 +698,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                 },
                 decoration: InputDecoration(
                   hintText: 'Search this folder...',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: const TextStyle(
+                    color: Colors.white38,
+                  ),
                   prefixIcon: const Icon(
                     Icons.search,
                     color: Color(0xFF927CFF),
@@ -664,7 +716,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             ),
             if (currentDirectory != null)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                ),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
@@ -703,7 +757,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                           ? const Center(
                               child: Text(
                                 'No files or folders found',
-                                style: TextStyle(color: Colors.white38),
+                                style: TextStyle(
+                                  color: Colors.white38,
+                                ),
                               ),
                             )
                           : ListView.separated(
@@ -715,12 +771,15 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                   const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final entity = visibleFiles[index];
-                                final isDirectory = entity is Directory;
+                                final isDirectory =
+                                    entity is Directory;
 
                                 return ListTile(
-                                  tileColor: const Color(0xFF1B1C24),
+                                  tileColor:
+                                      const Color(0xFF1B1C24),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius:
+                                        BorderRadius.circular(12),
                                   ),
                                   leading: Icon(
                                     isDirectory
@@ -730,7 +789,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                     size: 30,
                                   ),
                                   title: Text(
-                                    FileExplorerService.getName(entity.path),
+                                    FileExplorerService.getName(
+                                      entity.path,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
