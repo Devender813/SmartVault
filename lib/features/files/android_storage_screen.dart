@@ -5,10 +5,16 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'android_folder_preferences.dart';
 import 'android_storage_service.dart';
 
 class AndroidStorageScreen extends StatefulWidget {
-  const AndroidStorageScreen({super.key});
+  final bool documentsMode;
+
+  const AndroidStorageScreen({
+    super.key,
+    this.documentsMode = false,
+  });
 
   @override
   State<AndroidStorageScreen> createState() =>
@@ -35,34 +41,51 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     _restoreOrChooseFolder();
   }
 
-  /// Reopen the most recently approved folder if possible.
   Future<void> _restoreOrChooseFolder() async {
     setState(() {
       _loading = true;
       _error = null;
     });
 
+    if (widget.documentsMode) {
+      final savedUri =
+          await AndroidFolderPreferences.getDocumentsFolderUri();
+      final savedName =
+          await AndroidFolderPreferences.getDocumentsFolderName();
+
+      if (savedUri != null && savedUri.isNotEmpty) {
+        _folderName = savedName ?? 'Documents';
+
+        try {
+          await _loadFolder(savedUri);
+          return;
+        } catch (_) {
+          await AndroidFolderPreferences.clearDocumentsFolder();
+        }
+      }
+
+      await _chooseFolder();
+      return;
+    }
+
     try {
       final permissions =
           await AndroidStorageService.getSavedPermissions();
 
-      if (permissions.isNotEmpty) {
-        permissions.sort(
-          (a, b) => b.persistedTime.compareTo(a.persistedTime),
-        );
+      permissions.sort(
+        (a, b) => b.persistedTime.compareTo(a.persistedTime),
+      );
 
-        for (final permission in permissions) {
-          if (!permission.read) continue;
+      for (final permission in permissions) {
+        if (!permission.read) continue;
 
-          try {
-            _history.clear();
-            _folderName = 'Phone Storage';
-
-            await _loadFolder(permission.uri);
-            return;
-          } catch (_) {
-            // Try another saved permission, if available.
-          }
+        try {
+          _history.clear();
+          _folderName = 'Phone Storage';
+          await _loadFolder(permission.uri);
+          return;
+        } catch (_) {
+          // Try another saved permission.
         }
       }
 
@@ -74,8 +97,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
   Future<void> _chooseFolder() async {
     try {
-      final directory =
-          await AndroidStorageService.pickFolder();
+      final directory = await AndroidStorageService.pickFolder();
 
       if (!mounted) return;
 
@@ -89,6 +111,13 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       _history.clear();
       _folderName = directory.name;
+
+      if (widget.documentsMode) {
+        await AndroidFolderPreferences.saveDocumentsFolder(
+          uri: directory.uri,
+          name: directory.name,
+        );
+      }
 
       await _loadFolder(directory.uri);
     } catch (error) {
@@ -240,9 +269,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(
-                color: accent,
-              ),
+              child: CircularProgressIndicator(color: accent),
             )
           : _error != null
               ? _buildError()
