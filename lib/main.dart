@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'features/dashboard/dashboard_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,26 +17,14 @@ class SmartVaultApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
+        useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFF101116),
         colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF8B7CFF),
-          secondary: Color(0xFF45C6E8),
+          primary: Color(0xFF927CFF),
           surface: Color(0xFF1B1C24),
         ),
-        useMaterial3: true,
       ),
-      home: const Scaffold(
-        body: Center(
-          child: Text(
-            'SmartVault',
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.5,
-            ),
-          ),
-        ),
-      ),
+      home: const DashboardScreen(),
     );
   }
 }
