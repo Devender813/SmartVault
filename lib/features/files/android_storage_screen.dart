@@ -9,6 +9,7 @@ import 'package:saf/saf.dart';
 import 'android_file_list_tile.dart';
 import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
+import 'android_new_folder_dialog.dart';
 import 'android_storage_service.dart';
 
 enum AndroidSortOption {
@@ -34,8 +35,7 @@ class AndroidStorageScreen extends StatefulWidget {
       _AndroidStorageScreenState();
 }
 
-class _AndroidStorageScreenState
-    extends State<AndroidStorageScreen> {
+class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   final Saf _saf = Saf();
 
   List<SafDocumentFile> _entries = [];
@@ -66,7 +66,6 @@ class _AndroidStorageScreenState
       if (widget.documentsMode) {
         final savedUri =
             await AndroidFolderPreferences.getDocumentsFolderUri();
-
         final savedName =
             await AndroidFolderPreferences.getDocumentsFolderName();
 
@@ -208,14 +207,10 @@ class _AndroidStorageScreenState
     switch (_sortOption) {
       case AndroidSortOption.foldersFirst:
       case AndroidSortOption.nameAscending:
-        return a.name.toLowerCase().compareTo(
-              b.name.toLowerCase(),
-            );
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
 
       case AndroidSortOption.nameDescending:
-        return b.name.toLowerCase().compareTo(
-              a.name.toLowerCase(),
-            );
+        return b.name.toLowerCase().compareTo(a.name.toLowerCase());
 
       case AndroidSortOption.sizeAscending:
         return a.length.compareTo(b.length);
@@ -256,10 +251,7 @@ class _AndroidStorageScreenState
       _history.removeRange(index, _history.length);
     });
 
-    await _loadFolder(
-      target.uri,
-      name: target.name,
-    );
+    await _loadFolder(target.uri, name: target.name);
   }
 
   Future<void> _openEntry(SafDocumentFile entry) async {
@@ -273,10 +265,7 @@ class _AndroidStorageScreenState
         ),
       );
 
-      await _loadFolder(
-        entry.uri,
-        name: entry.name,
-      );
+      await _loadFolder(entry.uri, name: entry.name);
       return;
     }
 
@@ -316,6 +305,18 @@ class _AndroidStorageScreenState
       if (!mounted) return;
       _showMessage('Could not open file: $error');
     }
+  }
+
+  Future<void> _createFolder() async {
+    final uri = _currentUri;
+
+    if (uri == null || _loading) return;
+
+    await AndroidNewFolderDialog.show(
+      context: context,
+      parentUri: uri,
+      onCreated: _refresh,
+    );
   }
 
   void _showMessage(String message) {
@@ -403,7 +404,7 @@ class _AndroidStorageScreenState
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 20, 14),
+      padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -421,8 +422,7 @@ class _AndroidStorageScreenState
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF927CFF)
-                      .withValues(alpha: 0.15),
+                  color: const Color(0xFF927CFF).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
@@ -430,18 +430,16 @@ class _AndroidStorageScreenState
                   color: Color(0xFFAA96FF),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.documentsMode
-                          ? 'Documents'
-                          : 'File Explorer',
+                      widget.documentsMode ? 'Documents' : 'File Explorer',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 19,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -456,6 +454,14 @@ class _AndroidStorageScreenState
                       ),
                     ),
                   ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'New folder',
+                onPressed: _loading ? null : _createFolder,
+                icon: const Icon(
+                  Icons.create_new_folder_outlined,
+                  color: Color(0xFFAA96FF),
                 ),
               ),
               IconButton(
@@ -505,9 +511,7 @@ class _AndroidStorageScreenState
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none,
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                vertical: 14,
-              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
         ],
