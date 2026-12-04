@@ -27,8 +27,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   static const Color accent = Color(0xFF927CFF);
 
   List<StorageLocation> _locations = [];
+  List<Directory> _drives = [];
   Directory? _currentDirectory;
   List<FileSystemEntity> _entries = [];
+
   final List<_WindowsFolderHistory> _history = [];
 
   bool _loading = true;
@@ -54,6 +56,24 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     _loadLocations(openInitialLocation: true);
   }
 
+  Future<List<Directory>> _getAvailableDrives() async {
+    final drives = <Directory>[];
+
+    for (var letter = 65; letter <= 90; letter++) {
+      final drive = Directory('${String.fromCharCode(letter)}:\\');
+
+      try {
+        if (await drive.exists()) {
+          drives.add(drive);
+        }
+      } catch (_) {
+        // Skip drives that cannot be accessed.
+      }
+    }
+
+    return drives;
+  }
+
   Future<void> _loadLocations({
     bool openInitialLocation = false,
   }) async {
@@ -66,10 +86,13 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final locations =
           await PlatformStorageService.getQuickAccessLocations();
 
+      final drives = await _getAvailableDrives();
+
       if (!mounted) return;
 
       setState(() {
         _locations = locations;
+        _drives = drives;
         _loading = false;
       });
 
@@ -104,6 +127,13 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     _searchQuery = '';
     _title = location.name;
     await _openDirectory(location.directory);
+  }
+
+  Future<void> _openDrive(Directory drive) async {
+    _history.clear();
+    _searchQuery = '';
+    _title = drive.path;
+    await _openDirectory(drive);
   }
 
   Future<void> _openDirectory(Directory directory) async {
@@ -303,9 +333,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final bytes = entry.lengthSync();
 
       if (bytes < 1024) return '$bytes B';
+
       if (bytes < 1024 * 1024) {
         return '${(bytes / 1024).toStringAsFixed(1)} KB';
       }
+
       if (bytes < 1024 * 1024 * 1024) {
         return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
       }
@@ -370,6 +402,102 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return Icons.insert_drive_file_rounded;
   }
 
+  Widget _buildLocationCard(StorageLocation location) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Material(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 17,
+            vertical: 7,
+          ),
+          leading: Container(
+            width: 45,
+            height: 45,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              _locationIcon(location.name),
+              color: accent,
+            ),
+          ),
+          title: Text(
+            location.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            location.description,
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 12,
+            ),
+          ),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            color: Colors.white54,
+          ),
+          onTap: () => _openLocation(location),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDriveCard(Directory drive) {
+    final driveName = drive.path.replaceAll('\\', '');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: Material(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 17,
+            vertical: 7,
+          ),
+          leading: Container(
+            width: 45,
+            height: 45,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.storage_rounded,
+              color: accent,
+            ),
+          ),
+          title: Text(
+            'Local Disk ($driveName)',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            drive.path,
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 12,
+            ),
+          ),
+          trailing: const Icon(
+            Icons.chevron_right_rounded,
+            color: Colors.white54,
+          ),
+          onTap: () => _openDrive(drive),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -409,10 +537,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   }
 
   Widget _buildQuickAccess() {
-    if (_locations.isEmpty) {
+    if (_locations.isEmpty && _drives.isEmpty) {
       return const Center(
         child: Text(
-          'No Windows folders were found.',
+          'No folders or drives were found.',
           style: TextStyle(color: Colors.white70),
         ),
       );
@@ -445,52 +573,23 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           style: TextStyle(color: Colors.white54),
         ),
         const SizedBox(height: 22),
-        ..._locations.map((location) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 11),
-            child: Material(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 17,
-                  vertical: 7,
-                ),
-                leading: Container(
-                  width: 45,
-                  height: 45,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    _locationIcon(location.name),
-                    color: accent,
-                  ),
-                ),
-                title: Text(
-                  location.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  location.description,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 12,
-                  ),
-                ),
-                trailing: const Icon(
-                  Icons.chevron_right_rounded,
-                  color: Colors.white54,
-                ),
-                onTap: () => _openLocation(location),
-              ),
+
+        ..._locations.map(_buildLocationCard),
+
+        if (_drives.isNotEmpty) ...[
+          const SizedBox(height: 15),
+          const Text(
+            'YOUR DRIVES',
+            style: TextStyle(
+              color: Color(0xFFAA96FF),
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.8,
             ),
-          );
-        }),
+          ),
+          const SizedBox(height: 14),
+          ..._drives.map(_buildDriveCard),
+        ],
       ],
     );
   }
