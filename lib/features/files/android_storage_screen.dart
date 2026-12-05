@@ -376,7 +376,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       );
 
       if (opened) {
-        _history.add(previous);
+        setState(() {
+          _history.add(previous);
+        });
         _selection.clear();
       }
 
@@ -438,7 +440,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       );
 
       if (opened) {
-        _history.removeLast();
+        setState(() {
+          _history.removeLast();
+        });
         _selection.clear();
       }
 
@@ -501,12 +505,12 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         move: move,
         onCompleted: () {
           _selection.clear();
-          _refresh();
         },
       );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
+        await _refresh();
       }
     }
   }
@@ -645,7 +649,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     final hasSelection = _selection.hasSelection;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -682,17 +686,20 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                           : widget.documentsMode
                               ? 'Documents'
                               : 'File Explorer',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 19,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       _currentName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      softWrap: false,
                       style: const TextStyle(
                         color: Color(0xFFAAA8B8),
                         fontSize: 12,
@@ -701,51 +708,68 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   ],
                 ),
               ),
-              if (!hasSelection)
-                IconButton(
-                  tooltip: 'Create folder',
-                  onPressed: _createFolder,
-                  icon: const Icon(
-                    Icons.create_new_folder_outlined,
-                    color: Color(0xFFAA96FF),
-                  ),
-                ),
-              if (!hasSelection && _filteredEntries.isNotEmpty)
-                IconButton(
-                  tooltip: 'Select all',
-                  onPressed: _toggleSelectAll,
-                  icon: const Icon(
-                    Icons.library_add_check_rounded,
-                    color: Color(0xFFAA96FF),
-                  ),
-                ),
-              IconButton(
-                tooltip: 'Sort',
-                onPressed: hasSelection ? null : _showSortOptions,
+              PopupMenuButton<String>(
                 icon: const Icon(
-                  Icons.sort_rounded,
+                  Icons.more_vert_rounded,
                   color: Color(0xFFAA96FF),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Refresh',
-                onPressed: _refresh,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  color: Colors.white70,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Choose folder',
-                onPressed: _chooseFolder,
-                icon: const Icon(
-                  Icons.folder_open_rounded,
-                  color: Color(0xFFAA96FF),
-                ),
+                color: const Color(0xFF242530),
+                onSelected: (value) {
+                  switch (value) {
+                    case 'create':
+                      _createFolder();
+                      break;
+                    case 'select':
+                      _toggleSelectAll();
+                      break;
+                    case 'sort':
+                      _showSortOptions();
+                      break;
+                    case 'refresh':
+                      _refresh();
+                      break;
+                    case 'choose':
+                      _chooseFolder();
+                      break;
+                    case 'clear':
+                      _selection.clear();
+                      break;
+                  }
+                },
+                itemBuilder: (context) => [
+                  if (!hasSelection)
+                    const PopupMenuItem(
+                      value: 'create',
+                      child: Text('Create folder'),
+                    ),
+                  if (!hasSelection && _filteredEntries.isNotEmpty)
+                    const PopupMenuItem(
+                      value: 'select',
+                      child: Text('Select all'),
+                    ),
+                  if (hasSelection)
+                    const PopupMenuItem(
+                      value: 'clear',
+                      child: Text('Clear selection'),
+                    ),
+                  if (!hasSelection)
+                    const PopupMenuItem(
+                      value: 'sort',
+                      child: Text('Sort files'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'refresh',
+                    child: Text('Refresh'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'choose',
+                    child: Text('Change folder'),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           TextField(
             enabled: !hasSelection && !_busy,
             onChanged: (value) {
@@ -926,7 +950,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   folderNames: _breadcrumbNames,
                   onNavigate: _navigateToBreadcrumb,
                 ),
-              if (_selection.hasSelection && !_loading && _error == null)
+              if (_selection.hasSelection &&
+                  !_loading &&
+                  _error == null)
                 AndroidBulkSelectionActions(
                   selectedCount: _selection.selectedCount,
                   busy: _busy,
