@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 class AndroidBulkSelectionToolbar extends StatelessWidget {
   final int selectedCount;
   final bool allSelected;
+  final bool isWorking;
   final VoidCallback onSelectAll;
   final VoidCallback onCopy;
   final VoidCallback onMove;
@@ -19,10 +20,14 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
     required this.onMove,
     required this.onDelete,
     required this.onCancel,
+    this.isWorking = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasSelection = selectedCount > 0;
+    final actionsEnabled = hasSelection && !isWorking;
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 12,
@@ -40,7 +45,7 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: 'Cancel selection',
-                onPressed: onCancel,
+                onPressed: isWorking ? null : onCancel,
                 icon: const Icon(
                   Icons.close_rounded,
                   color: Colors.white70,
@@ -58,7 +63,7 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: onSelectAll,
+                onPressed: isWorking ? null : onSelectAll,
                 child: Text(
                   allSelected ? 'Clear all' : 'Select all',
                   style: const TextStyle(
@@ -76,6 +81,8 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                   icon: Icons.copy_rounded,
                   label: 'Copy',
                   onPressed: onCopy,
+                  enabled: actionsEnabled,
+                  isWorking: isWorking,
                 ),
               ),
               const SizedBox(width: 8),
@@ -84,6 +91,8 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                   icon: Icons.drive_file_move_rounded,
                   label: 'Move',
                   onPressed: onMove,
+                  enabled: actionsEnabled,
+                  isWorking: isWorking,
                 ),
               ),
               const SizedBox(width: 8),
@@ -93,10 +102,19 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                   label: 'Delete',
                   color: Colors.redAccent,
                   onPressed: onDelete,
+                  enabled: actionsEnabled,
+                  isWorking: isWorking,
                 ),
               ),
             ],
           ),
+          if (isWorking) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(
+              color: Color(0xFFAA96FF),
+              backgroundColor: Colors.white12,
+            ),
+          ],
         ],
       ),
     );
@@ -108,23 +126,28 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final Color color;
   final VoidCallback onPressed;
+  final bool enabled;
+  final bool isWorking;
 
   const _ActionButton({
     required this.icon,
     required this.label,
     required this.onPressed,
+    required this.enabled,
+    required this.isWorking,
     this.color = const Color(0xFFAA96FF),
   });
 
   @override
   Widget build(BuildContext context) {
     return FilledButton.tonalIcon(
-      onPressed: onPressed,
+      onPressed: enabled ? onPressed : null,
       icon: Icon(icon, size: 18),
       label: Text(label),
       style: FilledButton.styleFrom(
         foregroundColor: color,
         backgroundColor: color.withValues(alpha: 0.12),
+        disabledForegroundColor: Colors.white30,
         padding: const EdgeInsets.symmetric(vertical: 12),
       ),
     );
