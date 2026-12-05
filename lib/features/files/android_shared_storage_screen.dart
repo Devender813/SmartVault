@@ -11,6 +11,8 @@ import 'android_selection_controller.dart';
 import 'android_bulk_file_actions.dart';
 import 'android_bulk_selection_toolbar.dart';
 import 'android_selectable_file_tile.dart';
+import 'android_grid_file_tile.dart';
+import 'android_file_view_mode.dart';
 import 'android_folder_breadcrumbs.dart';
 
 enum StorageSortMode {
@@ -56,6 +58,8 @@ class _AndroidSharedStorageScreenState
 
   StorageSortMode _sortMode = StorageSortMode.name;
 
+  AndroidFileViewMode _viewMode = AndroidFileViewMode.list;
+
   String? _error;
   String? _searchError;
 
@@ -82,36 +86,6 @@ class _AndroidSharedStorageScreenState
     if (mounted) setState(() {});
   }
 
-  bool _isInsideStorage(String path) {
-    final normalizedRoot = _root.replaceAll('\\', '/');
-    final normalizedPath = path.replaceAll('\\', '/');
-    final root = normalizedRoot.endsWith('/')
-        ? normalizedRoot
-        : '$normalizedRoot/';
-
-    return normalizedPath == normalizedRoot ||
-        normalizedPath.startsWith(root);
-  }
-
-  Future<void> _navigateToBreadcrumb(String path) async {
-    if (!_isInsideStorage(path)) {
-      _showMessage('This location is outside shared internal storage.');
-      return;
-    }
-
-    _selection.clear();
-
-    setState(() {
-      _currentPath = path;
-      _searchMode = false;
-      _searchController.clear();
-      _searchResults = [];
-      _searchError = null;
-    });
-
-    await _loadFolder();
-  }
-
   List<AndroidStorageEntry> get _visibleEntries =>
       _searchMode ? _searchResults : _entries;
 
@@ -124,6 +98,40 @@ class _AndroidSharedStorageScreenState
         .toList();
 
     return segments.isEmpty ? 'Folder' : segments.last;
+  }
+
+  bool _isInsideStorage(String path) {
+    final normalizedRoot = _root.replaceAll('\\', '/');
+    final normalizedPath = path.replaceAll('\\', '/');
+
+    final root = normalizedRoot.endsWith('/')
+        ? normalizedRoot
+        : '$normalizedRoot/';
+
+    return normalizedPath == normalizedRoot ||
+        normalizedPath.startsWith(root);
+  }
+
+  Future<void> _navigateToBreadcrumb(String path) async {
+    if (!_isInsideStorage(path)) {
+      _showMessage(
+        'This location is outside shared internal storage.',
+      );
+      return;
+    }
+
+    _selection.clear();
+
+    setState(() {
+      _currentPath = path;
+      _searchMode = false;
+      _searchController.clear();
+      _searchResults = [];
+      _searchError = null;
+      _searching = false;
+    });
+
+    await _loadFolder();
   }
 
   Future<void> _loadFolder() async {
@@ -386,6 +394,7 @@ class _AndroidSharedStorageScreenState
     if (_currentPath == _root) return;
 
     final parent = Directory(_currentPath).parent.path;
+
     if (!_isInsideStorage(parent)) return;
 
     await _navigateToBreadcrumb(parent);
@@ -608,7 +617,9 @@ class _AndroidSharedStorageScreenState
     if (destination == entry.path ||
         (entry.isDirectory &&
             destination.startsWith('${entry.path}/'))) {
-      _showMessage('You cannot select the item itself or its subfolder.');
+      _showMessage(
+        'You cannot select the item itself or its subfolder.',
+      );
       return;
     }
 
@@ -710,12 +721,7 @@ class _AndroidSharedStorageScreenState
 
   Widget _buildEntryList(List<AndroidStorageEntry> entries) {
     if (entries.isEmpty) {
-      return const Center(
-        child: Text(
-          'No files or folders found',
-          style: TextStyle(color: Colors.white54),
-        ),
-      );
+      return _buildEmptyState();
     }
 
     return ListView.builder(
@@ -733,6 +739,45 @@ class _AndroidSharedStorageScreenState
           onAction: (action) => _handleEntryAction(entry, action),
         );
       },
+    );
+  }
+
+  Widget _buildEntryGrid(List<AndroidStorageEntry> entries) {
+    if (entries.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return GridView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 0.82,
+      ),
+      itemCount: entries.length,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+
+        return AndroidGridFileTile(
+          entry: entry,
+          selected: _selection.isSelected(entry.path),
+          selectionMode: _selection.hasSelection,
+          onTap: () => _openEntry(entry),
+          onLongPress: () => _toggleSelection(entry),
+          onAction: (action) => _handleEntryAction(entry, action),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return const Center(
+      child: Text(
+        'No files or folders found',
+        style: TextStyle(color: Colors.white54),
+      ),
     );
   }
 
@@ -803,6 +848,13 @@ class _AndroidSharedStorageScreenState
                 onPressed: _showSortOptions,
                 icon: const Icon(Icons.sort_rounded),
               ),
+              if (!_searchMode)
+                AndroidFileViewModeButton(
+                  mode: _viewMode,
+                  onChanged: (mode) {
+                    setState(() => _viewMode = mode);
+                  },
+                ),
               IconButton(
                 tooltip: 'Refresh',
                 onPressed: _searchMode
@@ -902,7 +954,10 @@ class _AndroidSharedStorageScreenState
                                       )
                                   : _loadFolder,
                               color: const Color(0xFFAA96FF),
-                              child: _buildEntryList(visibleEntries),
+                              child: _viewMode == AndroidFileViewMode.grid &&
+                                      !_searchMode
+                                  ? _buildEntryGrid(visibleEntries)
+                                  : _buildEntryList(visibleEntries),
                             ),
             ),
           ],
