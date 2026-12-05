@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 
 import 'android_shared_storage_service.dart';
+import 'android_folder_picker_dialog.dart';
 
 class AndroidSharedStorageScreen extends StatefulWidget {
   final String? initialPath;
@@ -235,19 +236,17 @@ class _AndroidSharedStorageScreenState
     AndroidStorageEntry entry, {
     required bool move,
   }) async {
-    final destination = await _textDialog(
-      title: move ? 'Move item' : 'Copy item',
-      hint: 'Destination folder path',
-      action: move ? 'Move' : 'Copy',
-      initialValue: _currentPath,
+    final destination = await AndroidFolderPickerDialog.show(
+      context,
+      initialPath: _currentPath,
     );
 
-    if (destination == null || destination.trim().isEmpty) return;
+    if (destination == null) return;
 
-    final target = destination.trim();
-
-    if (!_isInsideStorage(target)) {
-      _showMessage('Choose a folder inside shared internal storage.');
+    if (destination == entry.path ||
+        (entry.isDirectory &&
+            destination.startsWith('${entry.path}/'))) {
+      _showMessage('You cannot select the item itself or its subfolder.');
       return;
     }
 
@@ -255,17 +254,17 @@ class _AndroidSharedStorageScreenState
       if (move) {
         await AndroidSharedStorageService.move(
           sourcePath: entry.path,
-          destinationFolderPath: target,
+          destinationFolderPath: destination,
         );
       } else if (entry.isDirectory) {
         await AndroidSharedStorageService.copyFolder(
           sourcePath: entry.path,
-          destinationFolderPath: target,
+          destinationFolderPath: destination,
         );
       } else {
         await AndroidSharedStorageService.copyFile(
           sourcePath: entry.path,
-          destinationFolderPath: target,
+          destinationFolderPath: destination,
         );
       }
 
@@ -275,29 +274,6 @@ class _AndroidSharedStorageScreenState
       _showMessage(
         'Could not ${move ? 'move' : 'copy'} item: $error',
       );
-    }
-  }
-
-  Future<void> _showEntryMenu(
-    AndroidStorageEntry entry,
-    String action,
-  ) async {
-    switch (action) {
-      case 'open':
-        await _openEntry(entry);
-        break;
-      case 'rename':
-        await _renameEntry(entry);
-        break;
-      case 'copy':
-        await _copyOrMoveEntry(entry, move: false);
-        break;
-      case 'move':
-        await _copyOrMoveEntry(entry, move: true);
-        break;
-      case 'delete':
-        await _deleteEntry(entry);
-        break;
     }
   }
 
@@ -353,212 +329,240 @@ class _AndroidSharedStorageScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF101116),
-      appBar: AppBar(
+    return PopScope(
+      canPop: _currentPath == _root,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _currentPath != _root) {
+          _goBack();
+        }
+      },
+      child: Scaffold(
         backgroundColor: const Color(0xFF101116),
-        leading: IconButton(
-          onPressed: _currentPath == _root ? null : _goBack,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        title: Text(
-          _folderName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: _loadFolder,
-            icon: const Icon(Icons.refresh_rounded),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF101116),
+          leading: IconButton(
+            onPressed: _currentPath == _root ? null : _goBack,
+            icon: const Icon(Icons.arrow_back_rounded),
           ),
-          IconButton(
-            tooltip: 'Create folder',
-            onPressed: _createFolder,
-            icon: const Icon(Icons.create_new_folder_outlined),
+          title: Text(
+            _folderName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1B1C24),
-              borderRadius: BorderRadius.circular(12),
+          actions: [
+            IconButton(
+              tooltip: 'Refresh',
+              onPressed: _loadFolder,
+              icon: const Icon(Icons.refresh_rounded),
             ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.folder_open_rounded,
-                  color: Color(0xFFAA96FF),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _currentPath,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
+            IconButton(
+              tooltip: 'Create folder',
+              onPressed: _createFolder,
+              icon: const Icon(Icons.create_new_folder_outlined),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1B1C24),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.folder_open_rounded,
+                    color: Color(0xFFAA96FF),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _currentPath,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xFFAA96FF),
-                    ),
-                  )
-                : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.folder_off_rounded,
-                                size: 44,
-                                color: Colors.white38,
-                              ),
-                              const SizedBox(height: 12),
-                              const Text(
-                                'Unable to access this folder',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _error!,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              FilledButton(
-                                onPressed: _loadFolder,
-                                child: const Text('Try again'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : _entries.isEmpty
-                        ? const Center(
+            Expanded(
+              child: _loading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFFAA96FF),
+                      ),
+                    )
+                  : _error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  Icons.folder_open_rounded,
-                                  size: 54,
-                                  color: Colors.white24,
+                                const Icon(
+                                  Icons.folder_off_rounded,
+                                  size: 44,
+                                  color: Colors.white38,
                                 ),
-                                SizedBox(height: 12),
-                                Text(
-                                  'This folder is empty',
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'Unable to access this folder',
                                   style: TextStyle(
-                                    color: Colors.white54,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
                                   ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _error!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                FilledButton(
+                                  onPressed: _loadFolder,
+                                  child: const Text('Try again'),
                                 ),
                               ],
                             ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: _loadFolder,
-                            color: const Color(0xFFAA96FF),
-                            child: ListView.builder(
-                              physics:
-                                  const AlwaysScrollableScrollPhysics(),
-                              itemCount: _entries.length,
-                              itemBuilder: (context, index) {
-                                final entry = _entries[index];
+                          ),
+                        )
+                      : _entries.isEmpty
+                          ? const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.folder_open_rounded,
+                                    size: 54,
+                                    color: Colors.white24,
+                                  ),
+                                  SizedBox(height: 12),
+                                  Text(
+                                    'This folder is empty',
+                                    style: TextStyle(
+                                      color: Colors.white54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: _loadFolder,
+                              color: const Color(0xFFAA96FF),
+                              child: ListView.builder(
+                                physics:
+                                    const AlwaysScrollableScrollPhysics(),
+                                itemCount: _entries.length,
+                                itemBuilder: (context, index) {
+                                  final entry = _entries[index];
 
-                                return Container(
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(
-                                      alpha: 0.035,
+                                  return Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 4,
                                     ),
-                                    borderRadius:
-                                        BorderRadius.circular(14),
-                                  ),
-                                  child: ListTile(
-                                    onTap: () => _openEntry(entry),
-                                    leading: Icon(
-                                      _iconFor(entry),
-                                      color: entry.isDirectory
-                                          ? const Color(0xFFAA96FF)
-                                          : Colors.lightBlueAccent,
-                                      size: 27,
-                                    ),
-                                    title: Text(
-                                      entry.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 13,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.035,
                                       ),
+                                      borderRadius:
+                                          BorderRadius.circular(14),
                                     ),
-                                    subtitle: Text(
-                                      entry.isDirectory
-                                          ? 'Folder'
-                                          : _formatSize(entry.size),
-                                      style: const TextStyle(
-                                        color: Colors.white54,
-                                        fontSize: 11,
+                                    child: ListTile(
+                                      onTap: () => _openEntry(entry),
+                                      leading: Icon(
+                                        _iconFor(entry),
+                                        color: entry.isDirectory
+                                            ? const Color(0xFFAA96FF)
+                                            : Colors.lightBlueAccent,
+                                        size: 27,
                                       ),
-                                    ),
-                                    trailing: PopupMenuButton<String>(
-                                      onSelected: (value) =>
-                                          _showEntryMenu(entry, value),
-                                      itemBuilder: (context) => [
-                                        const PopupMenuItem(
-                                          value: 'rename',
-                                          child: Text('Rename'),
+                                      title: Text(
+                                        entry.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
                                         ),
-                                        const PopupMenuItem(
-                                          value: 'copy',
-                                          child: Text('Copy'),
+                                      ),
+                                      subtitle: Text(
+                                        entry.isDirectory
+                                            ? 'Folder'
+                                            : _formatSize(entry.size),
+                                        style: const TextStyle(
+                                          color: Colors.white54,
+                                          fontSize: 11,
                                         ),
-                                        const PopupMenuItem(
-                                          value: 'move',
-                                          child: Text('Move'),
-                                        ),
-                                        const PopupMenuDivider(),
-                                        const PopupMenuItem(
-                                          value: 'delete',
-                                          child: Text(
-                                            'Delete',
-                                            style: TextStyle(
-                                              color: Colors.redAccent,
+                                      ),
+                                      trailing: PopupMenuButton<String>(
+                                        onSelected: (value) {
+                                          switch (value) {
+                                            case 'rename':
+                                              _renameEntry(entry);
+                                              break;
+                                            case 'copy':
+                                              _copyOrMoveEntry(
+                                                entry,
+                                                move: false,
+                                              );
+                                              break;
+                                            case 'move':
+                                              _copyOrMoveEntry(
+                                                entry,
+                                                move: true,
+                                              );
+                                              break;
+                                            case 'delete':
+                                              _deleteEntry(entry);
+                                              break;
+                                          }
+                                        },
+                                        itemBuilder: (context) => [
+                                          const PopupMenuItem(
+                                            value: 'rename',
+                                            child: Text('Rename'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'copy',
+                                            child: Text('Copy'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'move',
+                                            child: Text('Move'),
+                                          ),
+                                          const PopupMenuDivider(),
+                                          const PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text(
+                                              'Delete',
+                                              style: TextStyle(
+                                                color: Colors.redAccent,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
