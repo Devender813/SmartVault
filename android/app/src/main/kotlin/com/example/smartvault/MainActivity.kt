@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -67,6 +68,39 @@ class MainActivity : FlutterActivity() {
                                 null
                             )
                         }
+                    }
+                }
+
+                "getStorageStats" -> {
+                    try {
+                        val storagePath =
+                            Environment.getExternalStorageDirectory().path
+
+                        val stat = StatFs(storagePath)
+
+                        val totalBytes =
+                            stat.totalBytes
+
+                        val availableBytes =
+                            stat.availableBytes
+
+                        val usedBytes =
+                            totalBytes - stat.freeBytes
+
+                        result.success(
+                            mapOf(
+                                "totalBytes" to totalBytes,
+                                "availableBytes" to availableBytes,
+                                "usedBytes" to usedBytes
+                            )
+                        )
+
+                    } catch (exception: Exception) {
+                        result.error(
+                            "STORAGE_STATS_ERROR",
+                            exception.message,
+                            null
+                        )
                     }
                 }
 
