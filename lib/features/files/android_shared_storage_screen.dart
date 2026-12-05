@@ -57,6 +57,9 @@ class _AndroidSharedStorageScreenState
   bool _ascending = true;
   bool _bulkWorking = false;
 
+  int _folderRequestId = 0;
+  int _searchRequestId = 0;
+
   StorageSortMode _sortMode = StorageSortMode.name;
 
   AndroidFileViewMode _viewMode = AndroidFileViewMode.list;
@@ -68,7 +71,12 @@ class _AndroidSharedStorageScreenState
   void initState() {
     super.initState();
 
-    _currentPath = widget.initialPath ?? _root;
+    final initialPath = widget.initialPath ?? _root;
+
+    _currentPath = _isInsideStorage(initialPath)
+        ? _normalizePath(initialPath)
+        : _normalizePath(_root);
+
     _selection.addListener(_onSelectionChanged);
 
     _loadFolder();
@@ -76,6 +84,9 @@ class _AndroidSharedStorageScreenState
 
   @override
   void dispose() {
+    _folderRequestId++;
+    _searchRequestId++;
+
     _selection.removeListener(_onSelectionChanged);
     _selection.dispose();
     _searchController.dispose();
@@ -87,11 +98,58 @@ class _AndroidSharedStorageScreenState
     if (mounted) setState(() {});
   }
 
+  String _normalizePath(String path) {
+    var normalized = path.replaceAll('\\', '/');
+
+    while (normalized.length > 1 &&
+        normalized.endsWith('/')) {
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
+    }
+
+    return normalized;
+  }
+
+  bool _isInsideStorage(String path) {
+    if (path.trim().isEmpty || path.contains('\u0000')) {
+      return false;
+    }
+
+    final normalizedRoot = _normalizePath(_root);
+    final normalizedPath = _normalizePath(path);
+
+    if (normalizedPath != normalizedRoot &&
+        !normalizedPath.startsWith('$normalizedRoot/')) {
+      return false;
+    }
+
+    if (normalizedPath == normalizedRoot) {
+      return true;
+    }
+
+    final relativePath =
+        normalizedPath.substring(normalizedRoot.length + 1);
+
+    final segments = relativePath.split('/');
+
+    return segments.every(
+      (segment) =>
+          segment.isNotEmpty &&
+          segment != '.' &&
+          segment != '..',
+    );
+  }
+
   List<AndroidStorageEntry> get _visibleEntries =>
       _searchMode ? _searchResults : _entries;
 
   String get _folderName {
-    if (_currentPath == _root) return 'Internal storage';
+    if (_normalizePath(_currentPath) ==
+        _normalizePath(_root)) {
+      return 'Internal storage';
+    }
 
     final segments = _currentPath
         .split('/')
@@ -101,19 +159,9 @@ class _AndroidSharedStorageScreenState
     return segments.isEmpty ? 'Folder' : segments.last;
   }
 
-  bool _isInsideStorage(String path) {
-    final normalizedRoot = _root.replaceAll('\\', '/');
-    final normalizedPath = path.replaceAll('\\', '/');
-
-    final root = normalizedRoot.endsWith('/')
-        ? normalizedRoot
-        : '$normalizedRoot/';
-
-    return normalizedPath == normalizedRoot ||
-        normalizedPath.startsWith(root);
-  }
-
   Future<void> _navigateToBreadcrumb(String path) async {
+    if (_bulkWorking) return;
+
     if (!_isInsideStorage(path)) {
       _showMessage(
         'This location is outside shared internal storage.',
@@ -121,10 +169,13 @@ class _AndroidSharedStorageScreenState
       return;
     }
 
+    _folderRequestId++;
+    _searchRequestId++;
+
     _selection.clear();
 
     setState(() {
-      _currentPath = path;
+      _currentPath = _normalizePath(path);
       _searchMode = false;
       _searchController.clear();
       _searchResults = [];
@@ -136,8 +187,11 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _loadFolder() async {
-    if (!_isInsideStorage(_currentPath)) {
-      if (!mounted) return;
+    final requestId = ++_folderRequestId;
+    final requestedPath = _currentPath;
+
+    if (!_isInsideStorage(requestedPath)) {
+      if (!mounted || requestId != _folderRequestId) return;
 
       setState(() {
         _error = 'This location is outside shared internal storage.';
@@ -155,16 +209,18 @@ class _AndroidSharedStorageScreenState
 
     try {
       final entries =
-          await AndroidSharedStorageService.listFolder(_currentPath);
+          await AndroidSharedStorageService.listFolder(
+        requestedPath,
+      );
 
-      if (!mounted) return;
+      if (!mounted || requestId != _folderRequestId) return;
 
       setState(() {
         _entries = _sortEntries(entries);
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _folderRequestId) return;
 
       setState(() {
         _entries = [];
@@ -175,6 +231,7 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _performSearch(String query) async {
+    final requestId = ++_searchRequestId;
     final term = query.trim();
 
     if (term.isEmpty) {
@@ -200,7 +257,10 @@ class _AndroidSharedStorageScreenState
         startPath: _root,
       );
 
-      if (!mounted || _searchController.text.trim() != term) {
+      if (!mounted ||
+          requestId != _searchRequestId ||
+          _searchController.text.trim() != term ||
+          !_searchMode) {
         return;
       }
 
@@ -209,7 +269,10 @@ class _AndroidSharedStorageScreenState
         _searching = false;
       });
     } catch (error) {
-      if (!mounted || _searchController.text.trim() != term) {
+      if (!mounted ||
+          requestId != _searchRequestId ||
+          _searchController.text.trim() != term ||
+          !_searchMode) {
         return;
       }
 
@@ -343,6 +406,9 @@ class _AndroidSharedStorageScreenState
   }
 
   void _toggleSearch() {
+    if (_bulkWorking) return;
+
+    _searchRequestId++;
     _selection.clear();
 
     setState(() {
@@ -355,10 +421,13 @@ class _AndroidSharedStorageScreenState
   }
 
   void _toggleSelection(AndroidStorageEntry entry) {
+    if (_bulkWorking) return;
     _selection.toggle(entry.path);
   }
 
   void _selectAllVisible() {
+    if (_bulkWorking) return;
+
     final allSelected = _visibleEntries.isNotEmpty &&
         _visibleEntries.every(
           (entry) => _selection.isSelected(entry.path),
@@ -374,6 +443,8 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _openDetails(AndroidStorageEntry entry) async {
+    if (_bulkWorking) return;
+
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -385,6 +456,8 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _openEntry(AndroidStorageEntry entry) async {
+    if (_bulkWorking) return;
+
     if (_selection.hasSelection) {
       _toggleSelection(entry);
       return;
@@ -403,9 +476,15 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _goBack() async {
-    if (_currentPath == _root) return;
+    if (_bulkWorking ||
+        _normalizePath(_currentPath) ==
+            _normalizePath(_root)) {
+      return;
+    }
 
-    final parent = Directory(_currentPath).parent.path;
+    final parent = _normalizePath(
+      Directory(_currentPath).parent.path,
+    );
 
     if (!_isInsideStorage(parent)) return;
 
@@ -413,13 +492,15 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _createFolder() async {
+    if (_bulkWorking) return;
+
     final name = await _textDialog(
       title: 'Create folder',
       hint: 'Folder name',
       action: 'Create',
     );
 
-    if (name == null || name.trim().isEmpty) return;
+    if (!mounted || name == null || name.trim().isEmpty) return;
 
     try {
       await AndroidSharedStorageService.createFolder(
@@ -473,6 +554,8 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _renameEntry(AndroidStorageEntry entry) async {
+    if (_bulkWorking) return;
+
     final name = await _textDialog(
       title: 'Rename item',
       hint: 'New name',
@@ -480,7 +563,10 @@ class _AndroidSharedStorageScreenState
       initialValue: entry.name,
     );
 
-    if (name == null || name.trim().isEmpty || name == entry.name) {
+    if (!mounted ||
+        name == null ||
+        name.trim().isEmpty ||
+        name == entry.name) {
       return;
     }
 
@@ -526,7 +612,8 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _deleteEntry(AndroidStorageEntry entry) async {
-    if (!await _confirmDelete(1)) return;
+    if (_bulkWorking) return;
+    if (!await _confirmDelete(1) || !mounted) return;
 
     try {
       await AndroidSharedStorageService.delete(entry.path);
@@ -538,9 +625,15 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _runBulkDelete() async {
+    if (_bulkWorking) return;
+
     final paths = _selection.selectedPaths.toList();
 
-    if (paths.isEmpty || !await _confirmDelete(paths.length)) return;
+    if (paths.isEmpty ||
+        !await _confirmDelete(paths.length) ||
+        !mounted) {
+      return;
+    }
 
     setState(() => _bulkWorking = true);
 
@@ -558,13 +651,17 @@ class _AndroidSharedStorageScreenState
     } catch (error) {
       _showMessage('Bulk delete failed: $error');
     } finally {
-      if (mounted) setState(() => _bulkWorking = false);
+      if (mounted) {
+        setState(() => _bulkWorking = false);
+      }
     }
   }
 
   Future<void> _runBulkCopyOrMove({
     required bool move,
   }) async {
+    if (_bulkWorking) return;
+
     final paths = _selection.selectedPaths.toList();
 
     if (paths.isEmpty) return;
@@ -574,11 +671,19 @@ class _AndroidSharedStorageScreenState
       initialPath: _currentPath,
     );
 
-    if (destination == null) return;
+    if (!mounted || destination == null) return;
 
-    if (paths.any((path) =>
-        destination == path ||
-        destination.startsWith('$path/'))) {
+    final normalizedDestination = _normalizePath(destination);
+
+    if (!_isInsideStorage(normalizedDestination) ||
+        paths.any((path) {
+          final normalizedPath = _normalizePath(path);
+
+          return normalizedDestination == normalizedPath ||
+              normalizedDestination.startsWith(
+                '$normalizedPath/',
+              );
+        })) {
       _showMessage(
         'The destination cannot be a selected item or its subfolder.',
       );
@@ -591,11 +696,11 @@ class _AndroidSharedStorageScreenState
       final result = move
           ? await AndroidBulkFileActions.move(
               paths: paths,
-              destinationFolderPath: destination,
+              destinationFolderPath: normalizedDestination,
             )
           : await AndroidBulkFileActions.copy(
               paths: paths,
-              destinationFolderPath: destination,
+              destinationFolderPath: normalizedDestination,
             );
 
       _selection.clear();
@@ -611,7 +716,9 @@ class _AndroidSharedStorageScreenState
         'Bulk ${move ? 'move' : 'copy'} failed: $error',
       );
     } finally {
-      if (mounted) setState(() => _bulkWorking = false);
+      if (mounted) {
+        setState(() => _bulkWorking = false);
+      }
     }
   }
 
@@ -619,16 +726,24 @@ class _AndroidSharedStorageScreenState
     AndroidStorageEntry entry, {
     required bool move,
   }) async {
+    if (_bulkWorking) return;
+
     final destination = await AndroidFolderPickerDialog.show(
       context,
       initialPath: _currentPath,
     );
 
-    if (destination == null) return;
+    if (!mounted || destination == null) return;
 
-    if (destination == entry.path ||
+    final normalizedDestination = _normalizePath(destination);
+    final normalizedEntryPath = _normalizePath(entry.path);
+
+    if (!_isInsideStorage(normalizedDestination) ||
+        normalizedDestination == normalizedEntryPath ||
         (entry.isDirectory &&
-            destination.startsWith('${entry.path}/'))) {
+            normalizedDestination.startsWith(
+              '$normalizedEntryPath/',
+            ))) {
       _showMessage(
         'You cannot select the item itself or its subfolder.',
       );
@@ -639,17 +754,17 @@ class _AndroidSharedStorageScreenState
       if (move) {
         await AndroidSharedStorageService.move(
           sourcePath: entry.path,
-          destinationFolderPath: destination,
+          destinationFolderPath: normalizedDestination,
         );
       } else if (entry.isDirectory) {
         await AndroidSharedStorageService.copyFolder(
           sourcePath: entry.path,
-          destinationFolderPath: destination,
+          destinationFolderPath: normalizedDestination,
         );
       } else {
         await AndroidSharedStorageService.copyFile(
           sourcePath: entry.path,
-          destinationFolderPath: destination,
+          destinationFolderPath: normalizedDestination,
         );
       }
 
@@ -674,6 +789,8 @@ class _AndroidSharedStorageScreenState
     AndroidStorageEntry entry,
     String action,
   ) {
+    if (_bulkWorking) return;
+
     switch (action) {
       case 'details':
         _openDetails(entry);
@@ -810,15 +927,17 @@ class _AndroidSharedStorageScreenState
     return PopScope(
       canPop: !_selection.hasSelection &&
           !_searchMode &&
-          _currentPath == _root,
+          _normalizePath(_currentPath) ==
+              _normalizePath(_root),
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
+        if (didPop || _bulkWorking) return;
 
         if (_selection.hasSelection) {
           _selection.clear();
         } else if (_searchMode) {
           _toggleSearch();
-        } else if (_currentPath != _root) {
+        } else if (_normalizePath(_currentPath) !=
+            _normalizePath(_root)) {
           _goBack();
         }
       },
@@ -827,13 +946,16 @@ class _AndroidSharedStorageScreenState
         appBar: AppBar(
           backgroundColor: const Color(0xFF101116),
           leading: IconButton(
-            onPressed: _selection.hasSelection
-                ? _selection.clear
-                : _searchMode
-                    ? _toggleSearch
-                    : _currentPath == _root
-                        ? null
-                        : _goBack,
+            onPressed: _bulkWorking
+                ? null
+                : _selection.hasSelection
+                    ? _selection.clear
+                    : _searchMode
+                        ? _toggleSearch
+                        : _normalizePath(_currentPath) ==
+                                _normalizePath(_root)
+                            ? null
+                            : _goBack,
             icon: Icon(
               _selection.hasSelection
                   ? Icons.close_rounded
@@ -855,32 +977,35 @@ class _AndroidSharedStorageScreenState
             if (!_selection.hasSelection) ...[
               IconButton(
                 tooltip: 'Search',
-                onPressed: _toggleSearch,
+                onPressed: _bulkWorking ? null : _toggleSearch,
                 icon: const Icon(Icons.search_rounded),
               ),
               IconButton(
                 tooltip: 'Sort',
-                onPressed: _showSortOptions,
+                onPressed: _bulkWorking ? null : _showSortOptions,
                 icon: const Icon(Icons.sort_rounded),
               ),
               if (!_searchMode)
                 AndroidFileViewModeButton(
                   mode: _viewMode,
                   onChanged: (mode) {
+                    if (_bulkWorking) return;
                     setState(() => _viewMode = mode);
                   },
                 ),
               IconButton(
                 tooltip: 'Refresh',
-                onPressed: _searchMode
-                    ? () => _performSearch(_searchController.text)
-                    : _loadFolder,
+                onPressed: _bulkWorking
+                    ? null
+                    : _searchMode
+                        ? () => _performSearch(_searchController.text)
+                        : _loadFolder,
                 icon: const Icon(Icons.refresh_rounded),
               ),
               if (!_searchMode)
                 IconButton(
                   tooltip: 'Create folder',
-                  onPressed: _createFolder,
+                  onPressed: _bulkWorking ? null : _createFolder,
                   icon: const Icon(Icons.create_new_folder_outlined),
                 ),
             ],
@@ -892,20 +1017,12 @@ class _AndroidSharedStorageScreenState
               AndroidBulkSelectionToolbar(
                 selectedCount: _selection.selectedCount,
                 allSelected: allVisibleSelected,
+                isWorking: _bulkWorking,
                 onSelectAll: _selectAllVisible,
-                onCopy: _bulkWorking
-                    ? () {}
-                    : () => _runBulkCopyOrMove(move: false),
-                onMove: _bulkWorking
-                    ? () {}
-                    : () => _runBulkCopyOrMove(move: true),
-                onDelete: _bulkWorking ? () {} : _runBulkDelete,
-                onCancel: _selection.clear,
-              ),
-            if (_bulkWorking)
-              const LinearProgressIndicator(
-                color: Color(0xFFAA96FF),
-                backgroundColor: Color(0xFF1B1C24),
+                onCopy: () => _runBulkCopyOrMove(move: false),
+                onMove: () => _runBulkCopyOrMove(move: true),
+                onDelete: _runBulkDelete,
+                onCancel: _bulkWorking ? () {} : _selection.clear,
               ),
             if (_searchMode)
               _buildSearchField()
