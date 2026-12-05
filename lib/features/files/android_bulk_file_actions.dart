@@ -46,6 +46,14 @@ class AndroidBulkFileActions {
         followLinks: false,
       );
 
+      if (type == FileSystemEntityType.link ||
+          type == FileSystemEntityType.notFound) {
+        throw FileSystemException(
+          'Item does not exist or cannot be accessed.',
+          path,
+        );
+      }
+
       if (type == FileSystemEntityType.directory) {
         await AndroidSharedStorageService.copyFolder(
           sourcePath: path,
@@ -58,7 +66,7 @@ class AndroidBulkFileActions {
         );
       } else {
         throw FileSystemException(
-          'Item cannot be accessed.',
+          'Unsupported item type.',
           path,
         );
       }
@@ -109,7 +117,12 @@ class AndroidBulkFileActions {
         .where((path) => path.isNotEmpty)
         .toSet()
         .toList()
-      ..sort((a, b) => a.length.compareTo(b.length));
+      ..sort((a, b) {
+        final lengthComparison = a.length.compareTo(b.length);
+        return lengthComparison != 0
+            ? lengthComparison
+            : a.compareTo(b);
+      });
 
     final selectedParents = <String>[];
     final result = <String>[];
@@ -129,10 +142,14 @@ class AndroidBulkFileActions {
   }
 
   static String _normalize(String path) {
-    final normalized = path.replaceAll('\\', '/');
+    var normalized = path.replaceAll('\\', '/');
 
-    if (normalized.length > 1 && normalized.endsWith('/')) {
-      return normalized.substring(0, normalized.length - 1);
+    while (normalized.length > 1 &&
+        normalized.endsWith('/')) {
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
     }
 
     return normalized;
