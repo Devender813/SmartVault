@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'android_shared_storage_service.dart';
 
 class AndroidSelectionController extends ChangeNotifier {
-  final Set<String> _selectedPaths = {};
+  final Set<String> _selectedPaths = <String>{};
 
   Set<String> get selectedPaths => Set.unmodifiable(_selectedPaths);
 
@@ -15,6 +15,8 @@ class AndroidSelectionController extends ChangeNotifier {
   bool isSelected(String path) => _selectedPaths.contains(path);
 
   void toggle(String path) {
+    if (!_isValidPath(path)) return;
+
     if (!_selectedPaths.add(path)) {
       _selectedPaths.remove(path);
     }
@@ -23,6 +25,8 @@ class AndroidSelectionController extends ChangeNotifier {
   }
 
   void select(String path) {
+    if (!_isValidPath(path)) return;
+
     if (_selectedPaths.add(path)) {
       notifyListeners();
     }
@@ -35,11 +39,17 @@ class AndroidSelectionController extends ChangeNotifier {
   }
 
   void selectAll(Iterable<AndroidStorageEntry> entries) {
-    _selectedPaths.addAll(
-      entries.map((entry) => entry.path),
-    );
+    var changed = false;
 
-    notifyListeners();
+    for (final entry in entries) {
+      if (_isValidPath(entry.path)) {
+        changed = _selectedPaths.add(entry.path) || changed;
+      }
+    }
+
+    if (changed) {
+      notifyListeners();
+    }
   }
 
   void clear() {
@@ -50,7 +60,24 @@ class AndroidSelectionController extends ChangeNotifier {
   }
 
   void removeAll(Iterable<String> paths) {
-    _selectedPaths.removeAll(paths);
-    notifyListeners();
+    var changed = false;
+
+    for (final path in paths) {
+      changed = _selectedPaths.remove(path) || changed;
+    }
+
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  bool _isValidPath(String path) {
+    if (path.trim().isEmpty) return false;
+
+    final normalized = path.replaceAll('\\', '/');
+    final root = AndroidSharedStorageService.storageRoot;
+
+    return normalized == root ||
+        normalized.startsWith('$root/');
   }
 }
