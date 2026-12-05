@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:open_filex/open_filex.dart';
 
 import 'android_shared_storage_service.dart';
 
@@ -100,7 +101,7 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
+            child: SelectableText(
               value,
               style: const TextStyle(
                 color: Colors.white,
@@ -126,6 +127,34 @@ class AndroidFileDetailsScreen extends StatelessWidget {
         content: Text('Path copied to clipboard'),
       ),
     );
+  }
+
+  Future<void> _openFile(BuildContext context) async {
+    try {
+      final result = await OpenFilex.open(entry.path);
+
+      if (!context.mounted) return;
+
+      if (result.type != ResultType.done) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result.message.isEmpty
+                  ? 'Could not open this file.'
+                  : result.message,
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open file: $error'),
+        ),
+      );
+    }
   }
 
   @override
@@ -183,10 +212,7 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _detailRow(
-                  'Name',
-                  entry.name,
-                ),
+                _detailRow('Name', entry.name),
                 const Divider(color: Colors.white12),
                 _detailRow(
                   'Type',
@@ -194,30 +220,30 @@ class AndroidFileDetailsScreen extends StatelessWidget {
                 ),
                 if (!entry.isDirectory) ...[
                   const Divider(color: Colors.white12),
-                  _detailRow(
-                    'Extension',
-                    _extension,
-                  ),
+                  _detailRow('Extension', _extension),
                   const Divider(color: Colors.white12),
-                  _detailRow(
-                    'Size',
-                    _formatSize(entry.size),
-                  ),
+                  _detailRow('Size', _formatSize(entry.size)),
                 ],
                 const Divider(color: Colors.white12),
-                _detailRow(
-                  'Modified',
-                  _modifiedDate,
-                ),
+                _detailRow('Modified', _modifiedDate),
                 const Divider(color: Colors.white12),
-                _detailRow(
-                  'Location',
-                  entry.path,
-                ),
+                _detailRow('Location', entry.path),
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
+          if (!entry.isDirectory)
+            FilledButton.icon(
+              onPressed: () => _openFile(context),
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: const Text('Open file'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF927CFF),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+              ),
+            ),
+          const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: () => _copyPath(context),
             icon: const Icon(Icons.copy_rounded),
