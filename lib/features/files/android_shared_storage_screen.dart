@@ -14,6 +14,7 @@ import 'android_selectable_file_tile.dart';
 import 'android_grid_file_tile.dart';
 import 'android_file_view_mode.dart';
 import 'android_folder_breadcrumbs.dart';
+import 'android_file_details_screen.dart';
 
 enum StorageSortMode {
   name,
@@ -372,6 +373,17 @@ class _AndroidSharedStorageScreenState
     }
   }
 
+  Future<void> _openDetails(AndroidStorageEntry entry) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AndroidFileDetailsScreen(
+          entry: entry,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openEntry(AndroidStorageEntry entry) async {
     if (_selection.hasSelection) {
       _toggleSelection(entry);
@@ -663,6 +675,9 @@ class _AndroidSharedStorageScreenState
     String action,
   ) {
     switch (action) {
+      case 'details':
+        _openDetails(entry);
+        break;
       case 'rename':
         _renameEntry(entry);
         break;
