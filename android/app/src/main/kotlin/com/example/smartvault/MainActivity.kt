@@ -26,13 +26,9 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
 
                 "hasAllFilesAccess" -> {
-                    val granted = if (
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                    ) {
-                        Environment.isExternalStorageManager()
-                    } else {
-                        false
-                    }
+                    val granted =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                            Environment.isExternalStorageManager()
 
                     result.success(granted)
                 }
@@ -44,15 +40,16 @@ class MainActivity : FlutterActivity() {
                     }
 
                     try {
-                        val intent = Intent(
+                        val appSettingsIntent = Intent(
                             Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                             Uri.parse("package:$packageName")
                         )
 
-                        startActivity(intent)
+                        startActivity(appSettingsIntent)
                         result.success(true)
 
                     } catch (exception: Exception) {
+
                         try {
                             val fallbackIntent = Intent(
                                 Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
@@ -62,11 +59,7 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
 
                         } catch (fallbackException: Exception) {
-                            result.error(
-                                "SETTINGS_ERROR",
-                                fallbackException.message,
-                                null
-                            )
+                            result.success(false)
                         }
                     }
                 }
@@ -78,14 +71,9 @@ class MainActivity : FlutterActivity() {
 
                         val stat = StatFs(storagePath)
 
-                        val totalBytes =
-                            stat.totalBytes
-
-                        val availableBytes =
-                            stat.availableBytes
-
-                        val usedBytes =
-                            totalBytes - stat.freeBytes
+                        val totalBytes = stat.totalBytes
+                        val availableBytes = stat.availableBytes
+                        val usedBytes = totalBytes - availableBytes
 
                         result.success(
                             mapOf(
@@ -98,7 +86,7 @@ class MainActivity : FlutterActivity() {
                     } catch (exception: Exception) {
                         result.error(
                             "STORAGE_STATS_ERROR",
-                            exception.message,
+                            exception.message ?: "Unable to read storage statistics",
                             null
                         )
                     }
