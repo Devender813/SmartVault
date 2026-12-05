@@ -23,31 +23,50 @@ class _AndroidStoragePermissionGateState
   bool _granted = false;
   bool _openingSettings = false;
 
+  int _checkRequestId = 0;
+
   @override
   void initState() {
     super.initState();
+
     WidgetsBinding.instance.addObserver(this);
-    _checkPermission();
+
+    if (!AndroidStoragePermission.isAndroid) {
+      _checking = false;
+      _granted = true;
+    } else {
+      _checkPermission();
+    }
   }
 
   @override
   void dispose() {
+    _checkRequestId++;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed &&
+        AndroidStoragePermission.isAndroid) {
       _checkPermission();
     }
   }
 
   Future<void> _checkPermission() async {
-    final granted =
-        await AndroidStoragePermission.hasAllFilesAccess();
+    final requestId = ++_checkRequestId;
 
-    if (!mounted) return;
+    if (!_granted && !_checking && !_openingSettings) {
+      setState(() {
+        _checking = true;
+      });
+    }
+
+    final granted =
+        await AndroidStoragePermission.refreshPermission();
+
+    if (!mounted || requestId != _checkRequestId) return;
 
     setState(() {
       _granted = granted;
@@ -56,23 +75,31 @@ class _AndroidStoragePermissionGateState
   }
 
   Future<void> _openSettings() async {
+    if (_openingSettings) return;
+
     setState(() {
       _openingSettings = true;
     });
 
-    await AndroidStoragePermission.openSettings();
+    try {
+      await AndroidStoragePermission.openSettings();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _openingSettings = false;
+        });
 
-    if (!mounted) return;
-
-    setState(() {
-      _openingSettings = false;
-    });
-
-    await _checkPermission();
+        await _checkPermission();
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!AndroidStoragePermission.isAndroid) {
+      return widget.child;
+    }
+
     if (_checking) {
       return const Scaffold(
         backgroundColor: Color(0xFF101116),
@@ -139,7 +166,16 @@ class _AndroidStoragePermissionGateState
                   child: FilledButton.icon(
                     onPressed:
                         _openingSettings ? null : _openSettings,
-                    icon: const Icon(Icons.settings_rounded),
+                    icon: _openingSettings
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.settings_rounded),
                     label: Text(
                       _openingSettings
                           ? 'Opening settings...'
@@ -156,7 +192,9 @@ class _AndroidStoragePermissionGateState
                 ),
                 const SizedBox(height: 12),
                 TextButton(
-                  onPressed: _checkPermission,
+                  onPressed: _checking || _openingSettings
+                      ? null
+                      : _checkPermission,
                   child: const Text(
                     'I have enabled permission — check again',
                     style: TextStyle(
