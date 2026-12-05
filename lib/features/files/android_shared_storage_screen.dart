@@ -7,7 +7,12 @@ import 'package:open_filex/open_filex.dart';
 import 'android_shared_storage_service.dart';
 
 class AndroidSharedStorageScreen extends StatefulWidget {
-  const AndroidSharedStorageScreen({super.key});
+  final String? initialPath;
+
+  const AndroidSharedStorageScreen({
+    super.key,
+    this.initialPath,
+  });
 
   @override
   State<AndroidSharedStorageScreen> createState() =>
@@ -16,8 +21,10 @@ class AndroidSharedStorageScreen extends StatefulWidget {
 
 class _AndroidSharedStorageScreenState
     extends State<AndroidSharedStorageScreen> {
-  String _currentPath =
+  String get _root =>
       AndroidSharedStorageService.storageRoot;
+
+  late String _currentPath;
 
   List<AndroidStorageEntry> _entries = [];
 
@@ -27,22 +34,42 @@ class _AndroidSharedStorageScreenState
   @override
   void initState() {
     super.initState();
+    _currentPath = widget.initialPath ?? _root;
     _loadFolder();
   }
 
   String get _folderName {
-    if (_currentPath ==
-        AndroidSharedStorageService.storageRoot) {
+    if (_currentPath == _root) {
       return 'Internal storage';
     }
 
-    return Directory(_currentPath).uri.pathSegments
+    final segments = Directory(_currentPath)
+        .uri
+        .pathSegments
         .where((segment) => segment.isNotEmpty)
-        .lastOrNull ??
-        'Folder';
+        .toList();
+
+    return segments.isEmpty ? 'Folder' : segments.last;
+  }
+
+  bool _isInsideStorage(String path) {
+    final normalizedRoot = _root.endsWith('/')
+        ? _root
+        : '$_root/';
+
+    return path == _root || path.startsWith(normalizedRoot);
   }
 
   Future<void> _loadFolder() async {
+    if (!_isInsideStorage(_currentPath)) {
+      setState(() {
+        _error = 'This location is outside shared internal storage.';
+        _entries = [];
+        _loading = false;
+      });
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -89,18 +116,11 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _goBack() async {
-    if (_currentPath ==
-        AndroidSharedStorageService.storageRoot) {
-      return;
-    }
+    if (_currentPath == _root) return;
 
     final parent = Directory(_currentPath).parent.path;
 
-    if (!parent.startsWith(
-      AndroidSharedStorageService.storageRoot,
-    )) {
-      return;
-    }
+    if (!_isInsideStorage(parent)) return;
 
     setState(() {
       _currentPath = parent;
@@ -255,10 +275,7 @@ class _AndroidSharedStorageScreenState
       appBar: AppBar(
         backgroundColor: const Color(0xFF101116),
         leading: IconButton(
-          onPressed: _currentPath ==
-                  AndroidSharedStorageService.storageRoot
-              ? null
-              : _goBack,
+          onPressed: _currentPath == _root ? null : _goBack,
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(
