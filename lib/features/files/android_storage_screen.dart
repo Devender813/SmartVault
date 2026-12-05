@@ -13,7 +13,7 @@ import 'android_file_operations_service.dart';
 import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
 import 'android_new_folder_dialog.dart';
-import 'android_selection_controller.dart';
+import 'android_saf_selection_controller.dart';
 import 'android_storage_service.dart';
 
 enum AndroidSortOption {
@@ -41,8 +41,9 @@ class AndroidStorageScreen extends StatefulWidget {
 
 class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   final Saf _saf = Saf();
-  final AndroidSelectionController _selection =
-      AndroidSelectionController();
+
+  final AndroidSafSelectionController _selection =
+      AndroidSafSelectionController();
 
   List<SafDocumentFile> _entries = [];
   final List<_FolderHistory> _history = [];
@@ -519,6 +520,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     if (_busy || !_selection.hasSelection) return;
 
     final uris = _selection.selectedUris.toList();
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
