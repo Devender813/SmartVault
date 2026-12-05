@@ -1,10 +1,13 @@
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 
 import 'dashboard_service.dart';
 import '../files/file_import_screen.dart';
 import '../files/platform_file_browser_screen.dart';
+import '../files/android_shared_storage_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -67,9 +70,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PlatformFileBrowserScreen(
-          documentsMode: documentsMode,
-        ),
+        builder: (_) => Platform.isAndroid
+            ? const AndroidSharedStorageScreen()
+            : PlatformFileBrowserScreen(
+                documentsMode: documentsMode,
+              ),
       ),
     ).then((_) => _refreshDashboard());
   }
