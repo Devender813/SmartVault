@@ -21,13 +21,11 @@ class AndroidSharedStorageScreen extends StatefulWidget {
 
 class _AndroidSharedStorageScreenState
     extends State<AndroidSharedStorageScreen> {
-  String get _root =>
-      AndroidSharedStorageService.storageRoot;
+  String get _root => AndroidSharedStorageService.storageRoot;
 
   late String _currentPath;
 
   List<AndroidStorageEntry> _entries = [];
-
   bool _loading = true;
   String? _error;
 
@@ -39,13 +37,10 @@ class _AndroidSharedStorageScreenState
   }
 
   String get _folderName {
-    if (_currentPath == _root) {
-      return 'Internal storage';
-    }
+    if (_currentPath == _root) return 'Internal storage';
 
-    final segments = Directory(_currentPath)
-        .uri
-        .pathSegments
+    final segments = _currentPath
+        .split('/')
         .where((segment) => segment.isNotEmpty)
         .toList();
 
@@ -53,15 +48,13 @@ class _AndroidSharedStorageScreenState
   }
 
   bool _isInsideStorage(String path) {
-    final normalizedRoot = _root.endsWith('/')
-        ? _root
-        : '$_root/';
-
-    return path == _root || path.startsWith(normalizedRoot);
+    final root = _root.endsWith('/') ? _root : '$_root/';
+    return path == _root || path.startsWith(root);
   }
 
   Future<void> _loadFolder() async {
     if (!_isInsideStorage(_currentPath)) {
+      if (!mounted) return;
       setState(() {
         _error = 'This location is outside shared internal storage.';
         _entries = [];
@@ -70,6 +63,7 @@ class _AndroidSharedStorageScreenState
       return;
     }
 
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -77,19 +71,15 @@ class _AndroidSharedStorageScreenState
 
     try {
       final entries =
-          await AndroidSharedStorageService.listFolder(
-        _currentPath,
-      );
+          await AndroidSharedStorageService.listFolder(_currentPath);
 
       if (!mounted) return;
-
       setState(() {
         _entries = entries;
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
-
       setState(() {
         _entries = [];
         _error = error.toString();
@@ -100,10 +90,7 @@ class _AndroidSharedStorageScreenState
 
   Future<void> _openEntry(AndroidStorageEntry entry) async {
     if (entry.isDirectory) {
-      setState(() {
-        _currentPath = entry.path;
-      });
-
+      setState(() => _currentPath = entry.path);
       await _loadFolder();
       return;
     }
@@ -119,50 +106,18 @@ class _AndroidSharedStorageScreenState
     if (_currentPath == _root) return;
 
     final parent = Directory(_currentPath).parent.path;
-
     if (!_isInsideStorage(parent)) return;
 
-    setState(() {
-      _currentPath = parent;
-    });
-
+    setState(() => _currentPath = parent);
     await _loadFolder();
   }
 
   Future<void> _createFolder() async {
-    final controller = TextEditingController();
-
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
-        title: const Text('New folder'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Folder name',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(
-                dialogContext,
-                controller.text.trim(),
-              );
-            },
-            child: const Text('Create'),
-          ),
-        ],
-      ),
+    final name = await _textDialog(
+      title: 'Create folder',
+      hint: 'Folder name',
+      action: 'Create',
     );
-
-    controller.dispose();
 
     if (name == null || name.trim().isEmpty) return;
 
@@ -171,11 +126,72 @@ class _AndroidSharedStorageScreenState
         parentPath: _currentPath,
         folderName: name,
       );
-
       await _loadFolder();
       _showMessage('Folder created');
     } catch (error) {
       _showMessage('Could not create folder: $error');
+    }
+  }
+
+  Future<String?> _textDialog({
+    required String title,
+    required String hint,
+    required String action,
+    String initialValue = '',
+  }) async {
+    final controller = TextEditingController(text: initialValue);
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1B1C24),
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: hint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              controller.text.trim(),
+            ),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+    return result;
+  }
+
+  Future<void> _renameEntry(AndroidStorageEntry entry) async {
+    final name = await _textDialog(
+      title: 'Rename item',
+      hint: 'New name',
+      action: 'Rename',
+      initialValue: entry.name,
+    );
+
+    if (name == null || name.trim().isEmpty || name == entry.name) {
+      return;
+    }
+
+    try {
+      await AndroidSharedStorageService.rename(
+        path: entry.path,
+        newName: name,
+      );
+      await _loadFolder();
+      _showMessage('Item renamed');
+    } catch (error) {
+      _showMessage('Could not rename item: $error');
     }
   }
 
@@ -215,9 +231,78 @@ class _AndroidSharedStorageScreenState
     }
   }
 
+  Future<void> _copyOrMoveEntry(
+    AndroidStorageEntry entry, {
+    required bool move,
+  }) async {
+    final destination = await _textDialog(
+      title: move ? 'Move item' : 'Copy item',
+      hint: 'Destination folder path',
+      action: move ? 'Move' : 'Copy',
+      initialValue: _currentPath,
+    );
+
+    if (destination == null || destination.trim().isEmpty) return;
+
+    final target = destination.trim();
+
+    if (!_isInsideStorage(target)) {
+      _showMessage('Choose a folder inside shared internal storage.');
+      return;
+    }
+
+    try {
+      if (move) {
+        await AndroidSharedStorageService.move(
+          sourcePath: entry.path,
+          destinationFolderPath: target,
+        );
+      } else if (entry.isDirectory) {
+        await AndroidSharedStorageService.copyFolder(
+          sourcePath: entry.path,
+          destinationFolderPath: target,
+        );
+      } else {
+        await AndroidSharedStorageService.copyFile(
+          sourcePath: entry.path,
+          destinationFolderPath: target,
+        );
+      }
+
+      await _loadFolder();
+      _showMessage(move ? 'Item moved' : 'Item copied');
+    } catch (error) {
+      _showMessage(
+        'Could not ${move ? 'move' : 'copy'} item: $error',
+      );
+    }
+  }
+
+  Future<void> _showEntryMenu(
+    AndroidStorageEntry entry,
+    String action,
+  ) async {
+    switch (action) {
+      case 'open':
+        await _openEntry(entry);
+        break;
+      case 'rename':
+        await _renameEntry(entry);
+        break;
+      case 'copy':
+        await _copyOrMoveEntry(entry, move: false);
+        break;
+      case 'move':
+        await _copyOrMoveEntry(entry, move: true);
+        break;
+      case 'delete':
+        await _deleteEntry(entry);
+        break;
+    }
+  }
+
   void _showMessage(String message) {
     if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -248,6 +333,7 @@ class _AndroidSharedStorageScreenState
       case 'zip':
       case 'rar':
       case '7z':
+      case 'tar':
         return Icons.archive_rounded;
       default:
         return Icons.insert_drive_file_rounded;
@@ -256,15 +342,12 @@ class _AndroidSharedStorageScreenState
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
-
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
-
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
-
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -442,15 +525,30 @@ class _AndroidSharedStorageScreenState
                                       ),
                                     ),
                                     trailing: PopupMenuButton<String>(
-                                      onSelected: (value) {
-                                        if (value == 'delete') {
-                                          _deleteEntry(entry);
-                                        }
-                                      },
+                                      onSelected: (value) =>
+                                          _showEntryMenu(entry, value),
                                       itemBuilder: (context) => [
                                         const PopupMenuItem(
+                                          value: 'rename',
+                                          child: Text('Rename'),
+                                        ),
+                                        const PopupMenuItem(
+                                          value: 'copy',
+                                          child: Text('Copy'),
+                                        ),
+                                        const PopupMenuItem(
+                                          value: 'move',
+                                          child: Text('Move'),
+                                        ),
+                                        const PopupMenuDivider(),
+                                        const PopupMenuItem(
                                           value: 'delete',
-                                          child: Text('Delete'),
+                                          child: Text(
+                                            'Delete',
+                                            style: TextStyle(
+                                              color: Colors.redAccent,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
