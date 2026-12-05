@@ -1,6 +1,5 @@
 
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'features/dashboard/dashboard_screen.dart';
@@ -16,6 +15,9 @@ class SmartVaultApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isAndroid =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
     return MaterialApp(
       title: 'SmartVault',
       debugShowCheckedModeBanner: false,
@@ -28,7 +30,7 @@ class SmartVaultApp extends StatelessWidget {
           surface: Color(0xFF1B1C24),
         ),
       ),
-      home: Platform.isAndroid
+      home: isAndroid
           ? const AndroidStoragePermissionGate(
               child: DashboardScreen(),
             )
