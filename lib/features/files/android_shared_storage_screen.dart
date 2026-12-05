@@ -8,6 +8,12 @@ import 'android_shared_storage_service.dart';
 import 'android_folder_picker_dialog.dart';
 import 'android_storage_search_service.dart';
 
+enum StorageSortMode {
+  name,
+  size,
+  modified,
+}
+
 class AndroidSharedStorageScreen extends StatefulWidget {
   final String? initialPath;
 
@@ -36,6 +42,10 @@ class _AndroidSharedStorageScreenState
   bool _loading = true;
   bool _searching = false;
   bool _searchMode = false;
+  bool _foldersFirst = true;
+  bool _ascending = true;
+
+  StorageSortMode _sortMode = StorageSortMode.name;
 
   String? _error;
   String? _searchError;
@@ -94,7 +104,7 @@ class _AndroidSharedStorageScreenState
       if (!mounted) return;
 
       setState(() {
-        _entries = entries;
+        _entries = _sortEntries(entries);
         _loading = false;
       });
     } catch (error) {
@@ -135,7 +145,7 @@ class _AndroidSharedStorageScreenState
       if (!mounted) return;
 
       setState(() {
-        _searchResults = results;
+        _searchResults = _sortEntries(results);
         _searching = false;
       });
     } catch (error) {
@@ -147,6 +157,127 @@ class _AndroidSharedStorageScreenState
         _searching = false;
       });
     }
+  }
+
+  List<AndroidStorageEntry> _sortEntries(
+    List<AndroidStorageEntry> entries,
+  ) {
+    final sorted = List<AndroidStorageEntry>.from(entries);
+
+    sorted.sort((a, b) {
+      if (_foldersFirst && a.isDirectory != b.isDirectory) {
+        return a.isDirectory ? -1 : 1;
+      }
+
+      int comparison;
+
+      switch (_sortMode) {
+        case StorageSortMode.name:
+          comparison = a.name.toLowerCase().compareTo(
+                b.name.toLowerCase(),
+              );
+          break;
+        case StorageSortMode.size:
+          comparison = a.size.compareTo(b.size);
+          break;
+        case StorageSortMode.modified:
+          comparison = a.modified.compareTo(b.modified);
+          break;
+      }
+
+      return _ascending ? comparison : -comparison;
+    });
+
+    return sorted;
+  }
+
+  void _applySorting() {
+    setState(() {
+      _entries = _sortEntries(_entries);
+      _searchResults = _sortEntries(_searchResults);
+    });
+  }
+
+  void _showSortOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1B1C24),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, updateSheet) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Sort files',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    ...[
+                      (StorageSortMode.name, 'Name'),
+                      (StorageSortMode.size, 'Size'),
+                      (StorageSortMode.modified, 'Date modified'),
+                    ].map((option) {
+                      return RadioListTile<StorageSortMode>(
+                        value: option.$1,
+                        groupValue: _sortMode,
+                        activeColor: const Color(0xFFAA96FF),
+                        title: Text(
+                          option.$2,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        onChanged: (value) {
+                          if (value == null) return;
+
+                          setState(() => _sortMode = value);
+                          updateSheet(() {});
+                          _applySorting();
+                        },
+                      );
+                    }),
+                    const Divider(color: Colors.white12),
+                    SwitchListTile(
+                      value: _ascending,
+                      activeThumbColor: const Color(0xFFAA96FF),
+                      title: const Text(
+                        'Ascending order',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      onChanged: (value) {
+                        setState(() => _ascending = value);
+                        updateSheet(() {});
+                        _applySorting();
+                      },
+                    ),
+                    SwitchListTile(
+                      value: _foldersFirst,
+                      activeThumbColor: const Color(0xFFAA96FF),
+                      title: const Text(
+                        'Folders first',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      onChanged: (value) {
+                        setState(() => _foldersFirst = value);
+                        updateSheet(() {});
+                        _applySorting();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _toggleSearch() {
@@ -203,8 +334,7 @@ class _AndroidSharedStorageScreenState
         parentPath: _currentPath,
         folderName: name,
       );
-
-      await _loadFolder();
+      await _refreshVisibleContent();
       _showMessage('Folder created');
     } catch (error) {
       _showMessage('Could not create folder: $error');
@@ -266,7 +396,6 @@ class _AndroidSharedStorageScreenState
         path: entry.path,
         newName: name,
       );
-
       await _refreshVisibleContent();
       _showMessage('Item renamed');
     } catch (error) {
@@ -365,7 +494,6 @@ class _AndroidSharedStorageScreenState
 
   void _showMessage(String message) {
     if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -405,15 +533,12 @@ class _AndroidSharedStorageScreenState
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
-
     if (bytes < 1024 * 1024) {
       return '${(bytes / 1024).toStringAsFixed(1)} KB';
     }
-
     if (bytes < 1024 * 1024 * 1024) {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
-
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
@@ -591,6 +716,11 @@ class _AndroidSharedStorageScreenState
               tooltip: 'Search',
               onPressed: _toggleSearch,
               icon: const Icon(Icons.search_rounded),
+            ),
+            IconButton(
+              tooltip: 'Sort',
+              onPressed: _showSortOptions,
+              icon: const Icon(Icons.sort_rounded),
             ),
             IconButton(
               tooltip: 'Refresh',
