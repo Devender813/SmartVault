@@ -8,6 +8,7 @@ import 'dashboard_service.dart';
 import '../files/file_import_screen.dart';
 import '../files/platform_file_browser_screen.dart';
 import '../files/android_shared_storage_screen.dart';
+import '../files/android_shared_storage_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -70,11 +71,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Platform.isAndroid
-            ? const AndroidSharedStorageScreen()
-            : PlatformFileBrowserScreen(
-                documentsMode: documentsMode,
-              ),
+        builder: (_) {
+          if (Platform.isAndroid) {
+            return AndroidSharedStorageScreen(
+              initialPath: documentsMode
+                  ? '${AndroidSharedStorageService.storageRoot}/Documents'
+                  : null,
+            );
+          }
+
+          return PlatformFileBrowserScreen(
+            documentsMode: documentsMode,
+          );
+        },
       ),
     ).then((_) => _refreshDashboard());
   }
