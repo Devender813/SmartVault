@@ -1,46 +1,56 @@
 
 import 'package:flutter/foundation.dart';
-import 'package:saf/saf.dart';
+
+import 'android_shared_storage_service.dart';
 
 class AndroidSelectionController extends ChangeNotifier {
-  final Set<String> _selectedUris = {};
+  final Set<String> _selectedPaths = {};
 
-  Set<String> get selectedUris => Set.unmodifiable(_selectedUris);
+  Set<String> get selectedPaths => Set.unmodifiable(_selectedPaths);
 
-  bool get hasSelection => _selectedUris.isNotEmpty;
+  int get selectedCount => _selectedPaths.length;
 
-  int get selectedCount => _selectedUris.length;
+  bool get hasSelection => _selectedPaths.isNotEmpty;
 
-  bool isSelected(SafDocumentFile entry) {
-    return _selectedUris.contains(entry.uri);
-  }
+  bool isSelected(String path) => _selectedPaths.contains(path);
 
-  void toggle(SafDocumentFile entry) {
-    if (!_selectedUris.add(entry.uri)) {
-      _selectedUris.remove(entry.uri);
+  void toggle(String path) {
+    if (!_selectedPaths.add(path)) {
+      _selectedPaths.remove(path);
     }
 
     notifyListeners();
   }
 
-  void selectAll(List<SafDocumentFile> entries) {
-    _selectedUris
-      ..clear()
-      ..addAll(entries.map((entry) => entry.uri));
+  void select(String path) {
+    if (_selectedPaths.add(path)) {
+      notifyListeners();
+    }
+  }
+
+  void deselect(String path) {
+    if (_selectedPaths.remove(path)) {
+      notifyListeners();
+    }
+  }
+
+  void selectAll(Iterable<AndroidStorageEntry> entries) {
+    _selectedPaths.addAll(
+      entries.map((entry) => entry.path),
+    );
 
     notifyListeners();
   }
 
   void clear() {
-    if (_selectedUris.isEmpty) return;
+    if (_selectedPaths.isEmpty) return;
 
-    _selectedUris.clear();
+    _selectedPaths.clear();
     notifyListeners();
   }
 
-  void remove(String uri) {
-    if (_selectedUris.remove(uri)) {
-      notifyListeners();
-    }
+  void removeAll(Iterable<String> paths) {
+    _selectedPaths.removeAll(paths);
+    notifyListeners();
   }
 }
