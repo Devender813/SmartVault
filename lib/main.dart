@@ -1,6 +1,10 @@
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/files/android_storage_permission_gate.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +28,11 @@ class SmartVaultApp extends StatelessWidget {
           surface: Color(0xFF1B1C24),
         ),
       ),
-      home: const DashboardScreen(),
+      home: Platform.isAndroid
+          ? const AndroidStoragePermissionGate(
+              child: DashboardScreen(),
+            )
+          : const DashboardScreen(),
     );
   }
 }
