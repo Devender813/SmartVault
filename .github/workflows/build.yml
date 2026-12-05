@@ -6,6 +6,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build Android and Windows
@@ -20,11 +23,35 @@ jobs:
         with:
           channel: stable
 
-      - name: Generate platform folders if missing
+      - name: Generate Android platform folder if missing
         shell: pwsh
         run: |
-          if (!(Test-Path android) -or !(Test-Path windows)) {
-            flutter create --platforms=android,windows --project-name smartvault .
+          if (!(Test-Path android)) {
+            flutter create --platforms=android --project-name smartvault .
+          }
+
+      - name: Generate Windows platform folder if missing
+        shell: pwsh
+        run: |
+          if (!(Test-Path windows)) {
+            flutter create --platforms=windows --project-name smartvault .
+          }
+
+      - name: Commit generated platform folders
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add android windows
+
+          $changes = git diff --cached --name-only
+
+          if ($changes) {
+            git commit -m "Generate missing Flutter platform folders"
+            git push
+          } else {
+            Write-Host "No platform folder changes to commit."
           }
 
       - name: Disable Kotlin incremental compilation
