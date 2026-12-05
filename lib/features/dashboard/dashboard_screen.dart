@@ -9,6 +9,7 @@ import '../files/file_import_screen.dart';
 import '../files/platform_file_browser_screen.dart';
 import '../files/android_shared_storage_screen.dart';
 import '../files/android_shared_storage_service.dart';
+import '../files/android_storage_overview_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -121,7 +122,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 28),
                     _buildSectionTitle('Storage Overview'),
                     const SizedBox(height: 14),
-                    _buildStorageCard(),
+
+                    if (Platform.isAndroid)
+                      const AndroidStorageOverviewCard()
+                    else
+                      _buildStorageCard(),
+
                     const SizedBox(height: 30),
                     _buildSectionTitle('Quick Access'),
                     const SizedBox(height: 14),
