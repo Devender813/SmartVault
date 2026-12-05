@@ -12,7 +12,9 @@ class AndroidSelectionController extends ChangeNotifier {
 
   bool get hasSelection => _selectedPaths.isNotEmpty;
 
-  bool isSelected(String path) => _selectedPaths.contains(path);
+  bool isSelected(String path) {
+    return _selectedPaths.contains(path);
+  }
 
   void toggle(String path) {
     if (!_isValidPath(path)) return;
@@ -72,12 +74,34 @@ class AndroidSelectionController extends ChangeNotifier {
   }
 
   bool _isValidPath(String path) {
-    if (path.trim().isEmpty) return false;
+    if (path.trim().isEmpty || path.contains('\u0000')) {
+      return false;
+    }
 
     final normalized = path.replaceAll('\\', '/');
-    final root = AndroidSharedStorageService.storageRoot;
 
-    return normalized == root ||
-        normalized.startsWith('$root/');
+    final root = AndroidSharedStorageService.storageRoot
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'/+$'), '');
+
+    if (normalized != root &&
+        !normalized.startsWith('$root/')) {
+      return false;
+    }
+
+    if (normalized == root) return true;
+
+    final relativePath = normalized.substring(root.length + 1);
+    final segments = relativePath.split('/');
+
+    for (final segment in segments) {
+      if (segment.isEmpty ||
+          segment == '.' ||
+          segment == '..') {
+        return false;
+      }
+    }
+
+    return true;
   }
 }
