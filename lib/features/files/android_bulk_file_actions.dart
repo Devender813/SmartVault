@@ -57,7 +57,10 @@ class AndroidBulkFileActions {
           destinationFolderPath: destinationFolderPath,
         );
       } else {
-        throw FileSystemException('Item cannot be accessed.', path);
+        throw FileSystemException(
+          'Item cannot be accessed.',
+          path,
+        );
       }
     });
   }
@@ -78,7 +81,7 @@ class AndroidBulkFileActions {
     Iterable<String> paths,
     Future<void> Function(String path) action,
   ) async {
-    final items = paths.toSet().toList();
+    final items = _removeNestedSelections(paths);
     final errors = <String>[];
     var successful = 0;
 
@@ -94,7 +97,44 @@ class AndroidBulkFileActions {
     return AndroidBulkActionResult(
       successful: successful,
       failed: errors.length,
-      errors: errors,
+      errors: List.unmodifiable(errors),
     );
+  }
+
+  static List<String> _removeNestedSelections(
+    Iterable<String> paths,
+  ) {
+    final uniquePaths = paths
+        .map(_normalize)
+        .where((path) => path.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort((a, b) => a.length.compareTo(b.length));
+
+    final selectedParents = <String>[];
+    final result = <String>[];
+
+    for (final path in uniquePaths) {
+      final isInsideSelectedParent = selectedParents.any(
+        (parent) => path.startsWith('$parent/'),
+      );
+
+      if (isInsideSelectedParent) continue;
+
+      result.add(path);
+      selectedParents.add(path);
+    }
+
+    return result;
+  }
+
+  static String _normalize(String path) {
+    final normalized = path.replaceAll('\\', '/');
+
+    if (normalized.length > 1 && normalized.endsWith('/')) {
+      return normalized.substring(0, normalized.length - 1);
+    }
+
+    return normalized;
   }
 }
