@@ -28,94 +28,102 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
     final hasSelection = selectedCount > 0;
     final actionsEnabled = hasSelection && !isWorking;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
-      decoration: const BoxDecoration(
-        color: Color(0xFF1B1C24),
-        border: Border(
-          bottom: BorderSide(color: Colors.white12),
+    return IgnorePointer(
+      ignoring: isWorking,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
         ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Cancel selection',
-                onPressed: isWorking ? null : onCancel,
-                icon: const Icon(
-                  Icons.close_rounded,
-                  color: Colors.white70,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '$selectedCount selected',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+        decoration: const BoxDecoration(
+          color: Color(0xFF1B1C24),
+          border: Border(
+            bottom: BorderSide(color: Colors.white12),
+          ),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Cancel selection',
+                  onPressed: onCancel,
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white70,
                   ),
                 ),
-              ),
-              TextButton(
-                onPressed: isWorking ? null : onSelectAll,
-                child: Text(
-                  allSelected ? 'Clear all' : 'Select all',
-                  style: const TextStyle(
-                    color: Color(0xFFAA96FF),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '$selectedCount selected',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.copy_rounded,
-                  label: 'Copy',
-                  onPressed: onCopy,
-                  enabled: actionsEnabled,
-                  isWorking: isWorking,
+                TextButton(
+                  onPressed: onSelectAll,
+                  child: Text(
+                    allSelected ? 'Clear all' : 'Select all',
+                    style: const TextStyle(
+                      color: Color(0xFFAA96FF),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.drive_file_move_rounded,
-                  label: 'Move',
-                  onPressed: onMove,
-                  enabled: actionsEnabled,
-                  isWorking: isWorking,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ActionButton(
-                  icon: Icons.delete_outline_rounded,
-                  label: 'Delete',
-                  color: Colors.redAccent,
-                  onPressed: onDelete,
-                  enabled: actionsEnabled,
-                  isWorking: isWorking,
-                ),
-              ),
-            ],
-          ),
-          if (isWorking) ...[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(
-              color: Color(0xFFAA96FF),
-              backgroundColor: Colors.white12,
+              ],
             ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.copy_rounded,
+                    label: 'Copy',
+                    onPressed: onCopy,
+                    enabled: actionsEnabled,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.drive_file_move_rounded,
+                    label: 'Move',
+                    onPressed: onMove,
+                    enabled: actionsEnabled,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Delete',
+                    color: Colors.redAccent,
+                    onPressed: onDelete,
+                    enabled: actionsEnabled,
+                  ),
+                ),
+              ],
+            ),
+            if (isWorking) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(
+                color: Color(0xFFAA96FF),
+                backgroundColor: Colors.white12,
+              ),
+              const SizedBox(height: 5),
+              const Text(
+                'Please wait…',
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -127,15 +135,13 @@ class _ActionButton extends StatelessWidget {
   final Color color;
   final VoidCallback onPressed;
   final bool enabled;
-  final bool isWorking;
 
   const _ActionButton({
     required this.icon,
     required this.label,
-    required this.onPressed,
     required this.enabled,
-    required this.isWorking,
     this.color = const Color(0xFFAA96FF),
+    required this.onPressed,
   });
 
   @override
