@@ -44,25 +44,85 @@ class AndroidSharedStorageService {
   static void _ensureAllowedPath(String path) {
     final normalized = _normalize(path);
 
-    if (!_isInsideStorage(normalized) ||
-        normalized.split('/').any(
-          (part) => part == '.' || part == '..',
-        )) {
+    if (path.trim().isEmpty ||
+        path.contains('\u0000') ||
+        !_isInsideStorage(normalized)) {
       throw FileSystemException(
         'Access outside shared internal storage is not allowed.',
         path,
       );
     }
+
+    if (normalized != _normalize(storageRoot)) {
+      final relative = normalized.substring(
+        _normalize(storageRoot).length + 1,
+      );
+
+      for (final segment in relative.split('/')) {
+        if (segment.isEmpty ||
+            segment == '.' ||
+            segment == '..') {
+          throw FileSystemException(
+            'Invalid storage path.',
+            path,
+          );
+        }
+      }
+    }
   }
 
-  static Future<FileSystemEntityType> _entityType(
+  static Future<FileSystemEntityType> _entityType(String path) {
+    return FileSystemEntity.type(
+      path,
+      followLinks: false,
+    );
+  }
+
+  /// Resolves the actual device storage root.
+  ///
+  /// Android may expose shared storage through a path that resolves
+  /// to a different canonical mount location.
+  static Future<String> _canonicalStorageRoot() async {
+    try {
+      final root = _normalize(storageRoot);
+      final directory = Directory(root);
+
+      if (!await directory.exists()) {
+        throw FileSystemException(
+          'Shared storage is unavailable.',
+          root,
+        );
+      }
+
+      return _normalize(
+        await directory.resolveSymbolicLinks(),
+      );
+    } on FileSystemException {
+      rethrow;
+    } catch (error) {
+      throw FileSystemException(
+        'Could not resolve shared storage.',
+        storageRoot,
+        error,
+      );
+    }
+  }
+
+  static bool _isInsideCanonicalRoot(
     String path,
+    String canonicalRoot,
   ) {
-    return FileSystemEntity.type(path, followLinks: false);
+    final normalizedPath = _normalize(path);
+    final normalizedRoot = _normalize(canonicalRoot);
+
+    return normalizedPath == normalizedRoot ||
+        normalizedPath.startsWith('$normalizedRoot/');
   }
 
-  /// Resolves an existing path while rejecting symbolic links
-  /// in every path component.
+  /// Validates an existing file or directory.
+  ///
+  /// Returns the normalized user-visible path, not the canonical
+  /// mount path, so the rest of the app uses consistent paths.
   static Future<String> _resolveSafePath(
     String path, {
     bool allowDirectory = true,
@@ -72,35 +132,17 @@ class AndroidSharedStorageService {
 
     final normalized = _normalize(path);
     final root = _normalize(storageRoot);
-
-    final rootType = await _entityType(root);
-
-    if (rootType != FileSystemEntityType.directory) {
-      throw FileSystemException(
-        'Shared storage is unavailable.',
-        root,
-      );
-    }
-
-    final rootCanonical = _normalize(
-      await Directory(root).resolveSymbolicLinks(),
-    );
-
-    if (rootCanonical != root) {
-      throw FileSystemException(
-        'Unexpected storage root.',
-        root,
-      );
-    }
+    final canonicalRoot = await _canonicalStorageRoot();
 
     final relative = normalized == root
         ? ''
         : normalized.substring(root.length + 1);
 
-    var current = root;
     final segments = relative.isEmpty
         ? <String>[]
         : relative.split('/');
+
+    var current = root;
 
     for (var i = 0; i < segments.length; i++) {
       current = _join(current, segments[i]);
@@ -115,7 +157,10 @@ class AndroidSharedStorageService {
       }
 
       if (type == FileSystemEntityType.notFound) {
-        throw FileSystemException('Item not found.', current);
+        throw FileSystemException(
+          'Item not found.',
+          current,
+        );
       }
 
       final isLast = i == segments.length - 1;
@@ -130,13 +175,19 @@ class AndroidSharedStorageService {
       if (isLast &&
           type == FileSystemEntityType.directory &&
           !allowDirectory) {
-        throw FileSystemException('A file is required.', current);
+        throw FileSystemException(
+          'A file is required.',
+          current,
+        );
       }
 
       if (isLast &&
           type == FileSystemEntityType.file &&
           !allowFile) {
-        throw FileSystemException('A folder is required.', current);
+        throw FileSystemException(
+          'A folder is required.',
+          current,
+        );
       }
 
       if (type != FileSystemEntityType.directory &&
@@ -148,22 +199,23 @@ class AndroidSharedStorageService {
       }
     }
 
-    final canonical = _normalize(
+    final canonicalPath = _normalize(
       await FileSystemEntity.resolveSymbolicLinks(normalized),
     );
 
-    if (canonical != root &&
-        !canonical.startsWith('$root/')) {
+    if (!_isInsideCanonicalRoot(
+      canonicalPath,
+      canonicalRoot,
+    )) {
       throw FileSystemException(
         'Resolved path is outside shared storage.',
         path,
       );
     }
 
-    return canonical;
+    return normalized;
   }
 
-  /// Validates an existing destination folder.
   static Future<String> _resolveDestinationFolder(
     String path,
   ) async {
@@ -174,12 +226,11 @@ class AndroidSharedStorageService {
     );
   }
 
-  /// Checks whether shared storage can be accessed.
   static Future<bool> isStorageAccessible() async {
     try {
       await _resolveSafePath(storageRoot);
       return true;
-    } on FileSystemException {
+    } catch (_) {
       return false;
     }
   }
@@ -188,24 +239,15 @@ class AndroidSharedStorageService {
   static Future<List<AndroidStorageEntry>> listFolder(
     String path,
   ) async {
-    final safePath = await _resolveSafePath(
-      path,
-      allowDirectory: true,
-      allowFile: false,
-    );
-
-    final directory = Directory(safePath);
+    final safePath = await _resolveDestinationFolder(path);
     final entries = <AndroidStorageEntry>[];
 
-    await for (final entity in directory.list(
+    await for (final entity in Directory(safePath).list(
       recursive: false,
       followLinks: false,
     )) {
       try {
-        final safeEntryPath = await _resolveSafePath(
-          entity.path,
-        );
-
+        final safeEntryPath = await _resolveSafePath(entity.path);
         final type = await _entityType(safeEntryPath);
 
         if (type != FileSystemEntityType.directory &&
@@ -216,10 +258,7 @@ class AndroidSharedStorageService {
         final stat = await FileStat.stat(safeEntryPath);
         final isDirectory = type == FileSystemEntityType.directory;
 
-        final name = safeEntryPath
-            .replaceAll('\\', '/')
-            .split('/')
-            .last;
+        final name = safeEntryPath.split('/').last;
 
         entries.add(
           AndroidStorageEntry(
@@ -253,21 +292,22 @@ class AndroidSharedStorageService {
     required String parentPath,
     required String folderName,
   }) async {
-    final safeParent =
-        await _resolveDestinationFolder(parentPath);
-
+    final parent = await _resolveDestinationFolder(parentPath);
     final name = _validateName(folderName);
-    final folder = Directory(_join(safeParent, name));
+    final destination = _join(parent, name);
 
-    if (await _entityType(folder.path) !=
+    if (await _entityType(destination) !=
         FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
-        folder.path,
+        destination,
       );
     }
 
-    return folder.create();
+    final folder = await Directory(destination).create();
+    await _resolveSafePath(folder.path, allowFile: false);
+
+    return folder;
   }
 
   /// Renames a file or folder without changing its parent.
@@ -275,9 +315,10 @@ class AndroidSharedStorageService {
     required String path,
     required String newName,
   }) async {
-    final safePath = await _resolveSafePath(path);
+    final source = await _resolveSafePath(path);
+    final root = _normalize(storageRoot);
 
-    if (safePath == _normalize(storageRoot)) {
+    if (source == root) {
       throw FileSystemException(
         'The storage root cannot be renamed.',
         path,
@@ -286,7 +327,7 @@ class AndroidSharedStorageService {
 
     final name = _validateName(newName);
     final parent = await _resolveDestinationFolder(
-      Directory(safePath).parent.path,
+      Directory(source).parent.path,
     );
 
     final destination = _join(parent, name);
@@ -299,13 +340,20 @@ class AndroidSharedStorageService {
       );
     }
 
-    final type = await _entityType(safePath);
+    final type = await _entityType(source);
 
     if (type == FileSystemEntityType.directory) {
-      return Directory(safePath).rename(destination);
+      return Directory(source).rename(destination);
     }
 
-    return File(safePath).rename(destination);
+    if (type == FileSystemEntityType.file) {
+      return File(source).rename(destination);
+    }
+
+    throw FileSystemException(
+      'Unsupported item type.',
+      source,
+    );
   }
 
   /// Deletes a file or folder.
@@ -323,8 +371,13 @@ class AndroidSharedStorageService {
 
     if (type == FileSystemEntityType.directory) {
       await Directory(safePath).delete(recursive: true);
-    } else {
+    } else if (type == FileSystemEntityType.file) {
       await File(safePath).delete();
+    } else {
+      throw FileSystemException(
+        'Unsupported item type.',
+        safePath,
+      );
     }
   }
 
@@ -342,21 +395,29 @@ class AndroidSharedStorageService {
     final destinationFolder =
         await _resolveDestinationFolder(destinationFolderPath);
 
-    final name = source.replaceAll('\\', '/').split('/').last;
-    final destinationPath = _join(destinationFolder, name);
+    final name = source.split('/').last;
+    final destination = _join(destinationFolder, name);
 
-    if (await _entityType(destinationPath) !=
+    if (await _entityType(destination) !=
         FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
-        destinationPath,
+        destination,
       );
     }
 
     try {
-      return await File(source).copy(destinationPath);
+      final copied = await File(source).copy(destination);
+
+      await _resolveSafePath(
+        copied.path,
+        allowDirectory: false,
+        allowFile: true,
+      );
+
+      return copied;
     } catch (_) {
-      await _removePartialFile(destinationPath);
+      await _removePartialFile(destination);
       rethrow;
     }
   }
@@ -382,20 +443,18 @@ class AndroidSharedStorageService {
       );
     }
 
-    final folderName =
-        source.replaceAll('\\', '/').split('/').last;
+    final name = source.split('/').last;
+    final destinationPath = _join(destinationFolder, name);
 
-    final destination = Directory(
-      _join(destinationFolder, folderName),
-    );
-
-    if (await _entityType(destination.path) !=
+    if (await _entityType(destinationPath) !=
         FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
-        destination.path,
+        destinationPath,
       );
     }
+
+    final destination = Directory(destinationPath);
 
     try {
       await _copyDirectoryContents(
@@ -405,7 +464,7 @@ class AndroidSharedStorageService {
 
       return destination;
     } catch (_) {
-      await _removePartialDirectory(destination.path);
+      await _removePartialDirectory(destinationPath);
       rethrow;
     }
   }
@@ -420,7 +479,14 @@ class AndroidSharedStorageService {
       allowFile: false,
     );
 
-    await destination.create();
+    if (await _entityType(destination.path) ==
+        FileSystemEntityType.notFound) {
+      await destination.create();
+    }
+
+    final safeDestination = await _resolveDestinationFolder(
+      destination.path,
+    );
 
     await for (final entity in Directory(safeSource).list(
       recursive: false,
@@ -428,34 +494,40 @@ class AndroidSharedStorageService {
     )) {
       final safeEntity = await _resolveSafePath(entity.path);
       final type = await _entityType(safeEntity);
+      final name = safeEntity.split('/').last;
+      final target = _join(safeDestination, name);
 
-      final name = safeEntity
-          .replaceAll('\\', '/')
-          .split('/')
-          .last;
-
-      final targetPath = _join(destination.path, name);
-
-      if (await _entityType(targetPath) !=
+      if (await _entityType(target) !=
           FileSystemEntityType.notFound) {
         throw FileSystemException(
           'An item with this name already exists.',
-          targetPath,
+          target,
         );
       }
 
       if (type == FileSystemEntityType.directory) {
         await _copyDirectoryContents(
           Directory(safeEntity),
-          Directory(targetPath),
+          Directory(target),
         );
       } else if (type == FileSystemEntityType.file) {
         try {
-          await File(safeEntity).copy(targetPath);
+          final copied = await File(safeEntity).copy(target);
+
+          await _resolveSafePath(
+            copied.path,
+            allowDirectory: false,
+            allowFile: true,
+          );
         } catch (_) {
-          await _removePartialFile(targetPath);
+          await _removePartialFile(target);
           rethrow;
         }
+      } else {
+        throw FileSystemException(
+          'Unsupported item type.',
+          safeEntity,
+        );
       }
     }
   }
@@ -484,14 +556,14 @@ class AndroidSharedStorageService {
       );
     }
 
-    final name = source.replaceAll('\\', '/').split('/').last;
-    final targetPath = _join(destinationFolder, name);
+    final name = source.split('/').last;
+    final target = _join(destinationFolder, name);
 
-    if (await _entityType(targetPath) !=
+    if (await _entityType(target) !=
         FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
-        targetPath,
+        target,
       );
     }
 
@@ -499,36 +571,55 @@ class AndroidSharedStorageService {
 
     try {
       if (type == FileSystemEntityType.directory) {
-        await Directory(source).rename(targetPath);
+        await Directory(source).rename(target);
+      } else if (type == FileSystemEntityType.file) {
+        await File(source).rename(target);
       } else {
-        await File(source).rename(targetPath);
+        throw FileSystemException(
+          'Unsupported item type.',
+          source,
+        );
       }
+
+      return;
     } on FileSystemException {
-      // Fallback for cross-filesystem moves.
-      if (type == FileSystemEntityType.directory) {
-        await copyFolder(
-          sourcePath: source,
-          destinationFolderPath: destinationFolder,
-        );
+      // A rename can fail across filesystem boundaries.
+      // Fall back to copy followed by source deletion.
+    }
 
-        try {
-          await Directory(source).delete(recursive: true);
-        } catch (_) {
-          await _removePartialDirectory(targetPath);
-          rethrow;
-        }
-      } else {
-        await copyFile(
-          sourcePath: source,
-          destinationFolderPath: destinationFolder,
-        );
+    if (type == FileSystemEntityType.directory) {
+      await copyFolder(
+        sourcePath: source,
+        destinationFolderPath: destinationFolder,
+      );
 
-        try {
-          await File(source).delete();
-        } catch (_) {
-          await _removePartialFile(targetPath);
-          rethrow;
-        }
+      try {
+        await Directory(source).delete(recursive: true);
+      } on FileSystemException catch (error) {
+        // Keep the copied destination to avoid losing data.
+        throw FileSystemException(
+          'The folder was copied, but the original could not be removed. '
+          'Both copies may now exist.',
+          source,
+          error,
+        );
+      }
+    } else if (type == FileSystemEntityType.file) {
+      await copyFile(
+        sourcePath: source,
+        destinationFolderPath: destinationFolder,
+      );
+
+      try {
+        await File(source).delete();
+      } on FileSystemException catch (error) {
+        // Keep the copied destination to avoid losing data.
+        throw FileSystemException(
+          'The file was copied, but the original could not be removed. '
+          'Both copies may now exist.',
+          source,
+          error,
+        );
       }
     }
   }
