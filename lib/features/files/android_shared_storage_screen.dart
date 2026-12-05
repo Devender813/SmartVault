@@ -11,6 +11,7 @@ import 'android_selection_controller.dart';
 import 'android_bulk_file_actions.dart';
 import 'android_bulk_selection_toolbar.dart';
 import 'android_selectable_file_tile.dart';
+import 'android_folder_breadcrumbs.dart';
 
 enum StorageSortMode {
   name,
@@ -81,6 +82,36 @@ class _AndroidSharedStorageScreenState
     if (mounted) setState(() {});
   }
 
+  bool _isInsideStorage(String path) {
+    final normalizedRoot = _root.replaceAll('\\', '/');
+    final normalizedPath = path.replaceAll('\\', '/');
+    final root = normalizedRoot.endsWith('/')
+        ? normalizedRoot
+        : '$normalizedRoot/';
+
+    return normalizedPath == normalizedRoot ||
+        normalizedPath.startsWith(root);
+  }
+
+  Future<void> _navigateToBreadcrumb(String path) async {
+    if (!_isInsideStorage(path)) {
+      _showMessage('This location is outside shared internal storage.');
+      return;
+    }
+
+    _selection.clear();
+
+    setState(() {
+      _currentPath = path;
+      _searchMode = false;
+      _searchController.clear();
+      _searchResults = [];
+      _searchError = null;
+    });
+
+    await _loadFolder();
+  }
+
   List<AndroidStorageEntry> get _visibleEntries =>
       _searchMode ? _searchResults : _entries;
 
@@ -93,11 +124,6 @@ class _AndroidSharedStorageScreenState
         .toList();
 
     return segments.isEmpty ? 'Folder' : segments.last;
-  }
-
-  bool _isInsideStorage(String path) {
-    final root = _root.endsWith('/') ? _root : '$_root/';
-    return path == _root || path.startsWith(root);
   }
 
   Future<void> _loadFolder() async {
@@ -165,14 +191,18 @@ class _AndroidSharedStorageScreenState
         startPath: _root,
       );
 
-      if (!mounted) return;
+      if (!mounted || _searchController.text.trim() != term) {
+        return;
+      }
 
       setState(() {
         _searchResults = _sortEntries(results);
         _searching = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || _searchController.text.trim() != term) {
+        return;
+      }
 
       setState(() {
         _searchResults = [];
@@ -341,16 +371,7 @@ class _AndroidSharedStorageScreenState
     }
 
     if (entry.isDirectory) {
-      _selection.clear();
-
-      setState(() {
-        _currentPath = entry.path;
-        _searchMode = false;
-        _searchController.clear();
-        _searchResults = [];
-      });
-
-      await _loadFolder();
+      await _navigateToBreadcrumb(entry.path);
       return;
     }
 
@@ -364,14 +385,10 @@ class _AndroidSharedStorageScreenState
   Future<void> _goBack() async {
     if (_currentPath == _root) return;
 
-    _selection.clear();
-
     final parent = Directory(_currentPath).parent.path;
     if (!_isInsideStorage(parent)) return;
 
-    setState(() => _currentPath = parent);
-
-    await _loadFolder();
+    await _navigateToBreadcrumb(parent);
   }
 
   Future<void> _createFolder() async {
@@ -826,33 +843,12 @@ class _AndroidSharedStorageScreenState
             if (_searchMode)
               _buildSearchField()
             else
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1B1C24),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.folder_open_rounded,
-                      color: Color(0xFFAA96FF),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _currentPath,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: AndroidFolderBreadcrumbs(
+                  currentPath: _currentPath,
+                  storageRoot: _root,
+                  onNavigate: _navigateToBreadcrumb,
                 ),
               ),
             if (_searchMode && _searchController.text.isNotEmpty)
