@@ -47,24 +47,45 @@ class _AndroidFolderPickerDialogState
 
     _currentPath = _isInsideStorage(widget.initialPath)
         ? _normalize(widget.initialPath)
-        : _root;
+        : _normalize(_root);
 
     _loadFolders();
   }
 
   bool _isInsideStorage(String path) {
+    if (path.trim().isEmpty || path.contains('\u0000')) {
+      return false;
+    }
+
     final normalized = _normalize(path);
     final root = _normalize(_root);
 
-    return normalized == root ||
-        normalized.startsWith('$root/');
+    if (normalized != root &&
+        !normalized.startsWith('$root/')) {
+      return false;
+    }
+
+    if (normalized == root) return true;
+
+    final relativePath = normalized.substring(root.length + 1);
+
+    return relativePath.split('/').every(
+          (segment) =>
+              segment.isNotEmpty &&
+              segment != '.' &&
+              segment != '..',
+        );
   }
 
   String _normalize(String path) {
-    final normalized = path.replaceAll('\\', '/');
+    var normalized = path.replaceAll('\\', '/');
 
-    if (normalized.length > 1 && normalized.endsWith('/')) {
-      return normalized.substring(0, normalized.length - 1);
+    while (normalized.length > 1 &&
+        normalized.endsWith('/')) {
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
     }
 
     return normalized;
@@ -181,7 +202,9 @@ class _AndroidFolderPickerDialogState
           children: [
             IconButton(
               tooltip: 'Go up',
-              onPressed: atRoot || _loading ? null : _goUp,
+              onPressed: atRoot || _loading || _error != null
+                  ? null
+                  : _goUp,
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             Expanded(
@@ -245,9 +268,7 @@ class _AndroidFolderPickerDialogState
                                 const SizedBox(height: 10),
                                 TextButton.icon(
                                   onPressed: _loadFolders,
-                                  icon: const Icon(
-                                    Icons.refresh_rounded,
-                                  ),
+                                  icon: const Icon(Icons.refresh_rounded),
                                   label: const Text('Retry'),
                                 ),
                               ],
@@ -286,7 +307,7 @@ class _AndroidFolderPickerDialogState
                                       Icons.chevron_right_rounded,
                                       color: Colors.white38,
                                     ),
-                                    onTap: _loading
+                                    onTap: _loading || _error != null
                                         ? null
                                         : () => _openFolder(folder),
                                   );
@@ -304,9 +325,7 @@ class _AndroidFolderPickerDialogState
           FilledButton.icon(
             onPressed: _loading || _error != null
                 ? null
-                : () {
-                    Navigator.pop(context, _currentPath);
-                  },
+                : () => Navigator.pop(context, _currentPath),
             icon: const Icon(Icons.check_rounded),
             label: const Text('Select folder'),
             style: FilledButton.styleFrom(
