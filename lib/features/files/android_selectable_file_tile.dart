@@ -138,8 +138,20 @@ class AndroidSelectableFileTile extends StatelessWidget {
         trailing: selectionMode
             ? null
             : PopupMenuButton<String>(
+                color: const Color(0xFF1B1C24),
                 onSelected: onAction,
                 itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'details',
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline_rounded, size: 19),
+                        SizedBox(width: 10),
+                        Text('Details'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'rename',
                     child: Text('Rename'),
