@@ -6,9 +6,14 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:saf/saf.dart';
 
+import 'android_bulk_file_action.dart';
+import 'android_bulk_selection_actions.dart';
 import 'android_file_list_tile.dart';
+import 'android_file_operations_service.dart';
 import 'android_folder_breadcrumb.dart';
 import 'android_folder_preferences.dart';
+import 'android_new_folder_dialog.dart';
+import 'android_selection_controller.dart';
 import 'android_storage_service.dart';
 
 enum AndroidSortOption {
@@ -34,9 +39,10 @@ class AndroidStorageScreen extends StatefulWidget {
       _AndroidStorageScreenState();
 }
 
-class _AndroidStorageScreenState
-    extends State<AndroidStorageScreen> {
+class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   final Saf _saf = Saf();
+  final AndroidSelectionController _selection =
+      AndroidSelectionController();
 
   List<SafDocumentFile> _entries = [];
   final List<_FolderHistory> _history = [];
@@ -46,6 +52,7 @@ class _AndroidStorageScreenState
   String _searchQuery = '';
 
   bool _loading = true;
+  bool _busy = false;
   String? _error;
 
   AndroidSortOption _sortOption = AndroidSortOption.foldersFirst;
@@ -53,7 +60,19 @@ class _AndroidStorageScreenState
   @override
   void initState() {
     super.initState();
+    _selection.addListener(_onSelectionChanged);
     _restoreOrChooseFolder();
+  }
+
+  @override
+  void dispose() {
+    _selection.removeListener(_onSelectionChanged);
+    _selection.dispose();
+    super.dispose();
+  }
+
+  void _onSelectionChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _restoreOrChooseFolder() async {
@@ -68,20 +87,18 @@ class _AndroidStorageScreenState
       if (widget.documentsMode) {
         final savedUri =
             await AndroidFolderPreferences.getDocumentsFolderUri();
-
         final savedName =
             await AndroidFolderPreferences.getDocumentsFolderName();
 
         if (savedUri != null && savedUri.isNotEmpty) {
-          try {
-            await _loadFolder(
-              savedUri,
-              name: savedName ?? 'Documents',
-            );
-            return;
-          } catch (_) {
-            await AndroidFolderPreferences.clearDocumentsFolder();
-          }
+          final opened = await _loadFolder(
+            savedUri,
+            name: savedName ?? 'Documents',
+          );
+
+          if (opened) return;
+
+          await AndroidFolderPreferences.clearDocumentsFolder();
         }
       } else {
         final permissions = await _saf.persistedPermissions();
@@ -93,13 +110,9 @@ class _AndroidStorageScreenState
             (a, b) => b.persistedTime.compareTo(a.persistedTime),
           );
 
-        if (readable.isNotEmpty) {
-          try {
-            await _loadFolder(readable.first.uri);
-            return;
-          } catch (_) {
-            // The saved permission may no longer be valid.
-          }
+        for (final permission in readable) {
+          final opened = await _loadFolder(permission.uri);
+          if (opened) return;
         }
       }
 
@@ -190,21 +203,15 @@ class _AndroidStorageScreenState
   }
 
   Future<void> _chooseFolder() async {
+    if (_busy) return;
+
     try {
       final folder = await _saf.pickDirectory(
         writePermission: true,
         persistablePermission: true,
       );
 
-      if (folder == null) {
-        if (!mounted) return;
-
-        setState(() {
-          _loading = false;
-          _error = 'No folder selected. Tap Grant Access to try again.';
-        });
-        return;
-      }
+      if (folder == null || !mounted) return;
 
       if (widget.documentsMode) {
         await AndroidFolderPreferences.saveDocumentsFolder(
@@ -213,27 +220,26 @@ class _AndroidStorageScreenState
         );
       }
 
-      _history.clear();
-
-      await _loadFolder(
+      final opened = await _loadFolder(
         folder.uri,
         name: folder.name,
       );
+
+      if (opened) {
+        _history.clear();
+        _selection.clear();
+      }
     } catch (error) {
       if (!mounted) return;
-
-      setState(() {
-        _loading = false;
-        _error = 'Could not select folder: $error';
-      });
+      _showMessage('Could not select folder: $error');
     }
   }
 
-  Future<void> _loadFolder(
+  Future<bool> _loadFolder(
     String uri, {
     String? name,
   }) async {
-    if (!mounted) return;
+    if (!mounted) return false;
 
     setState(() {
       _loading = true;
@@ -243,7 +249,7 @@ class _AndroidStorageScreenState
     try {
       final entries = await AndroidStorageService.listFolder(uri);
 
-      if (!mounted) return;
+      if (!mounted) return false;
 
       setState(() {
         _currentUri = uri;
@@ -251,16 +257,19 @@ class _AndroidStorageScreenState
         _entries = entries;
         _searchQuery = '';
         _loading = false;
+        _error = null;
       });
+
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
 
       setState(() {
         _loading = false;
         _error = 'Unable to open folder: $error';
       });
 
-      rethrow;
+      return false;
     }
   }
 
@@ -328,35 +337,49 @@ class _AndroidStorageScreenState
       ];
 
   Future<void> _navigateToBreadcrumb(int index) async {
-    if (index < 0 || index >= _history.length) return;
+    if (_busy || index < 0 || index >= _history.length) return;
 
     final target = _history[index];
 
-    setState(() {
-      _history.removeRange(index, _history.length);
-    });
-
-    await _loadFolder(
+    final opened = await _loadFolder(
       target.uri,
       name: target.name,
     );
+
+    if (opened) {
+      setState(() {
+        _history.removeRange(index, _history.length);
+      });
+      _selection.clear();
+    }
   }
 
   Future<void> _openEntry(SafDocumentFile entry) async {
+    if (_busy || _loading) return;
+
+    if (_selection.hasSelection) {
+      _selection.toggle(entry);
+      return;
+    }
+
     if (entry.isDir) {
       if (_currentUri == null) return;
 
-      _history.add(
-        _FolderHistory(
-          uri: _currentUri!,
-          name: _currentName,
-        ),
+      final previous = _FolderHistory(
+        uri: _currentUri!,
+        name: _currentName,
       );
 
-      await _loadFolder(
+      final opened = await _loadFolder(
         entry.uri,
         name: entry.name,
       );
+
+      if (opened) {
+        _history.add(previous);
+        _selection.clear();
+      }
+
       return;
     }
 
@@ -399,13 +422,26 @@ class _AndroidStorageScreenState
   }
 
   Future<void> _goBack() async {
-    if (_history.isNotEmpty) {
-      final previous = _history.removeLast();
+    if (_busy || _loading) return;
 
-      await _loadFolder(
+    if (_selection.hasSelection) {
+      _selection.clear();
+      return;
+    }
+
+    if (_history.isNotEmpty) {
+      final previous = _history.last;
+
+      final opened = await _loadFolder(
         previous.uri,
         name: previous.name,
       );
+
+      if (opened) {
+        _history.removeLast();
+        _selection.clear();
+      }
+
       return;
     }
 
@@ -415,7 +451,7 @@ class _AndroidStorageScreenState
   }
 
   Future<void> _refresh() async {
-    if (_currentUri == null) return;
+    if (_currentUri == null || _busy) return;
 
     await _loadFolder(
       _currentUri!,
@@ -423,13 +459,134 @@ class _AndroidStorageScreenState
     );
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: const Color(0xFF292A35),
-      ),
+  Future<void> _createFolder() async {
+    if (_currentUri == null || _busy || _loading) return;
+
+    await AndroidNewFolderDialog.show(
+      context: context,
+      parentUri: _currentUri!,
+      onCreated: () {
+        _refresh();
+      },
     );
+  }
+
+  void _toggleSelectAll() {
+    if (_selection.selectedCount == _filteredEntries.length) {
+      _selection.clear();
+    } else {
+      _selection.selectAll(_filteredEntries);
+    }
+  }
+
+  Future<void> _bulkCopy() async {
+    await _runBulkTransfer(move: false);
+  }
+
+  Future<void> _bulkMove() async {
+    await _runBulkTransfer(move: true);
+  }
+
+  Future<void> _runBulkTransfer({
+    required bool move,
+  }) async {
+    if (_busy || !_selection.hasSelection) return;
+
+    setState(() => _busy = true);
+
+    try {
+      await AndroidBulkFileAction.show(
+        context: context,
+        sourceUris: _selection.selectedUris,
+        move: move,
+        onCompleted: () {
+          _selection.clear();
+          _refresh();
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _bulkDelete() async {
+    if (_busy || !_selection.hasSelection) return;
+
+    final uris = _selection.selectedUris.toList();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1B1C24),
+          title: const Text(
+            'Delete selected items?',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: Text(
+            'Are you sure you want to delete ${uris.length} items? '
+            'This action cannot be undone.',
+            style: const TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+
+    try {
+      final deleted = await AndroidFileOperationsService.deleteMultiple(
+        uris,
+      );
+
+      if (!mounted) return;
+
+      _selection.clear();
+      _showMessage('$deleted items deleted successfully.');
+      await _refresh();
+    } catch (error) {
+      if (!mounted) return;
+
+      _showMessage('Some items could not be deleted: $error');
+      await _refresh();
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: const Color(0xFF292A35),
+        ),
+      );
   }
 
   Future<void> _showSortOptions() async {
@@ -485,8 +642,10 @@ class _AndroidStorageScreenState
   }
 
   Widget _buildHeader() {
+    final hasSelection = _selection.hasSelection;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 20, 14),
+      padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -504,8 +663,7 @@ class _AndroidStorageScreenState
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF927CFF)
-                      .withValues(alpha: 0.15),
+                  color: const Color(0xFF927CFF).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
@@ -513,18 +671,20 @@ class _AndroidStorageScreenState
                   color: Color(0xFFAA96FF),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.documentsMode
-                          ? 'Documents'
-                          : 'File Explorer',
+                      hasSelection
+                          ? '${_selection.selectedCount} selected'
+                          : widget.documentsMode
+                              ? 'Documents'
+                              : 'File Explorer',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 19,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -541,9 +701,27 @@ class _AndroidStorageScreenState
                   ],
                 ),
               ),
+              if (!hasSelection)
+                IconButton(
+                  tooltip: 'Create folder',
+                  onPressed: _createFolder,
+                  icon: const Icon(
+                    Icons.create_new_folder_outlined,
+                    color: Color(0xFFAA96FF),
+                  ),
+                ),
+              if (!hasSelection && _filteredEntries.isNotEmpty)
+                IconButton(
+                  tooltip: 'Select all',
+                  onPressed: _toggleSelectAll,
+                  icon: const Icon(
+                    Icons.library_add_check_rounded,
+                    color: Color(0xFFAA96FF),
+                  ),
+                ),
               IconButton(
                 tooltip: 'Sort',
-                onPressed: _showSortOptions,
+                onPressed: hasSelection ? null : _showSortOptions,
                 icon: const Icon(
                   Icons.sort_rounded,
                   color: Color(0xFFAA96FF),
@@ -567,8 +745,9 @@ class _AndroidStorageScreenState
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           TextField(
+            enabled: !hasSelection && !_busy,
             onChanged: (value) {
               setState(() => _searchQuery = value);
             },
@@ -629,6 +808,14 @@ class _AndroidStorageScreenState
               fontSize: 12,
             ),
           ),
+          if (_searchQuery.isEmpty) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _createFolder,
+              icon: const Icon(Icons.create_new_folder_outlined),
+              label: const Text('Create folder'),
+            ),
+          ],
         ],
       ),
     );
@@ -649,6 +836,13 @@ class _AndroidStorageScreenState
                 return AndroidFileListTile(
                   entry: entry,
                   onTap: () => _openEntry(entry),
+                  onLongPress: () {
+                    if (!_busy && !_loading) {
+                      _selection.toggle(entry);
+                    }
+                  },
+                  onChanged: _refresh,
+                  selected: _selection.isSelected(entry),
                 );
               },
             ),
@@ -682,6 +876,10 @@ class _AndroidStorageScreenState
               icon: const Icon(Icons.folder_open_rounded),
               label: const Text('Grant Access'),
             ),
+            TextButton(
+              onPressed: _refresh,
+              child: const Text('Try again'),
+            ),
           ],
         ),
       ),
@@ -708,8 +906,10 @@ class _AndroidStorageScreenState
 
   @override
   Widget build(BuildContext context) {
+    final visibleEntries = _filteredEntries;
+
     return PopScope<void>(
-      canPop: _history.isEmpty,
+      canPop: _history.isEmpty && !_selection.hasSelection,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _goBack();
@@ -726,6 +926,15 @@ class _AndroidStorageScreenState
                   folderNames: _breadcrumbNames,
                   onNavigate: _navigateToBreadcrumb,
                 ),
+              if (_selection.hasSelection && !_loading && _error == null)
+                AndroidBulkSelectionActions(
+                  selectedCount: _selection.selectedCount,
+                  busy: _busy,
+                  onCopy: _bulkCopy,
+                  onMove: _bulkMove,
+                  onDelete: _bulkDelete,
+                  onClear: _selection.clear,
+                ),
               _buildContent(),
               if (!_loading && _error == null)
                 Padding(
@@ -733,7 +942,7 @@ class _AndroidStorageScreenState
                   child: Row(
                     children: [
                       Text(
-                        '${_filteredEntries.length} items',
+                        '${visibleEntries.length} items',
                         style: const TextStyle(
                           color: Color(0xFFAAA8B8),
                           fontSize: 11,
@@ -741,7 +950,7 @@ class _AndroidStorageScreenState
                       ),
                       const Spacer(),
                       Text(
-                        '${_filteredEntries.where((e) => e.isDir).length} folders',
+                        '${visibleEntries.where((e) => e.isDir).length} folders',
                         style: const TextStyle(
                           color: Color(0xFFAAA8B8),
                           fontSize: 11,
@@ -749,7 +958,7 @@ class _AndroidStorageScreenState
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        '${_filteredEntries.where((e) => !e.isDir).length} files',
+                        '${visibleEntries.where((e) => !e.isDir).length} files',
                         style: const TextStyle(
                           color: Color(0xFFAAA8B8),
                           fontSize: 11,
@@ -757,6 +966,12 @@ class _AndroidStorageScreenState
                       ),
                     ],
                   ),
+                ),
+              if (_busy)
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: Color(0xFFAA96FF),
+                  backgroundColor: Color(0xFF1B1C24),
                 ),
             ],
           ),
