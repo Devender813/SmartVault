@@ -164,6 +164,24 @@ class AndroidGridFileTile extends StatelessWidget {
                   onSelected: onAction,
                   itemBuilder: (context) => [
                     const PopupMenuItem(
+                      value: 'details',
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            color: Colors.white70,
+                            size: 19,
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Details',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(
                       value: 'rename',
                       child: Text(
                         'Rename',
