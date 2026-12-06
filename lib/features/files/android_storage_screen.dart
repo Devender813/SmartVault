@@ -56,6 +56,9 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   bool _busy = false;
   String? _error;
 
+  // Prevents older folder requests from overwriting newer results.
+  int _folderLoadRequestId = 0;
+
   AndroidSortOption _sortOption = AndroidSortOption.foldersFirst;
 
   @override
@@ -242,6 +245,8 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   }) async {
     if (!mounted) return false;
 
+    final requestId = ++_folderLoadRequestId;
+
     setState(() {
       _loading = true;
       _error = null;
@@ -250,7 +255,10 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     try {
       final entries = await AndroidStorageService.listFolder(uri);
 
-      if (!mounted) return false;
+      // Ignore results from an older folder request.
+      if (!mounted || requestId != _folderLoadRequestId) {
+        return false;
+      }
 
       setState(() {
         _currentUri = uri;
@@ -263,7 +271,10 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       return true;
     } catch (error) {
-      if (!mounted) return false;
+      // An older request must not overwrite the current screen's state.
+      if (!mounted || requestId != _folderLoadRequestId) {
+        return false;
+      }
 
       setState(() {
         _loading = false;
@@ -347,7 +358,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       name: target.name,
     );
 
-    if (opened) {
+    if (opened && mounted) {
       setState(() {
         _history.removeRange(index, _history.length);
       });
@@ -376,7 +387,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         name: entry.name,
       );
 
-      if (opened) {
+      if (opened && mounted) {
         setState(() {
           _history.add(previous);
         });
@@ -440,7 +451,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         name: previous.name,
       );
 
-      if (opened) {
+      if (opened && mounted) {
         setState(() {
           _history.removeLast();
         });
@@ -516,7 +527,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     }
   }
 
-  // FIXED: Set _busy to false before refreshing the current folder.
+  // Bulk delete with refresh after the busy state has ended.
   Future<void> _bulkDelete() async {
     if (_busy || !_selection.hasSelection) return;
 
