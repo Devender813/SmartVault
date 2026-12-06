@@ -3,13 +3,64 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-class WindowsFileMetadata extends StatelessWidget {
+class WindowsFileMetadata extends StatefulWidget {
   final FileSystemEntity entity;
 
   const WindowsFileMetadata({
     super.key,
     required this.entity,
   });
+
+  @override
+  State<WindowsFileMetadata> createState() =>
+      _WindowsFileMetadataState();
+}
+
+class _WindowsFileMetadataState
+    extends State<WindowsFileMetadata> {
+  FileStat? _stat;
+  bool _loading = true;
+  int _requestId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMetadata();
+  }
+
+  @override
+  void didUpdateWidget(covariant WindowsFileMetadata oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.entity.path != widget.entity.path ||
+        oldWidget.entity.runtimeType != widget.entity.runtimeType) {
+      _stat = null;
+      _loading = true;
+      _loadMetadata();
+    }
+  }
+
+  Future<void> _loadMetadata() async {
+    final requestId = ++_requestId;
+
+    try {
+      final stat = await widget.entity.stat();
+
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _stat = stat;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _stat = null;
+        _loading = false;
+      });
+    }
+  }
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -39,28 +90,31 @@ class WindowsFileMetadata extends StatelessWidget {
     return '$day/$month/$year · $hour:$minute $period';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    String size = '';
-    String modified = 'Date unavailable';
-
-    try {
-      final stat = entity.statSync();
-
-      modified = _formatDate(stat.modified);
-
-      if (entity is File) {
-        size = _formatSize(stat.size);
-      }
-    } catch (_) {
-      // Metadata may be unavailable for protected files.
+  String get _metadataText {
+    if (_loading) {
+      return 'Loading details...';
     }
 
+    if (_stat == null) {
+      return 'Date unavailable';
+    }
+
+    final size = widget.entity is File
+        ? _formatSize(_stat!.size)
+        : '';
+
+    final modified = _formatDate(_stat!.modified);
+
+    return [
+      if (size.isNotEmpty) size,
+      modified,
+    ].join('  •  ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Text(
-      [
-        if (size.isNotEmpty) size,
-        modified,
-      ].join('  •  '),
+      _metadataText,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
@@ -68,5 +122,11 @@ class WindowsFileMetadata extends StatelessWidget {
         fontSize: 11,
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _requestId++;
+    super.dispose();
   }
 }
