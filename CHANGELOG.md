@@ -1,4 +1,3 @@
-
 # SmartVault Changelog
 
 All notable changes to SmartVault will be documented in this file.
@@ -10,13 +9,43 @@ This project follows a version-based release history.
 ## [Unreleased]
 
 ### Planned
-- Improve Android and Windows stability.
-- Improve file browsing and navigation.
-- Introduce centralized file operation management.
-- Add advanced file management capabilities.
-- Expand storage analysis tools.
-- Introduce archive and document management.
-- Improve search, privacy and customization.
+- Centralized file operation management.
+- Operation queue, progress tracking and cancellation.
+- Improved Android copy and move destination picker.
+- Windows advanced multi-selection.
+- Favorites and pinned folders.
+- Hidden files and advanced file previews.
+- Archive and document management.
+- Duplicate detection and storage optimization.
+- Advanced search, privacy and customization.
+
+---
+
+## [0.1.5] - 2026-12-06
+
+### Improved
+- Improved Android file browsing and storage functionality.
+- Improved Android file selection and file operations.
+- Improved folder navigation and asynchronous loading.
+- Improved bulk-operation handling.
+- Improved file operation validation and error handling.
+- Improved Windows folder navigation and metadata loading.
+- Improved Windows file action handling.
+- Improved GitHub Actions build workflow.
+
+### Testing and Verification
+- Dart formatting verification completed.
+- Flutter analyzer completed successfully.
+- Flutter automated tests passed.
+- Android release APK built successfully.
+- Windows release build completed successfully.
+- Android application manually tested on a real device.
+- Windows application manually tested.
+
+### Notes
+- This release focuses on stability, reliability and functionality improvements.
+- Both Android and Windows builds were successfully tested.
+- The Operation Manager is planned for the next major development milestone.
 
 ---
 
