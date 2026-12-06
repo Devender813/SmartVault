@@ -516,6 +516,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     }
   }
 
+  // FIXED: Set _busy to false before refreshing the current folder.
   Future<void> _bulkDelete() async {
     if (_busy || !_selection.hasSelection) return;
 
@@ -569,16 +570,18 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       _selection.clear();
       _showMessage('$deleted items deleted successfully.');
-      await _refresh();
     } catch (error) {
       if (!mounted) return;
 
       _showMessage('Some items could not be deleted: $error');
-      await _refresh();
     } finally {
       if (mounted) {
         setState(() => _busy = false);
       }
+    }
+
+    if (mounted) {
+      await _refresh();
     }
   }
 
