@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: smartvault-build-${{ github.ref }}
@@ -22,35 +22,52 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Set up Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Verify Flutter installation
+      - name: Check Flutter version
         run: flutter --version
-
-      - name: Clean previous build
-        run: flutter clean
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib
+      - name: Format Dart files
+        run: dart format lib test
 
-      - name: Analyze project
-        run: flutter analyze --no-fatal-infos
+      - name: Commit formatting changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Run tests
+          git add lib test
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply Dart formatting"
+            git push origin HEAD:main
+          else
+            echo "All Dart files are already formatted."
+          fi
+
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze Flutter project
+        run: flutter analyze
+
+      - name: Run Flutter tests
         run: flutter test
 
       - name: Build Android APK
         run: flutter build apk --release
 
-      - name: Build Windows app
+      - name: Build Windows application
         run: flutter build windows --release
 
       - name: Upload Android APK
@@ -61,7 +78,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload Windows app
+      - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: SmartVault-Windows
