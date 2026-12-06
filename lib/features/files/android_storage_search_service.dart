@@ -10,7 +10,7 @@ class AndroidStorageSearchService {
   static const int maximumResultLimit = 2000;
 
   static const Set<String> _excludedDirectories = {
-    'Android',
+    'android',
     '.thumbnails',
     '.trash',
   };
@@ -43,6 +43,15 @@ class AndroidStorageSearchService {
       );
     }
 
+    final startDirectory = Directory(start);
+
+    if (!await startDirectory.exists()) {
+      throw FileSystemException(
+        'Search location does not exist.',
+        start,
+      );
+    }
+
     final results = <AndroidStorageEntry>[];
     final pending = <String>[start];
     final visited = <String>{};
@@ -70,14 +79,15 @@ class AndroidStorageSearchService {
           break;
         }
 
-        if (entry.isDirectory &&
-            !_excludedDirectories.contains(
-              entry.name.toLowerCase(),
-            )) {
-          pending.add(entry.path);
+        final entryName = entry.name.toLowerCase();
+
+        if (entry.isDirectory) {
+          if (!_excludedDirectories.contains(entryName)) {
+            pending.add(entry.path);
+          }
         }
 
-        if (entry.name.toLowerCase().contains(searchTerm)) {
+        if (entryName.contains(searchTerm)) {
           results.add(entry);
         }
       }
