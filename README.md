@@ -1,4 +1,3 @@
-
 # SmartVault
 
 ### Your Files. Your Space. Your Control.
@@ -19,7 +18,7 @@ Our vision is to make SmartVault more than just a file explorer — an all-in-on
 - Open files using compatible applications.
 - View file and folder information.
 - Copy, move, rename and delete files and folders.
-- Select multiple files for bulk operations.
+- Android multi-selection and bulk operations.
 
 ### 🔍 Search & Organization
 - Search for files and folders.
@@ -181,8 +180,8 @@ An integrated workspace for working with documents.
 
 | Platform | Status |
 |---|---|
-| Android | Initial prototype released; stabilization and improvements ongoing |
-| Windows | Working prototype; improvements ongoing |
+| Android | Prototype released; stabilization completed and tested |
+| Windows | Working prototype; stabilization completed and tested |
 
 ---
 
@@ -205,13 +204,22 @@ SmartVault releases, downloadable builds and release notes are available here:
 
 ### Latest Release
 
-**SmartVault v0.1.0 — First Public Prototype**
+**SmartVault v0.1.5 — Stability Update**
 
-Released: 5 December 2026
+Released: 6 December 2026
 
-The first public prototype introduces the foundation of SmartVault, including its cross-platform interface, file browsing and core file management functionality.
+This release focuses on improving application stability, fixing Android functionality, strengthening file operations and verifying both platform builds.
 
-Development continues with a focus on stability, usability improvements and future productivity features.
+**Highlights:**
+- Android functionality fixes and improvements.
+- Improved file operation reliability.
+- Navigation and error-handling improvements.
+- Windows functionality preserved and verified.
+- Android release APK successfully tested.
+- Windows release build successfully tested.
+- Formatting, Flutter analysis and automated tests passed.
+
+Development continues with the next milestone focused on the Operation Manager.
 
 ---
 
@@ -221,7 +229,7 @@ For detailed development progress, completed milestones and upcoming features, s
 
 **[View the Complete Development Roadmap](ROADMAP.md)**
 
-Major milestones:
+### Major Milestones
 
 - [x] Initial Flutter application.
 - [x] Android build pipeline.
@@ -233,7 +241,14 @@ Major milestones:
 - [x] Android core file management.
 - [x] Android search and bulk operations.
 - [x] Initial public release — v0.1.0.
-- [ ] Complete stabilization and build verification.
+- [x] Stabilization and functionality fixes.
+- [x] Dart formatting and Flutter analysis.
+- [x] Automated Flutter tests.
+- [x] Android release build verification.
+- [x] Windows release build verification.
+- [x] Android real-device testing.
+- [x] Windows application testing.
+- [x] Stability release — v0.1.5.
 - [ ] Operation Manager.
 - [ ] Advanced File Manager.
 - [ ] Archive Manager.
@@ -244,6 +259,7 @@ Major milestones:
 - [ ] Advanced Search.
 - [ ] Privacy and Security tools.
 - [ ] Premium customization features.
+- [ ] Production release — v1.0.0.
 
 ---
 
