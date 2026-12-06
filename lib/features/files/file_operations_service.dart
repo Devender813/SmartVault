@@ -9,16 +9,15 @@ class FileOperationsService {
     String name,
   ) async {
     _validateName(name);
+    _ensureDirectoryExists(parent);
 
-    final folder = Directory(
-      '${parent.path}${Platform.pathSeparator}$name',
-    );
+    final folder = Directory(_join(parent.path, name));
 
-    if (await folder.exists()) {
-      throw Exception('A folder with this name already exists.');
+    if (await _itemExists(folder.path)) {
+      throw Exception('An item with this name already exists.');
     }
 
-    return await folder.create();
+    return folder.create();
   }
 
   static Future<File> createFile(
@@ -26,16 +25,15 @@ class FileOperationsService {
     String name,
   ) async {
     _validateName(name);
+    _ensureDirectoryExists(parent);
 
-    final file = File(
-      '${parent.path}${Platform.pathSeparator}$name',
-    );
+    final file = File(_join(parent.path, name));
 
-    if (await file.exists()) {
-      throw Exception('A file with this name already exists.');
+    if (await _itemExists(file.path)) {
+      throw Exception('An item with this name already exists.');
     }
 
-    return await file.create();
+    return file.create(exclusive: true);
   }
 
   static Future<FileSystemEntity> rename(
@@ -43,21 +41,28 @@ class FileOperationsService {
     String newName,
   ) async {
     _validateName(newName);
+    _ensureSupportedEntity(entity);
 
-    final destination =
-        '${entity.parent.path}${Platform.pathSeparator}$newName';
+    if (!await entity.exists()) {
+      throw Exception('Source item does not exist.');
+    }
 
-    if (await FileSystemEntity.type(destination) !=
-        FileSystemEntityType.notFound) {
+    final destination = _join(entity.parent.path, newName);
+
+    if (_samePath(entity.path, destination)) {
+      return entity;
+    }
+
+    if (await _itemExists(destination)) {
       throw Exception('An item with this name already exists.');
     }
 
     if (entity is File) {
-      return await entity.rename(destination);
+      return entity.rename(destination);
     }
 
     if (entity is Directory) {
-      return await entity.rename(destination);
+      return entity.rename(destination);
     }
 
     throw Exception('Unsupported file type.');
@@ -67,31 +72,41 @@ class FileOperationsService {
     FileSystemEntity source,
     Directory destination,
   ) async {
-    if (!await source.exists()) {
-      throw Exception('Source item does not exist.');
-    }
+    _ensureSupportedEntity(source);
+    await _ensureEntityExists(source);
+    await _ensureDirectoryExists(destination);
 
-    if (!await destination.exists()) {
-      throw Exception('Destination folder does not exist.');
-    }
+    _validateDirectoryDestination(source, destination);
 
     final name = source.uri.pathSegments.last;
-    final targetPath =
-        '${destination.path}${Platform.pathSeparator}$name';
+    final targetPath = _join(destination.path, name);
 
-    if (await FileSystemEntity.type(targetPath) !=
-        FileSystemEntityType.notFound) {
+    if (await _itemExists(targetPath)) {
       throw Exception('An item with this name already exists.');
     }
 
     if (source is File) {
-      return await source.copy(targetPath);
+      return source.copy(targetPath);
     }
 
     if (source is Directory) {
       final target = Directory(targetPath);
-      await _copyDirectory(source, target);
-      return target;
+
+      try {
+        await _copyDirectory(source, target);
+        return target;
+      } catch (error) {
+        // Remove an incomplete copy, but preserve the original.
+        try {
+          if (await target.exists()) {
+            await target.delete(recursive: true);
+          }
+        } catch (_) {
+          // Keep the original error.
+        }
+
+        rethrow;
+      }
     }
 
     throw Exception('Unsupported file type.');
@@ -101,30 +116,16 @@ class FileOperationsService {
     FileSystemEntity source,
     Directory destination,
   ) async {
-    if (!await source.exists()) {
-      throw Exception('Source item does not exist.');
-    }
+    _ensureSupportedEntity(source);
+    await _ensureEntityExists(source);
+    await _ensureDirectoryExists(destination);
 
-    if (!await destination.exists()) {
-      throw Exception('Destination folder does not exist.');
-    }
-
-    final sourcePath = _normalizePath(source.path);
-    final destinationPath = _normalizePath(destination.path);
-
-    if (sourcePath == destinationPath ||
-        destinationPath.startsWith('$sourcePath/')) {
-      throw Exception(
-        'You cannot move a folder into itself or its own subfolder.',
-      );
-    }
+    _validateDirectoryDestination(source, destination);
 
     final name = source.uri.pathSegments.last;
-    final targetPath =
-        '${destination.path}${Platform.pathSeparator}$name';
+    final targetPath = _join(destination.path, name);
 
-    if (await FileSystemEntity.type(targetPath) !=
-        FileSystemEntityType.notFound) {
+    if (await _itemExists(targetPath)) {
       throw Exception('An item with this name already exists.');
     }
 
@@ -137,8 +138,8 @@ class FileOperationsService {
         return await source.rename(targetPath);
       }
     } on FileSystemException {
-      // Cross-volume moves may not support rename.
-      // Fall back to copy followed by deletion.
+      // Rename may fail across different storage volumes.
+      // Fall back to copy followed by deletion of the original.
     }
 
     final copied = await copyEntity(source, destination);
@@ -146,12 +147,12 @@ class FileOperationsService {
     try {
       await source.delete(recursive: true);
     } catch (error) {
-      // Avoid silently leaving two copies after a failed move.
-      try {
-        await copied.delete(recursive: true);
-      } catch (_) {}
-
-      throw Exception('Could not remove the original item: $error');
+      // IMPORTANT: Preserve the copied item if deleting the
+      // original fails. The user can safely resolve both copies.
+      throw Exception(
+        'The item was copied, but the original could not be '
+        'deleted. Both copies have been preserved. Error: $error',
+      );
     }
 
     return copied;
@@ -161,12 +162,17 @@ class FileOperationsService {
     Directory source,
     Directory destination,
   ) async {
-    await destination.create(recursive: true);
+    await destination.create();
 
     await for (final entity in source.list(followLinks: false)) {
       final name = entity.uri.pathSegments.last;
-      final targetPath =
-          '${destination.path}${Platform.pathSeparator}$name';
+      final targetPath = _join(destination.path, name);
+
+      if (entity is Link) {
+        throw Exception(
+          'Cannot copy symbolic links: ${entity.path}',
+        );
+      }
 
       if (entity is File) {
         await entity.copy(targetPath);
@@ -175,29 +181,111 @@ class FileOperationsService {
           entity,
           Directory(targetPath),
         );
-      } else if (entity is Link) {
+      } else {
         throw Exception(
-          'Cannot copy symbolic links: ${entity.path}',
+          'Unsupported file system item: ${entity.path}',
         );
       }
     }
   }
 
-  static String _normalizePath(String path) {
-    return path
-        .replaceAll('\\', '/')
-        .replaceAll(RegExp(r'/+$'), '')
-        .toLowerCase();
-  }
-
   static Future<void> delete(
     FileSystemEntity entity,
   ) async {
-    if (!await entity.exists()) {
-      throw Exception('This item no longer exists.');
-    }
+    _ensureSupportedEntity(entity);
+    await _ensureEntityExists(entity);
 
     await entity.delete(recursive: true);
+  }
+
+  static Future<void> _ensureDirectoryExists(
+    Directory directory,
+  ) async {
+    if (!await directory.exists()) {
+      throw Exception('Destination folder does not exist.');
+    }
+  }
+
+  static Future<void> _ensureEntityExists(
+    FileSystemEntity entity,
+  ) async {
+    if (!await entity.exists()) {
+      throw Exception('Source item does not exist.');
+    }
+  }
+
+  static void _ensureSupportedEntity(
+    FileSystemEntity entity,
+  ) {
+    if (entity is Link) {
+      throw Exception('Symbolic links are not supported.');
+    }
+
+    if (entity is! File && entity is! Directory) {
+      throw Exception('Unsupported file type.');
+    }
+  }
+
+  static Future<bool> _itemExists(String path) async {
+    return await FileSystemEntity.type(
+          path,
+          followLinks: false,
+        ) !=
+        FileSystemEntityType.notFound;
+  }
+
+  static void _validateDirectoryDestination(
+    FileSystemEntity source,
+    Directory destination,
+  ) {
+    if (source is! Directory) {
+      return;
+    }
+
+    final sourcePath = _normalizePath(source.path);
+    final destinationPath = _normalizePath(destination.path);
+
+    final childPrefix = sourcePath.endsWith('/')
+        ? sourcePath
+        : '$sourcePath/';
+
+    if (sourcePath == destinationPath ||
+        destinationPath.startsWith(childPrefix)) {
+      throw Exception(
+        'You cannot copy or move a folder into itself '
+        'or its own subfolder.',
+      );
+    }
+  }
+
+  static bool _samePath(String first, String second) {
+    return _normalizePath(first) == _normalizePath(second);
+  }
+
+  static String _normalizePath(String path) {
+    var normalized = Directory(path).absolute.path
+        .replaceAll('\\', '/');
+
+    if (Platform.isWindows) {
+      normalized = normalized.toLowerCase();
+    }
+
+    final isDriveRoot = RegExp(r'^[a-zA-Z]:/$').hasMatch(normalized);
+    final minimumLength = isDriveRoot ? 3 : 1;
+
+    while (normalized.length > minimumLength &&
+        normalized.endsWith('/')) {
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
+    }
+
+    return normalized;
+  }
+
+  static String _join(String parent, String name) {
+    return '$parent${Platform.pathSeparator}$name';
   }
 
   static void _validateName(String name) {
@@ -211,12 +299,55 @@ class FileOperationsService {
       throw Exception('Invalid name.');
     }
 
-    if (trimmed.contains('/') || trimmed.contains('\\')) {
+    if (name.contains('/') || name.contains('\\')) {
       throw Exception('Names cannot contain path separators.');
     }
 
-    if (trimmed.contains('\u0000')) {
+    if (name.contains('\u0000')) {
       throw Exception('Invalid name.');
+    }
+
+    if (Platform.isWindows) {
+      if (RegExp(r'[<>:"|?*\x00-\x1F]').hasMatch(name)) {
+        throw Exception('Name contains invalid Windows characters.');
+      }
+
+      if (name.endsWith('.') || name.endsWith(' ')) {
+        throw Exception(
+          'Windows names cannot end with a dot or space.',
+        );
+      }
+
+      final baseName = trimmed.split('.').first.toUpperCase();
+
+      const reservedNames = {
+        'CON',
+        'PRN',
+        'AUX',
+        'NUL',
+        'COM1',
+        'COM2',
+        'COM3',
+        'COM4',
+        'COM5',
+        'COM6',
+        'COM7',
+        'COM8',
+        'COM9',
+        'LPT1',
+        'LPT2',
+        'LPT3',
+        'LPT4',
+        'LPT5',
+        'LPT6',
+        'LPT7',
+        'LPT8',
+        'LPT9',
+      };
+
+      if (reservedNames.contains(baseName)) {
+        throw Exception('This is a reserved Windows file name.');
+      }
     }
   }
 }
