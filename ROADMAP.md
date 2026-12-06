@@ -1,4 +1,3 @@
-
 # SmartVault — Development Roadmap
 
 **SmartVault** is an all-in-one file management application for Android and Windows.
@@ -7,17 +6,19 @@ Our goal is to combine advanced file management, archive extraction, document cr
 
 ## Project Status
 
-- Current Version: 0.1.0
+- Current Version: **0.1.5**
 - Development Status: Active Development
 - Platforms: Android and Windows
 - Framework: Flutter
 - Language: Dart
 - Design: Premium Dark UI
 - First Public Prototype: Released on 5 December 2026
+- Latest Release: **v0.1.5 — Stability Update**
+- Latest Release Date: 6 December 2026
 
 ### Progress Legend
 
-- [x] Implemented
+- [x] Implemented and verified
 - [ ] Planned or pending
 - Features may be platform-specific unless cross-platform support is confirmed.
 
@@ -35,7 +36,7 @@ Our goal is to combine advanced file management, archive extraction, document cr
 - [x] GitHub repository and build workflow
 - [x] First public prototype — v0.1.0
 
-**Status: Foundation implemented.**
+**Status: Completed.**
 
 ## Phase 2 — Stabilization
 
@@ -53,17 +54,22 @@ Our goal is to combine advanced file management, archive extraction, document cr
 - [x] Improve Windows folder creation validation
 - [x] Improve GitHub Actions workflow
 - [x] Expand basic widget smoke tests
-- [ ] Complete remaining code review
-- [ ] Resolve all analyzer warnings and errors
-- [ ] Run Flutter tests successfully
-- [ ] Verify Android release build
-- [ ] Verify Windows release build
+- [x] Dart formatting verification
+- [x] Flutter analyzer verification
+- [x] Flutter automated tests
+- [x] Android release build verification
+- [x] Windows release build verification
+- [x] Android real-device testing
+- [x] Windows application testing
+- [x] Stability release — v0.1.5
 
-**Status: In progress.**
+**Status: Completed.**
 
-Note: Code improvements have been prepared during review. Final completion requires confirming the changes are committed and builds/tests pass.
+Both Android and Windows builds were successfully generated and manually tested.
 
 ## Phase 3 — Advanced File Manager
+
+### File Browsing and Organization
 
 - [x] Browse Android shared internal storage
 - [x] Browse folders and files
@@ -79,22 +85,56 @@ Note: Code improvements have been prepared during review. Final completion requi
 - [ ] Thumbnail generation
 - [ ] Advanced sorting and filtering
 - [ ] File conflict detection and resolution
-- [ ] Windows keyboard shortcuts
 - [ ] Forward and back navigation improvements
-- [ ] Cross-platform feature parity
+
+### Android Improvements
+
+- [ ] Improve copy and move destination picker.
+- [ ] Open the destination picker at shared internal storage root.
+- [ ] Allow navigation into any accessible destination folder.
+- [ ] Support navigating back through parent directories.
+- [ ] Allow creating a new destination folder.
+- [ ] Support single-file and single-folder operations.
+- [ ] Support multi-file and multi-folder operations.
+- [ ] Improve permission and inaccessible-folder handling.
+
+### Windows Improvements
+
+- [ ] Ctrl + Click individual selection.
+- [ ] Shift + Click range selection.
+- [ ] Ctrl + A select all.
+- [ ] Visual selection highlighting.
+- [ ] Selected item count indicator.
+- [ ] Clear selection functionality.
+- [ ] Bulk copy and move.
+- [ ] Bulk delete.
+- [ ] Improved desktop keyboard shortcuts.
+
+### Cross-Platform
+
+- [ ] Improve cross-platform feature parity.
+- [ ] Consistent file selection experience.
+- [ ] Consistent operation behavior where supported.
 
 ## Phase 4 — Operation Manager
 
-- [ ] Centralized file operation manager
-- [ ] Operation progress tracking
-- [ ] Copy and move progress
-- [ ] Pause and resume operations where supported
-- [ ] Cancel running operations
-- [ ] Operation queue
-- [ ] Background operation support
-- [ ] Operation history
-- [ ] Failed operation reporting
-- [ ] Safe recovery from interrupted operations
+- [ ] Centralized file operation manager.
+- [ ] Unified operation tracking.
+- [ ] Operation progress tracking.
+- [ ] Copy and move progress.
+- [ ] Delete operation tracking.
+- [ ] Pause and resume operations where supported.
+- [ ] Cancel running operations.
+- [ ] Operation queue.
+- [ ] Multiple simultaneous or queued operations.
+- [ ] Background operation support where supported.
+- [ ] Operation history.
+- [ ] Failed operation reporting.
+- [ ] Safe recovery from interrupted operations.
+- [ ] File conflict detection.
+- [ ] Replace, skip and rename conflict options.
+- [ ] Bulk operation integration.
+- [ ] Safe error handling and reporting.
 
 ## Phase 5 — Archive Manager
 
@@ -108,6 +148,8 @@ Note: Code improvements have been prepared during review. Final completion requi
 - [ ] Password-protected archives
 - [ ] Batch extraction
 - [ ] Archive preview
+- [ ] Browse archive contents
+- [ ] Extract selected files
 - [ ] Cross-platform archive support
 
 ## Phase 6 — Duplicate Manager
@@ -120,6 +162,7 @@ Note: Code improvements have been prepared during review. Final completion requi
 - [ ] Duplicate grouping
 - [ ] Safe duplicate deletion
 - [ ] User confirmation before deletion
+- [ ] Duplicate preview and review
 
 ## Phase 7 — Storage Analyzer
 
@@ -138,6 +181,7 @@ Note: Code improvements have been prepared during review. Final completion requi
 
 ## Phase 8 — Document Studio
 
+- [ ] PDF viewer
 - [ ] Image to PDF
 - [ ] Text to PDF
 - [ ] Image to DOCX
@@ -147,8 +191,10 @@ Note: Code improvements have been prepared during review. Final completion requi
 - [ ] PDF merging
 - [ ] PDF splitting
 - [ ] PDF compression
+- [ ] PDF conversion
 - [ ] Document preview
 - [ ] Document export
+- [ ] Cross-platform document support
 
 ## Phase 9 — File Conversion Studio
 
@@ -171,6 +217,7 @@ Note: Code improvements have been prepared during review. Final completion requi
 - [ ] Content search where supported
 - [ ] Search history
 - [ ] Faster indexed search
+- [ ] Smart file categorization
 - [ ] Cross-platform search improvements
 
 ## Phase 11 — Privacy, Security and Backup
@@ -194,22 +241,49 @@ Note: Code improvements have been prepared during review. Final completion requi
 - [ ] Thumbnail caching
 - [ ] Accessibility improvements
 - [ ] Light theme option
+- [ ] Custom accent colors
 - [ ] UI consistency across platforms
 
-## Phase 13 — Testing and Release
+## Phase 13 — Testing and Production Release
 
-- [ ] Android device testing
-- [ ] Windows device testing
-- [ ] Automated unit tests
-- [ ] Automated widget tests
-- [ ] File operation safety tests
+- [x] Initial Android device testing
+- [x] Initial Windows application testing
+- [x] Initial automated Flutter tests
+- [x] Initial file operation verification
+- [x] Initial Android release APK
+- [x] Initial Windows release build
+- [ ] Full regression testing
+- [ ] Expanded automated unit tests
+- [ ] Expanded widget tests
+- [ ] Comprehensive file operation safety tests
 - [ ] Security testing
 - [ ] Performance testing
-- [ ] Bug fixing
-- [ ] Android release APK
+- [ ] Final bug fixing
+- [ ] Production Android release signing
 - [ ] Windows installer
 - [ ] Release documentation
 - [ ] Versioning and update strategy
+- [ ] Production release — v1.0.0
+
+---
+
+## Version Milestones
+
+| Version | Planned milestone |
+|---|---|
+| v0.1.0 | Initial public prototype |
+| v0.1.5 | Stability Update |
+| v0.2.0 | Operation Manager and advanced file management improvements |
+| v0.3.0 | Advanced File Manager |
+| v0.4.0 | Archive Manager |
+| v0.5.0 | Document Studio |
+| v0.6.0 | Storage Analyzer and Duplicate Manager |
+| v0.7.0 | File Conversion Studio |
+| v0.8.0 | Privacy and Security |
+| v0.9.0 | Smart Search and refinements |
+| v1.0.0 | Production release |
+
+Version milestones are targets and may evolve as development progresses.
 
 ---
 
@@ -224,10 +298,14 @@ Note: Code improvements have been prepared during review. Final completion requi
 - Support both mobile and desktop experiences.
 - Test changes before considering a feature complete.
 - Preserve existing functionality while adding new features.
+- Handle platform-specific restrictions responsibly.
+- Prefer reliable implementations over rushed features.
 
 ## Future Vision
 
 SmartVault aims to become a complete file management and productivity platform, bringing powerful file operations, storage intelligence, document tools, archive management and privacy features into one application.
+
+The goal is to build a dependable, polished application that makes managing files easier across Android and Windows.
 
 ---
 
