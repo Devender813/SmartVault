@@ -400,17 +400,32 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     await _openFile(entry);
   }
 
+  // Opens a SAF document using a dedicated temporary cache directory.
   Future<void> _openFile(SafDocumentFile entry) async {
+    String? destination;
+
     try {
       final temporaryDirectory = await getTemporaryDirectory();
+
+      final cacheDirectory = Directory(
+        '${temporaryDirectory.path}${Platform.pathSeparator}'
+        'smartvault_open',
+      );
+
+      if (!await cacheDirectory.exists()) {
+        await cacheDirectory.create(recursive: true);
+      }
+
+      // Remove only old SmartVault temporary copies.
+      await _cleanupTemporaryFiles(cacheDirectory);
 
       final safeName = entry.name.replaceAll(
         RegExp(r'[<>:"/\\|?*]'),
         '_',
       );
 
-      final destination =
-          '${temporaryDirectory.path}${Platform.pathSeparator}'
+      destination =
+          '${cacheDirectory.path}${Platform.pathSeparator}'
           '${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
       await AndroidStorageService.copyFileToCache(
@@ -430,8 +445,49 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         );
       }
     } catch (error) {
+      // Remove an incomplete copy if the operation failed.
+      if (destination != null) {
+        try {
+          final partialFile = File(destination);
+          if (await partialFile.exists()) {
+            await partialFile.delete();
+          }
+        } catch (_) {
+          // Ignore cleanup errors.
+        }
+      }
+
       if (!mounted) return;
       _showMessage('Could not open file: $error');
+    }
+  }
+
+  // Deletes only files in SmartVault's own cache that are older than 24 hours.
+  Future<void> _cleanupTemporaryFiles(
+    Directory cacheDirectory,
+  ) async {
+    try {
+      if (!await cacheDirectory.exists()) return;
+
+      final cutoff = DateTime.now().subtract(
+        const Duration(hours: 24),
+      );
+
+      await for (final entity in cacheDirectory.list()) {
+        try {
+          if (entity is! File) continue;
+
+          final modified = await entity.lastModified();
+
+          if (modified.isBefore(cutoff)) {
+            await entity.delete();
+          }
+        } catch (_) {
+          // Skip files that cannot be accessed or deleted.
+        }
+      }
+    } catch (_) {
+      // Cleanup failure must not prevent opening a document.
     }
   }
 
