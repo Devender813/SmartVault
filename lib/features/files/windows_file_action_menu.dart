@@ -6,7 +6,7 @@ import 'package:open_filex/open_filex.dart';
 
 import 'windows_file_actions_service.dart';
 
-class WindowsFileActionMenu extends StatelessWidget {
+class WindowsFileActionMenu extends StatefulWidget {
   final FileSystemEntity entity;
   final VoidCallback onChanged;
 
@@ -16,18 +16,82 @@ class WindowsFileActionMenu extends StatelessWidget {
     required this.onChanged,
   });
 
+  @override
+  State<WindowsFileActionMenu> createState() =>
+      _WindowsFileActionMenuState();
+}
+
+class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
+  bool _busy = false;
+
+  FileSystemEntity get entity => widget.entity;
+
   String get _name {
     final path = entity.path.replaceAll('\\', '/');
     return path.split('/').last;
   }
 
+  String? _validateName(String name) {
+    final value = name.trim();
+
+    if (value.isEmpty || value == '.' || value == '..') {
+      return 'Enter a valid name.';
+    }
+
+    if (value.contains(RegExp(r'[<>:"/\\|?*]'))) {
+      return 'The name contains invalid characters.';
+    }
+
+    if (value.endsWith('.') || value.endsWith(' ')) {
+      return 'Names cannot end with a dot or space.';
+    }
+
+    final baseName = value.split('.').first.toUpperCase();
+
+    const reservedNames = {
+      'CON',
+      'PRN',
+      'AUX',
+      'NUL',
+      'COM1',
+      'COM2',
+      'COM3',
+      'COM4',
+      'COM5',
+      'COM6',
+      'COM7',
+      'COM8',
+      'COM9',
+      'LPT1',
+      'LPT2',
+      'LPT3',
+      'LPT4',
+      'LPT5',
+      'LPT6',
+      'LPT7',
+      'LPT8',
+      'LPT9',
+    };
+
+    if (reservedNames.contains(baseName)) {
+      return 'This name is reserved by Windows.';
+    }
+
+    return null;
+  }
+
   Future<void> _open(BuildContext context) async {
     if (entity is Directory) {
-      _showMessage(context, 'Open folders by selecting them in the file list.');
+      _showMessage(
+        context,
+        'Open folders by selecting them in the file list.',
+      );
       return;
     }
 
-    if (entity is File) {
+    if (entity is! File) return;
+
+    try {
       final result = await OpenFilex.open(entity.path);
 
       if (!context.mounted) return;
@@ -40,6 +104,9 @@ class WindowsFileActionMenu extends StatelessWidget {
               : result.message,
         );
       }
+    } catch (error) {
+      if (!context.mounted) return;
+      _showMessage(context, 'Unable to open file: $error');
     }
   }
 
@@ -141,74 +208,86 @@ class WindowsFileActionMenu extends StatelessWidget {
   Future<void> _showRenameDialog(BuildContext context) async {
     final controller = TextEditingController(text: _name);
 
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Rename'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'New name',
-              border: OutlineInputBorder(),
-            ),
-            onSubmitted: (value) {
-              Navigator.pop(dialogContext, value);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, controller.text);
-              },
-              child: const Text('Rename'),
-            ),
-          ],
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (newName == null || newName.trim().isEmpty) return;
-
     try {
-      await WindowsFileActionsService.rename(entity, newName);
-      onChanged();
-    } catch (error) {
-      _showMessage(context, 'Rename failed: $error');
+      final newName = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Rename'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'New name',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (value) {
+                Navigator.pop(dialogContext, value);
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, controller.text);
+                },
+                child: const Text('Rename'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted || !context.mounted || newName == null) return;
+
+      final trimmedName = newName.trim();
+
+      if (trimmedName.isEmpty) {
+        _showMessage(context, 'Enter a valid name.');
+        return;
+      }
+
+      if (trimmedName == _name) return;
+
+      final validationError = _validateName(trimmedName);
+
+      if (validationError != null) {
+        _showMessage(context, validationError);
+        return;
+      }
+
+      await _performOperation(
+        context,
+        operation: () => WindowsFileActionsService.rename(
+          entity,
+          trimmedName,
+        ),
+        successMessage: 'Renamed successfully.',
+      );
+    } finally {
+      controller.dispose();
     }
   }
 
   Future<void> _copy(BuildContext context) async {
-    try {
-      final copied = await WindowsFileActionsService.copy(entity);
-
-      if (copied) {
-        _showMessage(context, 'Copied successfully.');
-        onChanged();
-      }
-    } catch (error) {
-      _showMessage(context, 'Copy failed: $error');
-    }
+    await _performOperation(
+      context,
+      operation: () => WindowsFileActionsService.copy(entity),
+      successMessage: 'Copied successfully.',
+      cancelledMessage: 'Copy was cancelled or not completed.',
+    );
   }
 
   Future<void> _move(BuildContext context) async {
-    try {
-      final moved = await WindowsFileActionsService.move(entity);
-
-      if (moved) {
-        _showMessage(context, 'Moved successfully.');
-        onChanged();
-      }
-    } catch (error) {
-      _showMessage(context, 'Move failed: $error');
-    }
+    await _performOperation(
+      context,
+      operation: () => WindowsFileActionsService.move(entity),
+      successMessage: 'Moved successfully.',
+      cancelledMessage: 'Move was cancelled or not completed.',
+    );
   }
 
   Future<void> _delete(BuildContext context) async {
@@ -238,28 +317,79 @@ class WindowsFileActionMenu extends StatelessWidget {
       },
     );
 
-    if (confirmed != true) return;
+    if (!mounted || !context.mounted || confirmed != true) return;
+
+    await _performOperation(
+      context,
+      operation: () async {
+        await WindowsFileActionsService.delete(entity);
+        return true;
+      },
+      successMessage: 'Deleted successfully.',
+    );
+  }
+
+  Future<void> _performOperation(
+    BuildContext context, {
+    required Future<bool> Function() operation,
+    required String successMessage,
+    String? cancelledMessage,
+  }) async {
+    if (_busy || !mounted) return;
+
+    setState(() {
+      _busy = true;
+    });
 
     try {
-      await WindowsFileActionsService.delete(entity);
-      onChanged();
+      final success = await operation();
+
+      if (!mounted || !context.mounted) return;
+
+      if (success) {
+        _showMessage(context, successMessage);
+        widget.onChanged();
+      } else if (cancelledMessage != null) {
+        _showMessage(context, cancelledMessage);
+      }
     } catch (error) {
-      _showMessage(context, 'Delete failed: $error');
+      if (!mounted || !context.mounted) return;
+
+      _showMessage(context, 'Operation failed: $error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+        });
+      }
     }
   }
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message)),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      tooltip: 'File actions',
-      icon: const Icon(Icons.more_vert),
+      tooltip: _busy ? 'Please wait...' : 'File actions',
+      enabled: !_busy,
+      icon: _busy
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.more_vert),
       onSelected: (action) {
+        if (_busy) return;
+
         switch (action) {
           case 'open':
             _open(context);
