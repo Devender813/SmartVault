@@ -15,25 +15,41 @@ class FileImportScreen extends StatefulWidget {
 class _FileImportScreenState extends State<FileImportScreen> {
   List<PlatformFile> selectedFiles = [];
   bool isImporting = false;
+  bool isBrowsing = false;
 
   Future<void> _browseFiles() async {
+    if (isImporting || isBrowsing) return;
+
+    setState(() {
+      isBrowsing = true;
+    });
+
     try {
       final result = await FilePickerService.pickFiles(
         allowMultiple: true,
       );
 
-      if (result == null) return;
+      if (!mounted) return;
 
-      setState(() {
-        selectedFiles = result.files;
-      });
+      if (result != null) {
+        setState(() {
+          selectedFiles = result.files;
+        });
+      }
     } catch (error) {
+      if (!mounted) return;
       _showMessage('Unable to select files: $error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          isBrowsing = false;
+        });
+      }
     }
   }
 
   Future<void> _importFiles() async {
-    if (selectedFiles.isEmpty || isImporting) return;
+    if (selectedFiles.isEmpty || isImporting || isBrowsing) return;
 
     setState(() {
       isImporting = true;
@@ -66,6 +82,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
   }
 
   void _removeFile(int index) {
+    if (isImporting || isBrowsing) return;
+    if (index < 0 || index >= selectedFiles.length) return;
+
     setState(() {
       selectedFiles.removeAt(index);
     });
@@ -88,9 +107,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message)),
+      );
   }
 
   @override
@@ -179,11 +200,23 @@ class _FileImportScreenState extends State<FileImportScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
-                            onPressed: isImporting
+                            onPressed: isImporting || isBrowsing
                                 ? null
                                 : _browseFiles,
-                            icon: const Icon(Icons.add),
-                            label: const Text('Browse Files'),
+                            icon: isBrowsing
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.add),
+                            label: Text(
+                              isBrowsing
+                                  ? 'Opening picker...'
+                                  : 'Browse Files',
+                            ),
                           ),
                         ),
                       ],
@@ -253,7 +286,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                           ),
                           trailing: IconButton(
                             tooltip: 'Remove',
-                            onPressed: isImporting
+                            onPressed: isImporting || isBrowsing
                                 ? null
                                 : () => _removeFile(index),
                             icon: const Icon(
@@ -288,7 +321,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: selectedFiles.isEmpty || isImporting
+                  onPressed: selectedFiles.isEmpty ||
+                          isImporting ||
+                          isBrowsing
                       ? null
                       : _importFiles,
                   icon: isImporting
