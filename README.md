@@ -1,3 +1,4 @@
+
 # SmartVault
 
 ### Your Files. Your Space. Your Control.
@@ -50,7 +51,7 @@ Our vision is to make SmartVault more than just a file explorer — an all-in-on
 - Storage overview and category analysis.
 - Open files using compatible Android applications.
 
-**Storage access note:** SmartVault uses Android's All files access permission for broad shared-storage file management. Android continues to restrict access to certain protected directories, including other apps' private data.
+**Storage access note:** SmartVault uses Android's All files access permission for broad shared-storage file management. Android continues to restrict access to certain protected directories, including other apps' private data and certain protected system locations.
 
 ### 🖥️ Windows
 - Windows desktop application.
@@ -65,7 +66,26 @@ Our vision is to make SmartVault more than just a file explorer — an all-in-on
 
 SmartVault is actively evolving. The following features are planned for future versions.
 
-### 1. Advanced Archive Manager
+### 1. Operation Manager
+- Centralized file operation management.
+- Copy and move progress tracking.
+- Pause and resume where supported.
+- Cancel running operations.
+- Operation queue.
+- Operation history.
+- Failed operation reporting.
+- Recovery from interrupted operations.
+
+### 2. Advanced File Manager
+- Favorites and pinned folders.
+- Hidden files support.
+- File previews and thumbnails.
+- Advanced sorting and filtering.
+- File conflict detection and resolution.
+- Desktop keyboard shortcuts.
+- Improved cross-platform functionality.
+
+### 3. Advanced Archive Manager
 - ZIP extraction and creation.
 - RAR archive support.
 - 7Z archive support.
@@ -73,8 +93,9 @@ SmartVault is actively evolving. The following features are planned for future v
 - Browse archive contents.
 - Extract selected files.
 - Password-protected archive support where technically feasible.
+- Batch extraction.
 
-### 2. Document Studio
+### 4. Document Studio
 
 An integrated workspace for working with documents.
 
@@ -82,47 +103,64 @@ An integrated workspace for working with documents.
 - PDF merging and splitting.
 - PDF compression.
 - PDF conversion.
-- DOCX document creation and editing.
+- DOCX document creation.
 - PPTX presentation creation.
 - Document preview.
+- Document export.
 
-### 3. Smart Storage Analyzer
+### 5. Duplicate Manager
+- Duplicate file detection.
+- Duplicate image detection.
+- Duplicate video detection.
+- File hash comparison.
+- Similar image detection.
+- Duplicate grouping.
+- Safe duplicate deletion.
+
+### 6. Smart Storage Analyzer
 - Storage usage visualization.
 - Category-wise storage breakdown.
 - Large file detection.
-- Duplicate file detection.
 - Empty folder detection.
+- Old download detection.
 - Storage cleanup suggestions.
+- Scan caching and performance improvements.
 - Intelligent storage management.
 
-### 4. File Conversion
+### 7. File Conversion
 - Image format conversion.
 - Document conversion.
 - Audio format conversion.
 - Video format conversion.
 - Batch conversion.
+- File compression.
 
-### 5. Advanced Search
+### 8. Advanced Search
 - Search by file type.
 - Search by file size.
 - Search by modification date.
 - Advanced filters.
+- Content search where supported.
+- Search history.
 - Faster file discovery.
-- Smart search improvements.
 
-### 6. Privacy & Security
+### 9. Privacy & Security
 - Secure folder options.
 - App lock.
 - Private file storage.
 - Protected access to sensitive files.
+- Encryption where supported.
+- Backup and restore.
 - Improved privacy controls.
 
-### 7. Premium Experience
+### 10. Premium Experience
 - Custom themes.
 - More interface customization.
 - Advanced file management tools.
 - Productivity-focused features.
 - Performance improvements.
+- Accessibility improvements.
+- Refined desktop and mobile layouts.
 
 ---
 
@@ -143,8 +181,8 @@ An integrated workspace for working with documents.
 
 | Platform | Status |
 |---|---|
-| Android | Implemented and tested |
-| Windows | Working prototype |
+| Android | Initial prototype released; stabilization and improvements ongoing |
+| Windows | Working prototype; improvements ongoing |
 
 ---
 
@@ -173,11 +211,17 @@ Released: 5 December 2026
 
 The first public prototype introduces the foundation of SmartVault, including its cross-platform interface, file browsing and core file management functionality.
 
-Development continues with a focus on Android stability, usability improvements and future productivity features.
+Development continues with a focus on stability, usability improvements and future productivity features.
 
 ---
 
 ## 🗺️ Development Roadmap
+
+For detailed development progress, completed milestones and upcoming features, see:
+
+**[View the Complete Development Roadmap](ROADMAP.md)**
+
+Major milestones:
 
 - [x] Initial Flutter application.
 - [x] Android build pipeline.
@@ -188,15 +232,17 @@ Development continues with a focus on Android stability, usability improvements 
 - [x] Android nested-folder navigation.
 - [x] Android core file management.
 - [x] Android search and bulk operations.
-- [x] Android testing.
 - [x] Initial public release — v0.1.0.
-- [ ] Further UI and experience improvements.
-- [ ] Advanced archive management.
+- [ ] Complete stabilization and build verification.
+- [ ] Operation Manager.
+- [ ] Advanced File Manager.
+- [ ] Archive Manager.
 - [ ] Document Studio.
+- [ ] Duplicate Manager.
 - [ ] Storage Analyzer enhancements.
-- [ ] Duplicate Finder.
-- [ ] File Conversion.
-- [ ] Advanced privacy and security tools.
+- [ ] File Conversion Studio.
+- [ ] Advanced Search.
+- [ ] Privacy and Security tools.
 - [ ] Premium customization features.
 
 ---
