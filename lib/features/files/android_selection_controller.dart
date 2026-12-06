@@ -13,29 +13,39 @@ class AndroidSelectionController extends ChangeNotifier {
   bool get hasSelection => _selectedPaths.isNotEmpty;
 
   bool isSelected(String path) {
-    return _selectedPaths.contains(path);
+    final normalized = _normalizePath(path);
+
+    return normalized != null &&
+        _selectedPaths.contains(normalized);
   }
 
   void toggle(String path) {
-    if (!_isValidPath(path)) return;
+    final normalized = _normalizePath(path);
 
-    if (!_selectedPaths.add(path)) {
-      _selectedPaths.remove(path);
+    if (normalized == null) return;
+
+    if (!_selectedPaths.add(normalized)) {
+      _selectedPaths.remove(normalized);
     }
 
     notifyListeners();
   }
 
   void select(String path) {
-    if (!_isValidPath(path)) return;
+    final normalized = _normalizePath(path);
 
-    if (_selectedPaths.add(path)) {
+    if (normalized == null) return;
+
+    if (_selectedPaths.add(normalized)) {
       notifyListeners();
     }
   }
 
   void deselect(String path) {
-    if (_selectedPaths.remove(path)) {
+    final normalized = _normalizePath(path);
+
+    if (normalized != null &&
+        _selectedPaths.remove(normalized)) {
       notifyListeners();
     }
   }
@@ -44,8 +54,10 @@ class AndroidSelectionController extends ChangeNotifier {
     var changed = false;
 
     for (final entry in entries) {
-      if (_isValidPath(entry.path)) {
-        changed = _selectedPaths.add(entry.path) || changed;
+      final normalized = _normalizePath(entry.path);
+
+      if (normalized != null) {
+        changed = _selectedPaths.add(normalized) || changed;
       }
     }
 
@@ -65,7 +77,11 @@ class AndroidSelectionController extends ChangeNotifier {
     var changed = false;
 
     for (final path in paths) {
-      changed = _selectedPaths.remove(path) || changed;
+      final normalized = _normalizePath(path);
+
+      if (normalized != null) {
+        changed = _selectedPaths.remove(normalized) || changed;
+      }
     }
 
     if (changed) {
@@ -73,9 +89,9 @@ class AndroidSelectionController extends ChangeNotifier {
     }
   }
 
-  bool _isValidPath(String path) {
+  String? _normalizePath(String path) {
     if (path.trim().isEmpty || path.contains('\u0000')) {
-      return false;
+      return null;
     }
 
     final normalized = path.replaceAll('\\', '/');
@@ -86,22 +102,30 @@ class AndroidSelectionController extends ChangeNotifier {
 
     if (normalized != root &&
         !normalized.startsWith('$root/')) {
-      return false;
+      return null;
     }
 
-    if (normalized == root) return true;
+    if (normalized == root) {
+      return root;
+    }
 
-    final relativePath = normalized.substring(root.length + 1);
+    var result = normalized;
+
+    while (result.endsWith('/')) {
+      result = result.substring(0, result.length - 1);
+    }
+
+    final relativePath = result.substring(root.length + 1);
     final segments = relativePath.split('/');
 
     for (final segment in segments) {
       if (segment.isEmpty ||
           segment == '.' ||
           segment == '..') {
-        return false;
+        return null;
       }
     }
 
-    return true;
+    return result;
   }
 }
