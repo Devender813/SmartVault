@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'file_operations_service.dart';
@@ -33,8 +32,7 @@ class WindowsFileActionsService {
   };
 
   static String _normalizePath(String path) {
-    var normalized = Directory(path).absolute.path
-        .replaceAll('\\', '/');
+    var normalized = Directory(path).absolute.path.replaceAll('\\', '/');
 
     while (normalized.length > 1 && normalized.endsWith('/')) {
       // Preserve Windows drive roots such as C:/
@@ -123,12 +121,10 @@ class WindowsFileActionsService {
     }
 
     if (entity is Directory) {
-      final sourcePrefix = sourcePath.endsWith('/')
-          ? sourcePath
-          : '$sourcePath/';
+      final sourcePrefix =
+          sourcePath.endsWith('/') ? sourcePath : '$sourcePath/';
 
-      if (targetPath == sourcePath ||
-          targetPath.startsWith(sourcePrefix)) {
+      if (targetPath == sourcePath || targetPath.startsWith(sourcePrefix)) {
         throw FileSystemException(
           'A folder cannot be copied or moved into itself or one of its subfolders.',
           destinationPath,
@@ -167,8 +163,7 @@ class WindowsFileActionsService {
   static Future<bool> copy(FileSystemEntity entity) async {
     await _ensureEntityExists(entity);
 
-    final destinationPath =
-        await FilePickerService.pickDirectory();
+    final destinationPath = await FilePickerService.pickDirectory();
 
     if (destinationPath == null) return false;
 
@@ -188,8 +183,7 @@ class WindowsFileActionsService {
   static Future<bool> move(FileSystemEntity entity) async {
     await _ensureEntityExists(entity);
 
-    final destinationPath =
-        await FilePickerService.pickDirectory();
+    final destinationPath = await FilePickerService.pickDirectory();
 
     if (destinationPath == null) return false;
 

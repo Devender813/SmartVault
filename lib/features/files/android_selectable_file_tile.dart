@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'android_shared_storage_service.dart';
@@ -106,9 +105,7 @@ class AndroidSelectableFileTile extends StatelessWidget {
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
-                color: selected
-                    ? const Color(0xFFAA96FF)
-                    : Colors.white38,
+                color: selected ? const Color(0xFFAA96FF) : Colors.white38,
                 size: 25,
               )
             : Icon(

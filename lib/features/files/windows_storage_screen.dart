@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -30,8 +29,7 @@ class WindowsStorageScreen extends StatefulWidget {
   });
 
   @override
-  State<WindowsStorageScreen> createState() =>
-      _WindowsStorageScreenState();
+  State<WindowsStorageScreen> createState() => _WindowsStorageScreenState();
 }
 
 class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
@@ -61,11 +59,9 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return entries;
   }
 
-  int get _folderCount =>
-      _filteredEntries.whereType<Directory>().length;
+  int get _folderCount => _filteredEntries.whereType<Directory>().length;
 
-  int get _fileCount =>
-      _filteredEntries.whereType<File>().length;
+  int get _fileCount => _filteredEntries.whereType<File>().length;
 
   @override
   void initState() {
@@ -84,8 +80,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     });
 
     try {
-      final locations =
-          await PlatformStorageService.getQuickAccessLocations();
+      final locations = await PlatformStorageService.getQuickAccessLocations();
 
       if (!mounted || requestId != _navigationRequestId) return;
 
@@ -183,9 +178,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         );
       }
 
-      final entries = await directory
-          .list(followLinks: false)
-          .toList();
+      final entries = await directory.list(followLinks: false).toList();
 
       if (!mounted || requestId != _navigationRequestId) return;
 
@@ -540,21 +533,15 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     final extension = entity.path.split('.').last.toLowerCase();
 
-    if ([
-      'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'
-    ].contains(extension)) {
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].contains(extension)) {
       return Icons.image_rounded;
     }
 
-    if ([
-      'mp4', 'mkv', 'mov', 'avi'
-    ].contains(extension)) {
+    if (['mp4', 'mkv', 'mov', 'avi'].contains(extension)) {
       return Icons.video_file_rounded;
     }
 
-    if ([
-      'mp3', 'wav', 'flac', 'aac'
-    ].contains(extension)) {
+    if (['mp3', 'wav', 'flac', 'aac'].contains(extension)) {
       return Icons.audio_file_rounded;
     }
 
@@ -562,15 +549,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       return Icons.picture_as_pdf_rounded;
     }
 
-    if ([
-      'doc', 'docx', 'txt', 'rtf'
-    ].contains(extension)) {
+    if (['doc', 'docx', 'txt', 'rtf'].contains(extension)) {
       return Icons.description_rounded;
     }
 
-    if ([
-      'zip', 'rar', '7z', 'tar', 'gz'
-    ].contains(extension)) {
+    if (['zip', 'rar', '7z', 'tar', 'gz'].contains(extension)) {
       return Icons.folder_zip_rounded;
     }
 
@@ -596,8 +579,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFF927CFF)
-                    .withValues(alpha: 0.14),
+                color: const Color(0xFF927CFF).withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
@@ -868,9 +850,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         actions: [
           IconButton(
             tooltip: 'Sort',
-            onPressed: _currentDirectory == null
-                ? null
-                : _showSortOptions,
+            onPressed: _currentDirectory == null ? null : _showSortOptions,
             icon: const Icon(Icons.sort_rounded),
           ),
           if (_currentDirectory != null)

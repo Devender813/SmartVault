@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class AndroidFolderBreadcrumbs extends StatelessWidget {
@@ -66,9 +65,7 @@ class AndroidFolderBreadcrumbs extends StatelessWidget {
           return Center(
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: isCurrent
-                  ? null
-                  : () => onNavigate(segment.value),
+              onTap: isCurrent ? null : () => onNavigate(segment.value),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 7,
@@ -88,13 +85,10 @@ class AndroidFolderBreadcrumbs extends StatelessWidget {
                     Text(
                       segment.key,
                       style: TextStyle(
-                        color: isCurrent
-                            ? Colors.white
-                            : Colors.white60,
+                        color: isCurrent ? Colors.white : Colors.white60,
                         fontSize: 13,
-                        fontWeight: isCurrent
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                        fontWeight:
+                            isCurrent ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
                   ],

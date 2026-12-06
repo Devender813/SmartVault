@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,8 +16,7 @@ class WindowsFileActionMenu extends StatefulWidget {
   });
 
   @override
-  State<WindowsFileActionMenu> createState() =>
-      _WindowsFileActionMenuState();
+  State<WindowsFileActionMenu> createState() => _WindowsFileActionMenuState();
 }
 
 class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
@@ -99,9 +97,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
       if (result.type != ResultType.done) {
         _showMessage(
           context,
-          result.message.isEmpty
-              ? 'Unable to open this file.'
-              : result.message,
+          result.message.isEmpty ? 'Unable to open this file.' : result.message,
         );
       }
     } catch (error) {
@@ -130,8 +126,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         } else if (bytes < 1024 * 1024 * 1024) {
           size = '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
         } else {
-          size =
-              '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+          size = '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
         }
 
         final extension = _name.contains('.')

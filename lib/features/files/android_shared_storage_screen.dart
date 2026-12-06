@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -41,11 +40,9 @@ class _AndroidSharedStorageScreenState
 
   late String _currentPath;
 
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
-  final AndroidSelectionController _selection =
-      AndroidSelectionController();
+  final AndroidSelectionController _selection = AndroidSelectionController();
 
   List<AndroidStorageEntry> _entries = [];
   List<AndroidStorageEntry> _searchResults = [];
@@ -101,8 +98,7 @@ class _AndroidSharedStorageScreenState
   String _normalizePath(String path) {
     var normalized = path.replaceAll('\\', '/');
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,
@@ -129,16 +125,12 @@ class _AndroidSharedStorageScreenState
       return true;
     }
 
-    final relativePath =
-        normalizedPath.substring(normalizedRoot.length + 1);
+    final relativePath = normalizedPath.substring(normalizedRoot.length + 1);
 
     final segments = relativePath.split('/');
 
     return segments.every(
-      (segment) =>
-          segment.isNotEmpty &&
-          segment != '.' &&
-          segment != '..',
+      (segment) => segment.isNotEmpty && segment != '.' && segment != '..',
     );
   }
 
@@ -146,15 +138,12 @@ class _AndroidSharedStorageScreenState
       _searchMode ? _searchResults : _entries;
 
   String get _folderName {
-    if (_normalizePath(_currentPath) ==
-        _normalizePath(_root)) {
+    if (_normalizePath(_currentPath) == _normalizePath(_root)) {
       return 'Internal storage';
     }
 
-    final segments = _currentPath
-        .split('/')
-        .where((segment) => segment.isNotEmpty)
-        .toList();
+    final segments =
+        _currentPath.split('/').where((segment) => segment.isNotEmpty).toList();
 
     return segments.isEmpty ? 'Folder' : segments.last;
   }
@@ -208,8 +197,7 @@ class _AndroidSharedStorageScreenState
     });
 
     try {
-      final entries =
-          await AndroidSharedStorageService.listFolder(
+      final entries = await AndroidSharedStorageService.listFolder(
         requestedPath,
       );
 
@@ -476,9 +464,7 @@ class _AndroidSharedStorageScreenState
   }
 
   Future<void> _goBack() async {
-    if (_bulkWorking ||
-        _normalizePath(_currentPath) ==
-            _normalizePath(_root)) {
+    if (_bulkWorking || _normalizePath(_currentPath) == _normalizePath(_root)) {
       return;
     }
 
@@ -563,10 +549,7 @@ class _AndroidSharedStorageScreenState
       initialValue: entry.name,
     );
 
-    if (!mounted ||
-        name == null ||
-        name.trim().isEmpty ||
-        name == entry.name) {
+    if (!mounted || name == null || name.trim().isEmpty || name == entry.name) {
       return;
     }
 
@@ -629,9 +612,7 @@ class _AndroidSharedStorageScreenState
 
     final paths = _selection.selectedPaths.toList();
 
-    if (paths.isEmpty ||
-        !await _confirmDelete(paths.length) ||
-        !mounted) {
+    if (paths.isEmpty || !await _confirmDelete(paths.length) || !mounted) {
       return;
     }
 
@@ -927,8 +908,7 @@ class _AndroidSharedStorageScreenState
     return PopScope(
       canPop: !_selection.hasSelection &&
           !_searchMode &&
-          _normalizePath(_currentPath) ==
-              _normalizePath(_root),
+          _normalizePath(_currentPath) == _normalizePath(_root),
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || _bulkWorking) return;
 
@@ -936,8 +916,7 @@ class _AndroidSharedStorageScreenState
           _selection.clear();
         } else if (_searchMode) {
           _toggleSearch();
-        } else if (_normalizePath(_currentPath) !=
-            _normalizePath(_root)) {
+        } else if (_normalizePath(_currentPath) != _normalizePath(_root)) {
           _goBack();
         }
       },
@@ -952,8 +931,7 @@ class _AndroidSharedStorageScreenState
                     ? _selection.clear
                     : _searchMode
                         ? _toggleSearch
-                        : _normalizePath(_currentPath) ==
-                                _normalizePath(_root)
+                        : _normalizePath(_currentPath) == _normalizePath(_root)
                             ? null
                             : _goBack,
             icon: Icon(
@@ -1069,8 +1047,7 @@ class _AndroidSharedStorageScreenState
                             ),
                           ),
                         )
-                      : _searchMode &&
-                              _searchController.text.trim().isEmpty
+                      : _searchMode && _searchController.text.trim().isEmpty
                           ? const Center(
                               child: Text(
                                 'Search all shared internal storage',

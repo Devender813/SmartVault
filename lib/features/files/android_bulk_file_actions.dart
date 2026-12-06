@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'android_shared_storage_service.dart';
@@ -112,17 +111,12 @@ class AndroidBulkFileActions {
   static List<String> _removeNestedSelections(
     Iterable<String> paths,
   ) {
-    final uniquePaths = paths
-        .map(_normalize)
-        .where((path) => path.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort((a, b) {
-        final lengthComparison = a.length.compareTo(b.length);
-        return lengthComparison != 0
-            ? lengthComparison
-            : a.compareTo(b);
-      });
+    final uniquePaths =
+        paths.map(_normalize).where((path) => path.isNotEmpty).toSet().toList()
+          ..sort((a, b) {
+            final lengthComparison = a.length.compareTo(b.length);
+            return lengthComparison != 0 ? lengthComparison : a.compareTo(b);
+          });
 
     final selectedParents = <String>[];
     final result = <String>[];
@@ -144,8 +138,7 @@ class AndroidBulkFileActions {
   static String _normalize(String path) {
     var normalized = path.replaceAll('\\', '/');
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,

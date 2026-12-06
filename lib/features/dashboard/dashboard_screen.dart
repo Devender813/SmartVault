@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -46,9 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              result.message.isEmpty
-                  ? 'Unable to open file.'
-                  : result.message,
+              result.message.isEmpty ? 'Unable to open file.' : result.message,
             ),
           ),
         );
@@ -122,12 +119,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: 28),
                     _buildSectionTitle('Storage Overview'),
                     const SizedBox(height: 14),
-
                     if (Platform.isAndroid)
                       const AndroidStorageOverviewCard()
                     else
                       _buildStorageCard(),
-
                     const SizedBox(height: 30),
                     _buildSectionTitle('Quick Access'),
                     const SizedBox(height: 14),

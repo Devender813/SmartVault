@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 class FileOperationsService {
@@ -245,9 +244,7 @@ class FileOperationsService {
     final sourcePath = _normalizePath(source.path);
     final destinationPath = _normalizePath(destination.path);
 
-    final childPrefix = sourcePath.endsWith('/')
-        ? sourcePath
-        : '$sourcePath/';
+    final childPrefix = sourcePath.endsWith('/') ? sourcePath : '$sourcePath/';
 
     if (sourcePath == destinationPath ||
         destinationPath.startsWith(childPrefix)) {
@@ -263,8 +260,7 @@ class FileOperationsService {
   }
 
   static String _normalizePath(String path) {
-    var normalized = Directory(path).absolute.path
-        .replaceAll('\\', '/');
+    var normalized = Directory(path).absolute.path.replaceAll('\\', '/');
 
     if (Platform.isWindows) {
       normalized = normalized.toLowerCase();
@@ -273,8 +269,7 @@ class FileOperationsService {
     final isDriveRoot = RegExp(r'^[a-zA-Z]:/$').hasMatch(normalized);
     final minimumLength = isDriveRoot ? 3 : 1;
 
-    while (normalized.length > minimumLength &&
-        normalized.endsWith('/')) {
+    while (normalized.length > minimumLength && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,

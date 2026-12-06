@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -107,13 +106,11 @@ class FileImportService {
     final hasExtension =
         extensionIndex > 0 && extensionIndex < originalName.length - 1;
 
-    final baseName = hasExtension
-        ? originalName.substring(0, extensionIndex)
-        : originalName;
+    final baseName =
+        hasExtension ? originalName.substring(0, extensionIndex) : originalName;
 
-    final extension = hasExtension
-        ? originalName.substring(extensionIndex)
-        : '';
+    final extension =
+        hasExtension ? originalName.substring(extensionIndex) : '';
 
     var targetName = originalName;
     var counter = 1;

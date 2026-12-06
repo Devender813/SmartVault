@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -30,8 +29,7 @@ class AndroidFolderPickerDialog extends StatefulWidget {
       _AndroidFolderPickerDialogState();
 }
 
-class _AndroidFolderPickerDialogState
-    extends State<AndroidFolderPickerDialog> {
+class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
   String get _root => AndroidSharedStorageService.storageRoot;
 
   late String _currentPath;
@@ -60,8 +58,7 @@ class _AndroidFolderPickerDialogState
     final normalized = _normalize(path);
     final root = _normalize(_root);
 
-    if (normalized != root &&
-        !normalized.startsWith('$root/')) {
+    if (normalized != root && !normalized.startsWith('$root/')) {
       return false;
     }
 
@@ -70,18 +67,14 @@ class _AndroidFolderPickerDialogState
     final relativePath = normalized.substring(root.length + 1);
 
     return relativePath.split('/').every(
-          (segment) =>
-              segment.isNotEmpty &&
-              segment != '.' &&
-              segment != '..',
+          (segment) => segment.isNotEmpty && segment != '.' && segment != '..',
         );
   }
 
   String _normalize(String path) {
     var normalized = path.replaceAll('\\', '/');
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,
@@ -96,10 +89,8 @@ class _AndroidFolderPickerDialogState
       return 'Internal storage';
     }
 
-    final parts = _currentPath
-        .split('/')
-        .where((part) => part.isNotEmpty)
-        .toList();
+    final parts =
+        _currentPath.split('/').where((part) => part.isNotEmpty).toList();
 
     return parts.isEmpty ? 'Folder' : parts.last;
   }
@@ -126,15 +117,12 @@ class _AndroidFolderPickerDialogState
     });
 
     try {
-      final entries =
-          await AndroidSharedStorageService.listFolder(path);
+      final entries = await AndroidSharedStorageService.listFolder(path);
 
       if (!mounted || request != _loadRequest) return;
 
       setState(() {
-        _folders = entries
-            .where((entry) => entry.isDirectory)
-            .toList();
+        _folders = entries.where((entry) => entry.isDirectory).toList();
         _loading = false;
       });
     } catch (error) {
@@ -163,8 +151,7 @@ class _AndroidFolderPickerDialogState
   }
 
   Future<void> _goUp() async {
-    if (_loading ||
-        _normalize(_currentPath) == _normalize(_root)) {
+    if (_loading || _normalize(_currentPath) == _normalize(_root)) {
       return;
     }
 
@@ -183,8 +170,7 @@ class _AndroidFolderPickerDialogState
 
   @override
   Widget build(BuildContext context) {
-    final atRoot =
-        _normalize(_currentPath) == _normalize(_root);
+    final atRoot = _normalize(_currentPath) == _normalize(_root);
 
     return PopScope(
       canPop: atRoot,
@@ -202,9 +188,7 @@ class _AndroidFolderPickerDialogState
           children: [
             IconButton(
               tooltip: 'Go up',
-              onPressed: atRoot || _loading || _error != null
-                  ? null
-                  : _goUp,
+              onPressed: atRoot || _loading || _error != null ? null : _goUp,
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             Expanded(

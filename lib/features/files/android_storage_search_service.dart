@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'android_shared_storage_service.dart';
@@ -26,9 +25,8 @@ class AndroidStorageSearchService {
       return [];
     }
 
-    final safeLimit = resultLimit > maximumResultLimit
-        ? maximumResultLimit
-        : resultLimit;
+    final safeLimit =
+        resultLimit > maximumResultLimit ? maximumResultLimit : resultLimit;
 
     final root = _normalize(
       AndroidSharedStorageService.storageRoot,
@@ -117,8 +115,7 @@ class AndroidStorageSearchService {
   static String _normalize(String path) {
     var normalized = path.replaceAll('\\', '/');
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,

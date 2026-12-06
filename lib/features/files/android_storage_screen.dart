@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -35,8 +34,7 @@ class AndroidStorageScreen extends StatefulWidget {
   });
 
   @override
-  State<AndroidStorageScreen> createState() =>
-      _AndroidStorageScreenState();
+  State<AndroidStorageScreen> createState() => _AndroidStorageScreenState();
 }
 
 class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
@@ -89,8 +87,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
     try {
       if (widget.documentsMode) {
-        final savedUri =
-            await AndroidFolderPreferences.getDocumentsFolderUri();
+        final savedUri = await AndroidFolderPreferences.getDocumentsFolderUri();
         final savedName =
             await AndroidFolderPreferences.getDocumentsFolderName();
 
@@ -107,12 +104,11 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       } else {
         final permissions = await _saf.persistedPermissions();
 
-        final readable = permissions
-            .where((permission) => permission.read)
-            .toList()
-          ..sort(
-            (a, b) => b.persistedTime.compareTo(a.persistedTime),
-          );
+        final readable =
+            permissions.where((permission) => permission.read).toList()
+              ..sort(
+                (a, b) => b.persistedTime.compareTo(a.persistedTime),
+              );
 
         for (final permission in readable) {
           final opened = await _loadFolder(permission.uri);
@@ -301,8 +297,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
   }
 
   int _compareEntries(SafDocumentFile a, SafDocumentFile b) {
-    if (_sortOption == AndroidSortOption.foldersFirst &&
-        a.isDir != b.isDir) {
+    if (_sortOption == AndroidSortOption.foldersFirst && a.isDir != b.isDir) {
       return a.isDir ? -1 : 1;
     }
 
@@ -424,8 +419,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         '_',
       );
 
-      destination =
-          '${cacheDirectory.path}${Platform.pathSeparator}'
+      destination = '${cacheDirectory.path}${Platform.pathSeparator}'
           '${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
       await AndroidStorageService.copyFileToCache(
@@ -439,9 +433,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
       if (result.type != ResultType.done) {
         _showMessage(
-          result.message.isEmpty
-              ? 'Unable to open this file.'
-              : result.message,
+          result.message.isEmpty ? 'Unable to open this file.' : result.message,
         );
       }
     } catch (error) {
@@ -1022,9 +1014,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                   folderNames: _breadcrumbNames,
                   onNavigate: _navigateToBreadcrumb,
                 ),
-              if (_selection.hasSelection &&
-                  !_loading &&
-                  _error == null)
+              if (_selection.hasSelection && !_loading && _error == null)
                 AndroidBulkSelectionActions(
                   selectedCount: _selection.selectedCount,
                   busy: _busy,

@@ -1,12 +1,10 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 class AndroidStoragePermission {
   AndroidStoragePermission._();
 
-  static const MethodChannel _channel =
-      MethodChannel('smartvault/storage');
+  static const MethodChannel _channel = MethodChannel('smartvault/storage');
 
   static bool get isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

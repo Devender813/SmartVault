@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 
 class AndroidStorageStats {
@@ -42,8 +41,7 @@ class AndroidStorageStats {
 class AndroidStorageStatsService {
   AndroidStorageStatsService._();
 
-  static const MethodChannel _channel =
-      MethodChannel('smartvault/storage');
+  static const MethodChannel _channel = MethodChannel('smartvault/storage');
 
   static Future<AndroidStorageStats> getStats() async {
     final result = await _channel.invokeMapMethod<String, dynamic>(

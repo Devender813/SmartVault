@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 class AndroidStorageEntry {
@@ -61,10 +60,7 @@ class AndroidSharedStorageService {
       final segments = relative.split('/');
 
       if (segments.any(
-        (segment) =>
-            segment.isEmpty ||
-            segment == '.' ||
-            segment == '..',
+        (segment) => segment.isEmpty || segment == '.' || segment == '..',
       )) {
         throw FileSystemException(
           'Invalid storage path.',
@@ -102,13 +98,10 @@ class AndroidSharedStorageService {
       );
     }
 
-    final relative = normalized == root
-        ? ''
-        : normalized.substring(root.length + 1);
+    final relative =
+        normalized == root ? '' : normalized.substring(root.length + 1);
 
-    final segments = relative.isEmpty
-        ? <String>[]
-        : relative.split('/');
+    final segments = relative.isEmpty ? <String>[] : relative.split('/');
 
     var current = root;
 
@@ -137,15 +130,11 @@ class AndroidSharedStorageService {
         );
       }
 
-      if (isLast &&
-          type == FileSystemEntityType.directory &&
-          !allowDirectory) {
+      if (isLast && type == FileSystemEntityType.directory && !allowDirectory) {
         throw FileSystemException('A file is required.', current);
       }
 
-      if (isLast &&
-          type == FileSystemEntityType.file &&
-          !allowFile) {
+      if (isLast && type == FileSystemEntityType.file && !allowFile) {
         throw FileSystemException('A folder is required.', current);
       }
 
@@ -236,14 +225,12 @@ class AndroidSharedStorageService {
     required String parentPath,
     required String folderName,
   }) async {
-    final safeParent =
-        await _resolveDestinationFolder(parentPath);
+    final safeParent = await _resolveDestinationFolder(parentPath);
 
     final name = _validateName(folderName);
     final folderPath = _join(safeParent, name);
 
-    if (await _entityType(folderPath) !=
-        FileSystemEntityType.notFound) {
+    if (await _entityType(folderPath) != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
         folderPath,
@@ -275,8 +262,7 @@ class AndroidSharedStorageService {
 
     final destination = _join(parent, name);
 
-    if (await _entityType(destination) !=
-        FileSystemEntityType.notFound) {
+    if (await _entityType(destination) != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
         destination,
@@ -341,8 +327,7 @@ class AndroidSharedStorageService {
     final name = source.split('/').last;
     final destinationPath = _join(destinationFolder, name);
 
-    if (await _entityType(destinationPath) !=
-        FileSystemEntityType.notFound) {
+    if (await _entityType(destinationPath) != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
         destinationPath,
@@ -381,8 +366,7 @@ class AndroidSharedStorageService {
     final folderName = source.split('/').last;
     final destinationPath = _join(destinationFolder, folderName);
 
-    if (await _entityType(destinationPath) !=
-        FileSystemEntityType.notFound) {
+    if (await _entityType(destinationPath) != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
         destinationPath,
@@ -425,8 +409,7 @@ class AndroidSharedStorageService {
       final name = safeEntity.split('/').last;
       final targetPath = _join(destination.path, name);
 
-      if (await _entityType(targetPath) !=
-          FileSystemEntityType.notFound) {
+      if (await _entityType(targetPath) != FileSystemEntityType.notFound) {
         throw FileSystemException(
           'An item with this name already exists.',
           targetPath,
@@ -476,8 +459,7 @@ class AndroidSharedStorageService {
     final name = source.split('/').last;
     final targetPath = _join(destinationFolder, name);
 
-    if (await _entityType(targetPath) !=
-        FileSystemEntityType.notFound) {
+    if (await _entityType(targetPath) != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'An item with this name already exists.',
         targetPath,
@@ -560,8 +542,7 @@ class AndroidSharedStorageService {
 
   static Future<void> _removePartialDirectory(String path) async {
     try {
-      if (await _entityType(path) ==
-          FileSystemEntityType.directory) {
+      if (await _entityType(path) == FileSystemEntityType.directory) {
         await Directory(path).delete(recursive: true);
       }
     } catch (_) {

@@ -3,11 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AndroidFolderPreferences {
   AndroidFolderPreferences._();
 
-  static const String _documentsUriKey =
-      'android_documents_folder_uri';
+  static const String _documentsUriKey = 'android_documents_folder_uri';
 
-  static const String _documentsNameKey =
-      'android_documents_folder_name';
+  static const String _documentsNameKey = 'android_documents_folder_name';
 
   static Future<void> saveDocumentsFolder({
     required String uri,

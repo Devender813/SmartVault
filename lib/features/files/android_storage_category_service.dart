@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 enum AndroidStorageCategory {
@@ -43,29 +42,71 @@ class AndroidStorageCategoryService {
   static const String _rootPath = '/storage/emulated/0';
 
   static const Set<String> _imageExtensions = {
-    'jpg', 'jpeg', 'png', 'gif', 'webp',
-    'bmp', 'heic', 'heif', 'tiff', 'svg',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'bmp',
+    'heic',
+    'heif',
+    'tiff',
+    'svg',
   };
 
   static const Set<String> _videoExtensions = {
-    'mp4', 'mkv', 'avi', 'mov', 'wmv',
-    'flv', 'webm', '3gp', 'mpeg', 'mpg',
+    'mp4',
+    'mkv',
+    'avi',
+    'mov',
+    'wmv',
+    'flv',
+    'webm',
+    '3gp',
+    'mpeg',
+    'mpg',
   };
 
   static const Set<String> _audioExtensions = {
-    'mp3', 'wav', 'aac', 'flac', 'ogg',
-    'm4a', 'wma', 'opus', 'mid', 'midi',
+    'mp3',
+    'wav',
+    'aac',
+    'flac',
+    'ogg',
+    'm4a',
+    'wma',
+    'opus',
+    'mid',
+    'midi',
   };
 
   static const Set<String> _documentExtensions = {
-    'pdf', 'doc', 'docx', 'xls', 'xlsx',
-    'ppt', 'pptx', 'txt', 'rtf', 'csv',
-    'odt', 'ods', 'odp', 'epub',
+    'pdf',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'ppt',
+    'pptx',
+    'txt',
+    'rtf',
+    'csv',
+    'odt',
+    'ods',
+    'odp',
+    'epub',
   };
 
   static const Set<String> _archiveExtensions = {
-    'zip', 'rar', '7z', 'tar', 'gz',
-    'bz2', 'xz', 'tgz', 'zst',
+    'zip',
+    'rar',
+    '7z',
+    'tar',
+    'gz',
+    'bz2',
+    'xz',
+    'tgz',
+    'zst',
   };
 
   static AndroidStorageCategory _categoryFor(String path) {
@@ -145,10 +186,8 @@ class AndroidStorageCategoryService {
             );
 
             if (type == FileSystemEntityType.directory) {
-              final name = entity.path
-                  .split(Platform.pathSeparator)
-                  .last
-                  .toLowerCase();
+              final name =
+                  entity.path.split(Platform.pathSeparator).last.toLowerCase();
 
               // Android/data and Android/obb are protected on
               // modern Android versions and are not scanned.

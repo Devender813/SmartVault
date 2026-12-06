@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'android_storage_permission.dart';
@@ -17,8 +16,7 @@ class AndroidStoragePermissionGate extends StatefulWidget {
 }
 
 class _AndroidStoragePermissionGateState
-    extends State<AndroidStoragePermissionGate>
-    with WidgetsBindingObserver {
+    extends State<AndroidStoragePermissionGate> with WidgetsBindingObserver {
   bool _checking = true;
   bool _granted = false;
   bool _openingSettings = false;
@@ -63,8 +61,7 @@ class _AndroidStoragePermissionGateState
       });
     }
 
-    final granted =
-        await AndroidStoragePermission.refreshPermission();
+    final granted = await AndroidStoragePermission.refreshPermission();
 
     if (!mounted || requestId != _checkRequestId) return;
 
@@ -128,8 +125,7 @@ class _AndroidStoragePermissionGateState
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFAA96FF)
-                        .withValues(alpha: 0.13),
+                    color: const Color(0xFFAA96FF).withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: const Icon(
@@ -164,8 +160,7 @@ class _AndroidStoragePermissionGateState
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed:
-                        _openingSettings ? null : _openSettings,
+                    onPressed: _openingSettings ? null : _openSettings,
                     icon: _openingSettings
                         ? const SizedBox(
                             width: 18,
@@ -192,9 +187,8 @@ class _AndroidStoragePermissionGateState
                 ),
                 const SizedBox(height: 12),
                 TextButton(
-                  onPressed: _checking || _openingSettings
-                      ? null
-                      : _checkPermission,
+                  onPressed:
+                      _checking || _openingSettings ? null : _checkPermission,
                   child: const Text(
                     'I have enabled permission — check again',
                     style: TextStyle(

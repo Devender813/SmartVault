@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -19,8 +18,7 @@ class FileExplorerScreen extends StatefulWidget {
   const FileExplorerScreen({super.key});
 
   @override
-  State<FileExplorerScreen> createState() =>
-      _FileExplorerScreenState();
+  State<FileExplorerScreen> createState() => _FileExplorerScreenState();
 }
 
 class _FileExplorerScreenState extends State<FileExplorerScreen> {
@@ -100,8 +98,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     });
 
     try {
-      final result =
-          await FileExplorerService.listDirectory(directory);
+      final result = await FileExplorerService.listDirectory(directory);
 
       if (!mounted) return;
 
@@ -162,9 +159,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
       if (result.type != ResultType.done) {
         _showMessage(
-          result.message.isEmpty
-              ? 'Unable to open this file.'
-              : result.message,
+          result.message.isEmpty ? 'Unable to open this file.' : result.message,
         );
       }
     } catch (error) {
@@ -180,10 +175,8 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
     }).toList();
 
     result.sort((a, b) {
-      final aName =
-          FileExplorerService.getName(a.path).toLowerCase();
-      final bName =
-          FileExplorerService.getName(b.path).toLowerCase();
+      final aName = FileExplorerService.getName(a.path).toLowerCase();
+      final bName = FileExplorerService.getName(b.path).toLowerCase();
 
       switch (sortOption) {
         case FileSortOption.nameAscending:
@@ -254,8 +247,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () =>
-                Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text('Create'),
           ),
         ],
@@ -311,8 +303,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () =>
-                Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: const Text('Rename'),
           ),
         ],
@@ -401,9 +392,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       await _refresh();
 
       _showMessage(
-        move
-            ? 'Item moved successfully.'
-            : 'Item copied successfully.',
+        move ? 'Item moved successfully.' : 'Item copied successfully.',
       );
     } catch (error) {
       _showMessage('Operation failed: $error');
@@ -771,15 +760,12 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                   const SizedBox(height: 8),
                               itemBuilder: (context, index) {
                                 final entity = visibleFiles[index];
-                                final isDirectory =
-                                    entity is Directory;
+                                final isDirectory = entity is Directory;
 
                                 return ListTile(
-                                  tileColor:
-                                      const Color(0xFF1B1C24),
+                                  tileColor: const Color(0xFF1B1C24),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   leading: Icon(
                                     isDirectory
@@ -811,15 +797,13 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                       : entity is File
                                           ? () => _openFile(entity)
                                           : null,
-                                  onLongPress: () =>
-                                      _showItemActions(entity),
+                                  onLongPress: () => _showItemActions(entity),
                                   trailing: IconButton(
                                     icon: const Icon(
                                       Icons.more_vert,
                                       color: Colors.white54,
                                     ),
-                                    onPressed: () =>
-                                        _showItemActions(entity),
+                                    onPressed: () => _showItemActions(entity),
                                   ),
                                 );
                               },

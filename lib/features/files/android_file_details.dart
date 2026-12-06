@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:saf/saf.dart';
 
@@ -85,9 +84,7 @@ class AndroidFileDetails {
                   ),
                 _detailRow(
                   'Modified',
-                  modified == null
-                      ? 'Unavailable'
-                      : _formatDate(modified),
+                  modified == null ? 'Unavailable' : _formatDate(modified),
                 ),
                 _detailRow(
                   'MIME type',

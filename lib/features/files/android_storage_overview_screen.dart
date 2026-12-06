@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'android_storage_stats_service.dart';
@@ -49,8 +48,7 @@ class _AndroidStorageOverviewScreenState
         _scanning = true;
       });
 
-      final categories =
-          await AndroidStorageCategoryService.scanStorage(
+      final categories = await AndroidStorageCategoryService.scanStorage(
         onProgress: (count) {
           if (!mounted) return;
 

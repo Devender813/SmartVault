@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class AndroidBulkSelectionActions extends StatelessWidget {
@@ -112,9 +111,7 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger
-        ? Colors.redAccent
-        : const Color(0xFFAA96FF);
+    final color = danger ? Colors.redAccent : const Color(0xFFAA96FF);
 
     return OutlinedButton(
       onPressed: onPressed,

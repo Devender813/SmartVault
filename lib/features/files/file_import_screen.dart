@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
@@ -200,9 +199,8 @@ class _FileImportScreenState extends State<FileImportScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
-                            onPressed: isImporting || isBrowsing
-                                ? null
-                                : _browseFiles,
+                            onPressed:
+                                isImporting || isBrowsing ? null : _browseFiles,
                             icon: isBrowsing
                                 ? const SizedBox(
                                     width: 18,
@@ -213,9 +211,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                                   )
                                 : const Icon(Icons.add),
                             label: Text(
-                              isBrowsing
-                                  ? 'Opening picker...'
-                                  : 'Browse Files',
+                              isBrowsing ? 'Opening picker...' : 'Browse Files',
                             ),
                           ),
                         ),
@@ -224,8 +220,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   ),
                   const SizedBox(height: 25),
                   Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
                         'Selected Files',
@@ -321,9 +316,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: selectedFiles.isEmpty ||
-                          isImporting ||
-                          isBrowsing
+                  onPressed: selectedFiles.isEmpty || isImporting || isBrowsing
                       ? null
                       : _importFiles,
                   icon: isImporting
@@ -344,8 +337,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF927CFF),
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        const Color(0xFF41404D),
+                    disabledBackgroundColor: const Color(0xFF41404D),
                   ),
                 ),
               ),

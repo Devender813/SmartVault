@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'android_shared_storage_service.dart';
@@ -79,9 +78,8 @@ class AndroidGridFileTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = entry.isDirectory
-        ? const Color(0xFFAA96FF)
-        : Colors.lightBlueAccent;
+    final iconColor =
+        entry.isDirectory ? const Color(0xFFAA96FF) : Colors.lightBlueAccent;
 
     return GestureDetector(
       onTap: onTap,
@@ -143,9 +141,7 @@ class AndroidGridFileTile extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: selected
-                      ? const Color(0xFFAA96FF)
-                      : Colors.white54,
+                  color: selected ? const Color(0xFFAA96FF) : Colors.white54,
                   size: 21,
                 ),
               )

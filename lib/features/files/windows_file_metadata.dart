@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -12,12 +11,10 @@ class WindowsFileMetadata extends StatefulWidget {
   });
 
   @override
-  State<WindowsFileMetadata> createState() =>
-      _WindowsFileMetadataState();
+  State<WindowsFileMetadata> createState() => _WindowsFileMetadataState();
 }
 
-class _WindowsFileMetadataState
-    extends State<WindowsFileMetadata> {
+class _WindowsFileMetadataState extends State<WindowsFileMetadata> {
   FileStat? _stat;
   bool _loading = true;
   int _requestId = 0;
@@ -99,9 +96,7 @@ class _WindowsFileMetadataState
       return 'Date unavailable';
     }
 
-    final size = widget.entity is File
-        ? _formatSize(_stat!.size)
-        : '';
+    final size = widget.entity is File ? _formatSize(_stat!.size) : '';
 
     final modified = _formatDate(_stat!.modified);
 

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import 'android_shared_storage_service.dart';
@@ -15,8 +14,7 @@ class AndroidSelectionController extends ChangeNotifier {
   bool isSelected(String path) {
     final normalized = _normalizePath(path);
 
-    return normalized != null &&
-        _selectedPaths.contains(normalized);
+    return normalized != null && _selectedPaths.contains(normalized);
   }
 
   void toggle(String path) {
@@ -44,8 +42,7 @@ class AndroidSelectionController extends ChangeNotifier {
   void deselect(String path) {
     final normalized = _normalizePath(path);
 
-    if (normalized != null &&
-        _selectedPaths.remove(normalized)) {
+    if (normalized != null && _selectedPaths.remove(normalized)) {
       notifyListeners();
     }
   }
@@ -100,8 +97,7 @@ class AndroidSelectionController extends ChangeNotifier {
         .replaceAll('\\', '/')
         .replaceAll(RegExp(r'/+$'), '');
 
-    if (normalized != root &&
-        !normalized.startsWith('$root/')) {
+    if (normalized != root && !normalized.startsWith('$root/')) {
       return null;
     }
 
@@ -119,9 +115,7 @@ class AndroidSelectionController extends ChangeNotifier {
     final segments = relativePath.split('/');
 
     for (final segment in segments) {
-      if (segment.isEmpty ||
-          segment == '.' ||
-          segment == '..') {
+      if (segment.isEmpty || segment == '.' || segment == '..') {
         return null;
       }
     }

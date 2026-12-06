@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -46,15 +45,13 @@ class DashboardService {
       );
     }
 
-    await for (final entity
-        in root.list(recursive: true, followLinks: false)) {
+    await for (final entity in root.list(recursive: true, followLinks: false)) {
       if (entity is! File) continue;
 
       try {
         final stat = await entity.stat();
 
-        final normalizedPath =
-            entity.path.replaceAll('\\', '/');
+        final normalizedPath = entity.path.replaceAll('\\', '/');
         final name = normalizedPath.split('/').last;
 
         final dashboardFile = DashboardFile(
