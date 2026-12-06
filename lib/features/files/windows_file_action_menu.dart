@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -256,10 +257,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
       await _performOperation(
         context,
-        operation: () => WindowsFileActionsService.rename(
-          entity,
-          trimmedName,
-        ),
+        operation: () async {
+          await WindowsFileActionsService.rename(entity, trimmedName);
+          return true;
+        },
         successMessage: 'Renamed successfully.',
       );
     } finally {
