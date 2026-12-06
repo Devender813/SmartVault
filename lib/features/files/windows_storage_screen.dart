@@ -47,6 +47,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   String _searchQuery = '';
   FileSortOption _sortOption = FileSortOption.foldersFirst;
 
+  int _navigationRequestId = 0;
+
+  final Map<String, FileStat> _fileStats = {};
+
   List<FileSystemEntity> get _filteredEntries {
     final entries = _entries.where((entry) {
       final name = _name(entry).toLowerCase();
@@ -70,6 +74,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   }
 
   Future<void> _loadLocations() async {
+    final requestId = ++_navigationRequestId;
+
+    if (!mounted) return;
+
     setState(() {
       _loading = true;
       _error = null;
@@ -79,36 +87,36 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final locations =
           await PlatformStorageService.getQuickAccessLocations();
 
+      if (!mounted || requestId != _navigationRequestId) return;
+
       final drives = await _getAvailableDrives();
 
-      if (!mounted) return;
+      if (!mounted || requestId != _navigationRequestId) return;
 
       setState(() {
         _locations = locations;
         _drives = drives;
+        _loading = false;
+        _title = 'This PC';
+        _currentDirectory = null;
+        _entries = [];
+        _fileStats.clear();
+        _searchQuery = '';
       });
 
       if (widget.initialLocationName != null) {
-        final location = locations.where(
+        final matches = locations.where(
           (item) =>
               item.name.toLowerCase() ==
               widget.initialLocationName!.toLowerCase(),
         );
 
-        if (location.isNotEmpty) {
-          await _openLocation(location.first);
-          return;
+        if (matches.isNotEmpty) {
+          await _openLocation(matches.first);
         }
       }
-
-      setState(() {
-        _loading = false;
-        _title = 'This PC';
-        _currentDirectory = null;
-        _entries = [];
-      });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _navigationRequestId) return;
 
       setState(() {
         _loading = false;
@@ -154,6 +162,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     Directory directory, {
     String? title,
   }) async {
+    final requestId = ++_navigationRequestId;
+
+    if (!mounted) return;
+
     setState(() {
       _loading = true;
       _error = null;
@@ -161,6 +173,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     try {
       final exists = await directory.exists();
+
+      if (!mounted || requestId != _navigationRequestId) return;
 
       if (!exists) {
         throw FileSystemException(
@@ -173,7 +187,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           .list(followLinks: false)
           .toList();
 
-      if (!mounted) return;
+      if (!mounted || requestId != _navigationRequestId) return;
 
       setState(() {
         _currentDirectory = directory;
@@ -181,9 +195,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         _title = title ?? _name(directory);
         _loading = false;
         _searchQuery = '';
+        _fileStats.clear();
       });
+
+      await _loadEntryStats(entries, requestId);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestId != _navigationRequestId) return;
 
       setState(() {
         _loading = false;
@@ -192,15 +209,44 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
+  Future<void> _loadEntryStats(
+    List<FileSystemEntity> entries,
+    int requestId,
+  ) async {
+    final results = await Future.wait(
+      entries.map((entry) async {
+        try {
+          return MapEntry(entry.path, await entry.stat());
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
+
+    if (!mounted || requestId != _navigationRequestId) return;
+
+    setState(() {
+      for (final result in results) {
+        if (result != null) {
+          _fileStats[result.key] = result.value;
+        }
+      }
+    });
+  }
+
   Future<void> _navigateToPath(String path) async {
     final target = Directory(path);
-
-    if (_currentDirectory != null &&
-        _currentDirectory!.path != target.path) {
-      _history.add(_currentDirectory!);
-    }
+    final previous = _currentDirectory;
 
     await _openDirectory(target);
+
+    if (!mounted) return;
+
+    if (_currentDirectory?.path == target.path &&
+        previous != null &&
+        previous.path != target.path) {
+      _history.add(previous);
+    }
   }
 
   Future<void> _refreshCurrentDirectory() async {
@@ -251,19 +297,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   }
 
   int _fileSize(FileSystemEntity entity) {
-    try {
-      return entity.statSync().size;
-    } catch (_) {
-      return 0;
-    }
+    return _fileStats[entity.path]?.size ?? 0;
   }
 
   DateTime _modifiedTime(FileSystemEntity entity) {
-    try {
-      return entity.statSync().modified;
-    } catch (_) {
-      return DateTime.fromMillisecondsSinceEpoch(0);
-    }
+    return _fileStats[entity.path]?.modified ??
+        DateTime.fromMillisecondsSinceEpoch(0);
   }
 
   String get _sortLabel {
@@ -371,7 +410,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     nameController.dispose();
 
-    if (name == null || name.trim().isEmpty) return;
+    if (!mounted || name == null || name.trim().isEmpty) return;
     if (_currentDirectory == null) return;
 
     try {
@@ -379,6 +418,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         parent: _currentDirectory!,
         name: name,
       );
+
+      if (!mounted) return;
 
       await _refreshCurrentDirectory();
 
@@ -398,25 +439,43 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _openEntry(FileSystemEntity entry) async {
     if (entry is Directory) {
-      _history.add(_currentDirectory!);
+      final previous = _currentDirectory;
+
       await _openDirectory(entry);
+
+      if (!mounted) return;
+
+      if (_currentDirectory?.path == entry.path &&
+          previous != null &&
+          previous.path != entry.path) {
+        _history.add(previous);
+      }
+
       return;
     }
 
     if (entry is File) {
-      final result = await OpenFilex.open(entry.path);
+      try {
+        final result = await OpenFilex.open(entry.path);
 
-      if (!mounted) return;
+        if (!mounted) return;
 
-      if (result.type != ResultType.done) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result.message.isEmpty
-                  ? 'Unable to open this file.'
-                  : result.message,
+        if (result.type != ResultType.done) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                result.message.isEmpty
+                    ? 'Unable to open this file.'
+                    : result.message,
+              ),
             ),
-          ),
+          );
+        }
+      } catch (error) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Unable to open file: $error')),
         );
       }
     }
@@ -424,17 +483,29 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _goBack() async {
     if (_history.isNotEmpty) {
-      final previous = _history.removeLast();
+      final previous = _history.last;
+
       await _openDirectory(previous);
+
+      if (!mounted) return;
+
+      if (_currentDirectory?.path == previous.path) {
+        _history.removeLast();
+      }
+
       return;
     }
+
+    ++_navigationRequestId;
 
     setState(() {
       _currentDirectory = null;
       _entries = [];
+      _fileStats.clear();
       _title = 'This PC';
       _searchQuery = '';
       _error = null;
+      _loading = false;
     });
   }
 
@@ -827,5 +898,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   ? _buildQuickAccess()
                   : _buildFileList(),
     );
+  }
+
+  @override
+  void dispose() {
+    _navigationRequestId++;
+    super.dispose();
   }
 }
