@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -21,8 +20,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
   final OperationTransferTransaction _transaction =
       OperationTransferTransaction();
 
-  final OperationRecoveryJournal _journal =
-      OperationRecoveryJournal.instance;
+  final OperationRecoveryJournal _journal = OperationRecoveryJournal.instance;
 
   final Set<String> _internalProtectedPaths = {};
 
@@ -55,11 +53,9 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     _ensureJournalAvailable();
 
-    final supportDirectory =
-        await getApplicationSupportDirectory();
+    final supportDirectory = await getApplicationSupportDirectory();
 
-    final importStaging =
-        await FileImportService.getStagingDirectory();
+    final importStaging = await FileImportService.getStagingDirectory();
 
     final paths = <String>{
       importStaging.path,
@@ -73,8 +69,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       ),
     };
 
-    final resolvedSupport =
-        await supportDirectory.resolveSymbolicLinks();
+    final resolvedSupport = await supportDirectory.resolveSymbolicLinks();
 
     paths.add(
       OperationPathUtils.join(
@@ -107,8 +102,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
   }
 
   void _ensureJournalAvailable() {
-    if (!_journal.isInitialized ||
-        _journal.isWriteBlocked) {
+    if (!_journal.isInitialized || _journal.isWriteBlocked) {
       throw const OperationValidationException(
         'The recovery journal is unavailable. '
         'Filesystem changes are blocked.',
@@ -179,8 +173,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       OperationPathUtils.validatePath(
         item.source,
         backend,
-        allowRoot:
-            request.type == OperationType.createFolder,
+        allowRoot: request.type == OperationType.createFolder,
       );
 
       if (request.type == OperationType.createFolder) {
@@ -214,13 +207,11 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     final speedMeter = TransferSpeedMeter();
 
-    final items =
-        OperationPathUtils.removeNestedSelections(
+    final items = OperationPathUtils.removeNestedSelections(
       request.items,
     );
 
-    state.skippedItems =
-        request.items.length - items.length;
+    state.skippedItems = request.items.length - items.length;
 
     context.start();
 
@@ -234,14 +225,12 @@ class DirectFilesystemExecutor extends OperationExecutor {
         completedItems: state.completedItems,
         failedItems: state.failures.length,
         skippedItems: state.skippedItems,
-        recoveryRequiredItems:
-            state.recoveryItems.length,
-        bytesPerSecond:
-            transferring && !controller.isPaused
-                ? speedMeter.update(
-                    state.processedBytes,
-                  )
-                : 0,
+        recoveryRequiredItems: state.recoveryItems.length,
+        bytesPerSecond: transferring && !controller.isPaused
+            ? speedMeter.update(
+                state.processedBytes,
+              )
+            : 0,
         currentItem: currentItem,
       );
     }
@@ -272,15 +261,12 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
       report();
 
-      for (var index = 0;
-          index < items.length;
-          index++) {
+      for (var index = 0; index < items.length; index++) {
         await context.checkpoint();
 
         final item = items[index];
 
-        final previousBytes =
-            state.processedBytes;
+        final previousBytes = state.processedBytes;
 
         report(
           currentItem: item.name,
@@ -295,8 +281,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
             item: item,
             context: context,
             onBytes: (bytes, currentFile) {
-              state.processedBytes =
-                  previousBytes + bytes;
+              state.processedBytes = previousBytes + bytes;
 
               report(
                 currentItem: currentFile,
@@ -313,8 +298,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
               }
 
               report(
-                currentItem:
-                    '${_phaseLabel(phase)}: '
+                currentItem: '${_phaseLabel(phase)}: '
                     '${item.name}',
               );
             },
@@ -392,8 +376,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
               OperationFailure(
                 source: pending.source,
                 name: pending.name,
-                message:
-                    'Not attempted because an '
+                message: 'Not attempted because an '
                     'earlier operation requires '
                     'recovery or the recovery '
                     'journal is unavailable.',
@@ -444,8 +427,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
           destination: record.destinationPath,
           recoveryRecordId: record.id,
           message: message,
-          destinationPublished:
-              record.destinationPublished,
+          destinationPublished: record.destinationPublished,
           // Historical verification does not
           // prove the current file is unchanged.
           destinationVerified: false,
@@ -498,8 +480,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     // Protect staging, history and recovery data,
     // including parent folders that could remove
     // these directories through recursive actions.
-    for (final protectedPath
-        in _internalProtectedPaths) {
+    for (final protectedPath in _internalProtectedPaths) {
       if (_matchesProtectedPath(
         path,
         protectedPath,
@@ -517,8 +498,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     // SAF uses document URIs rather than normal
     // filesystem paths and is handled separately.
     for (final record in _journal.pendingRecords) {
-      if (record.backend ==
-          OperationBackend.androidSaf) {
+      if (record.backend == OperationBackend.androidSaf) {
         continue;
       }
 
@@ -577,12 +557,9 @@ class DirectFilesystemExecutor extends OperationExecutor {
     String resolved;
 
     if (type == FileSystemEntityType.file) {
-      resolved =
-          await File(path).resolveSymbolicLinks();
-    } else if (type ==
-        FileSystemEntityType.directory) {
-      resolved =
-          await Directory(path).resolveSymbolicLinks();
+      resolved = await File(path).resolveSymbolicLinks();
+    } else if (type == FileSystemEntityType.directory) {
+      resolved = await Directory(path).resolveSymbolicLinks();
     } else {
       throw FileSystemException(
         'Protected path verification requires '
@@ -609,11 +586,9 @@ class DirectFilesystemExecutor extends OperationExecutor {
       includeAncestors: false,
     );
 
-    final resolvedParent =
-        await parent.resolveSymbolicLinks();
+    final resolvedParent = await parent.resolveSymbolicLinks();
 
-    final resolvedTarget =
-        OperationPathUtils.join(
+    final resolvedTarget = OperationPathUtils.join(
       resolvedParent,
       OperationPathUtils.basename(path),
     );
@@ -630,8 +605,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     if (type == FileSystemEntityType.file ||
         type == FileSystemEntityType.directory) {
       await _ensureExistingPathProtected(path);
-    } else if (type !=
-        FileSystemEntityType.notFound) {
+    } else if (type != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'Unsafe destination filesystem type.',
         path,
@@ -649,8 +623,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       await controller.checkpoint();
 
       try {
-        final type =
-            await OperationPathUtils.ensureSafeEntity(
+        final type = await OperationPathUtils.ensureSafeEntity(
           item.source,
           backend,
         );
@@ -659,13 +632,11 @@ class DirectFilesystemExecutor extends OperationExecutor {
           item.source,
         );
 
-        final entity =
-            type == FileSystemEntityType.directory
-                ? Directory(item.source)
-                : File(item.source);
+        final entity = type == FileSystemEntityType.directory
+            ? Directory(item.source)
+            : File(item.source);
 
-        total +=
-            await FileTransferEngine.calculateSize(
+        total += await FileTransferEngine.calculateSize(
           entity,
           controller: controller,
         );
@@ -689,12 +660,10 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     _ensureJournalAvailable();
 
-    if (context.request.type !=
-        OperationType.createFolder) {
+    if (context.request.type != OperationType.createFolder) {
       _ensureRecoverySafePath(item.source);
 
-      final type =
-          await OperationPathUtils.ensureSafeEntity(
+      final type = await OperationPathUtils.ensureSafeEntity(
         item.source,
         backend,
       );
@@ -703,8 +672,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
         item.source,
       );
 
-      final isDirectory =
-          type == FileSystemEntityType.directory;
+      final isDirectory = type == FileSystemEntityType.directory;
 
       if (isDirectory != item.isDirectory) {
         throw const OperationValidationException(
@@ -764,8 +732,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     required TransactionProgressCallback onBytes,
     required TransactionPhaseCallback onPhase,
   }) async {
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       item.source,
       backend,
     );
@@ -774,8 +741,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       item.source,
     );
 
-    final isDirectory =
-        sourceType == FileSystemEntityType.directory;
+    final isDirectory = sourceType == FileSystemEntityType.directory;
 
     if (item.isDirectory != isDirectory) {
       throw const OperationValidationException(
@@ -783,8 +749,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       );
     }
 
-    final destinationFolder =
-        context.request.destination!;
+    final destinationFolder = context.request.destination!;
 
     await OperationPathUtils.validateTransferFolder(
       source: item.source,
@@ -801,30 +766,25 @@ class DirectFilesystemExecutor extends OperationExecutor {
       item.source,
     );
 
-    String destinationPath =
-        OperationPathUtils.join(
+    String destinationPath = OperationPathUtils.join(
       destinationFolder,
       name,
     );
 
-    final sameDestination =
-        OperationPathUtils.samePath(
+    final sameDestination = OperationPathUtils.samePath(
       item.source,
       destinationPath,
     );
 
     bool replaceExisting = false;
 
-    final existingType =
-        await FileSystemEntity.type(
+    final existingType = await FileSystemEntity.type(
       destinationPath,
       followLinks: false,
     );
 
-    if (sameDestination ||
-        existingType != FileSystemEntityType.notFound) {
-      final decision =
-          await context.resolveConflict(
+    if (sameDestination || existingType != FileSystemEntityType.notFound) {
+      final decision = await context.resolveConflict(
         source: item.source,
         destination: destinationPath,
         name: name,
@@ -836,8 +796,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
           return const _ItemOutcome.skipped();
 
         case OperationConflictPolicy.keepBoth:
-          destinationPath =
-              await OperationPathUtils.findAvailableName(
+          destinationPath = await OperationPathUtils.findAvailableName(
             destinationFolder: destinationFolder,
             originalName: name,
             isDirectory: isDirectory,
@@ -927,8 +886,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     if (result.requiresRecovery ||
         !result.destinationPublished ||
         !result.destinationVerified ||
-        (context.request.type == OperationType.move &&
-            !result.sourceRemoved)) {
+        (context.request.type == OperationType.move && !result.sourceRemoved)) {
       return _ItemOutcome.requiresRecovery(
         OperationRecoveryItem(
           source: item.source,
@@ -938,10 +896,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
           message: result.warning ??
               'Transfer requires additional '
                   'finalization.',
-          destinationPublished:
-              result.destinationPublished,
-          destinationVerified:
-              result.destinationVerified,
+          destinationPublished: result.destinationPublished,
+          destinationVerified: result.destinationVerified,
           sourceRemoved: result.sourceRemoved,
         ),
       );
@@ -954,8 +910,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     OperationItem item,
     OperationExecutionContext context,
   ) async {
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       item.source,
       backend,
     );
@@ -966,8 +921,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     final newName = context.request.newName!;
 
-    final parent =
-        await OperationPathUtils.ensureDestination(
+    final parent = await OperationPathUtils.ensureDestination(
       Directory(item.source).parent.path,
       backend,
     );
@@ -1002,21 +956,18 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     await context.checkpoint();
 
-    final existing =
-        await FileSystemEntity.type(
+    final existing = await FileSystemEntity.type(
       destination,
       followLinks: false,
     );
 
-    if (existing !=
-        FileSystemEntityType.notFound) {
+    if (existing != FileSystemEntityType.notFound) {
       throw const OperationValidationException(
         'An item with this name already exists.',
       );
     }
 
-    final currentType =
-        await OperationPathUtils.ensureSafeEntity(
+    final currentType = await OperationPathUtils.ensureSafeEntity(
       item.source,
       backend,
     );
@@ -1035,14 +986,12 @@ class DirectFilesystemExecutor extends OperationExecutor {
       destination,
     );
 
-    final finalDestinationType =
-        await FileSystemEntity.type(
+    final finalDestinationType = await FileSystemEntity.type(
       destination,
       followLinks: false,
     );
 
-    if (finalDestinationType !=
-        FileSystemEntityType.notFound) {
+    if (finalDestinationType != FileSystemEntityType.notFound) {
       throw const OperationValidationException(
         'The rename destination now exists.',
       );
@@ -1069,8 +1018,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     OperationItem item,
     OperationExecutionContext context,
   ) async {
-    final parent =
-        await OperationPathUtils.ensureDestination(
+    final parent = await OperationPathUtils.ensureDestination(
       item.source,
       backend,
     );
@@ -1094,14 +1042,12 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     await context.checkpoint();
 
-    final existing =
-        await FileSystemEntity.type(
+    final existing = await FileSystemEntity.type(
       path,
       followLinks: false,
     );
 
-    if (existing !=
-        FileSystemEntityType.notFound) {
+    if (existing != FileSystemEntityType.notFound) {
       throw const OperationValidationException(
         'An item with this name already exists.',
       );
