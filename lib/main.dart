@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'features/files/android_storage_permission_gate.dart';
 
 import 'features/operations/android_saf_executor.dart';
 import 'features/operations/direct_filesystem_executor.dart';
+import 'features/operations/file_import_executor.dart';
 import 'features/operations/operation_executor.dart';
 import 'features/operations/operation_manager.dart';
 import 'features/operations/operation_models.dart';
@@ -23,7 +25,8 @@ class SmartVaultApp extends StatefulWidget {
   const SmartVaultApp({super.key});
 
   @override
-  State<SmartVaultApp> createState() => _SmartVaultAppState();
+  State<SmartVaultApp> createState() =>
+      _SmartVaultAppState();
 }
 
 class _SmartVaultAppState extends State<SmartVaultApp>
@@ -35,10 +38,12 @@ class _SmartVaultAppState extends State<SmartVaultApp>
   String? _initializationError;
 
   bool get _isAndroid =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
 
   bool get _isWindows =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.windows;
 
   @override
   void initState() {
@@ -59,12 +64,21 @@ class _SmartVaultAppState extends State<SmartVaultApp>
     if (_isAndroid) {
       registry.register(
         DirectFilesystemExecutor(
-          backend: OperationBackend.androidSharedStorage,
+          backend:
+              OperationBackend.androidSharedStorage,
         ),
       );
 
       registry.register(
         AndroidSafExecutor(),
+      );
+    }
+
+    // Register the dedicated import backend
+    // on both supported platforms.
+    if (_isAndroid || _isWindows) {
+      registry.register(
+        FileImportExecutor(),
       );
     }
 
@@ -80,7 +94,8 @@ class _SmartVaultAppState extends State<SmartVaultApp>
 
     try {
       if (_isAndroid || _isWindows) {
-        await OperationRecoveryJournal.instance.initialize();
+        await OperationRecoveryJournal.instance
+            .initialize();
       }
     } catch (error) {
       errors.add(
@@ -142,7 +157,8 @@ class _SmartVaultAppState extends State<SmartVaultApp>
     return ThemeData(
       brightness: Brightness.dark,
       useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFF101116),
+      scaffoldBackgroundColor:
+          const Color(0xFF101116),
       colorScheme: const ColorScheme.dark(
         primary: Color(0xFF927CFF),
         secondary: Color(0xFFAA96FF),
@@ -150,18 +166,21 @@ class _SmartVaultAppState extends State<SmartVaultApp>
         onSurface: Color(0xFFF5F5F7),
         error: Color(0xFFFF7474),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme:
+          const ProgressIndicatorThemeData(
         color: Color(0xFF927CFF),
         linearTrackColor: Color(0xFF292A35),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF292A35),
+        backgroundColor:
+            const Color(0xFF292A35),
         contentTextStyle: const TextStyle(
           color: Color(0xFFF5F5F7),
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius:
+              BorderRadius.circular(12),
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -201,7 +220,8 @@ class _SmartVaultAppState extends State<SmartVaultApp>
         home: FutureBuilder<void>(
           future: _initialization,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
+            if (snapshot.connectionState !=
+                ConnectionState.done) {
               return const _SmartVaultStartupScreen();
             }
 
@@ -218,7 +238,8 @@ class _SmartVaultAppState extends State<SmartVaultApp>
 ///
 /// The manager remains alive while users
 /// navigate between screens.
-class OperationManagerScope extends InheritedNotifier<OperationManager> {
+class OperationManagerScope
+    extends InheritedNotifier<OperationManager> {
   const OperationManagerScope({
     super.key,
     required OperationManager manager,
@@ -228,8 +249,9 @@ class OperationManagerScope extends InheritedNotifier<OperationManager> {
   static OperationManager of(
     BuildContext context,
   ) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<OperationManagerScope>();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<
+            OperationManagerScope>();
 
     if (scope == null || scope.notifier == null) {
       throw StateError(
@@ -243,8 +265,9 @@ class OperationManagerScope extends InheritedNotifier<OperationManager> {
   static OperationManager read(
     BuildContext context,
   ) {
-    final scope =
-        context.getInheritedWidgetOfExactType<OperationManagerScope>();
+    final scope = context
+        .getInheritedWidgetOfExactType<
+            OperationManagerScope>();
 
     if (scope == null || scope.notifier == null) {
       throw StateError(
@@ -259,12 +282,14 @@ class OperationManagerScope extends InheritedNotifier<OperationManager> {
     BuildContext context,
   ) {
     return context
-        .dependOnInheritedWidgetOfExactType<OperationManagerScope>()
+        .dependOnInheritedWidgetOfExactType<
+            OperationManagerScope>()
         ?.notifier;
   }
 }
 
-class _SmartVaultStartupScreen extends StatelessWidget {
+class _SmartVaultStartupScreen
+    extends StatelessWidget {
   const _SmartVaultStartupScreen();
 
   @override
@@ -326,7 +351,8 @@ class _SmartVaultStartupScreen extends StatelessWidget {
   }
 }
 
-class _OperationStartupWarning extends StatefulWidget {
+class _OperationStartupWarning
+    extends StatefulWidget {
   final String message;
 
   final Widget child;
@@ -341,7 +367,8 @@ class _OperationStartupWarning extends StatefulWidget {
       _OperationStartupWarningState();
 }
 
-class _OperationStartupWarningState extends State<_OperationStartupWarning> {
+class _OperationStartupWarningState
+    extends State<_OperationStartupWarning> {
   bool _dismissed = false;
 
   void _showDetails() {
