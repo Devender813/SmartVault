@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:saf/saf.dart';
 
@@ -22,12 +21,10 @@ class AndroidFileActionMenu extends StatefulWidget {
   });
 
   @override
-  State<AndroidFileActionMenu> createState() =>
-      _AndroidFileActionMenuState();
+  State<AndroidFileActionMenu> createState() => _AndroidFileActionMenuState();
 }
 
-class _AndroidFileActionMenuState
-    extends State<AndroidFileActionMenu> {
+class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
   static const _surface = Color(0xFF1B1C24);
   static const _primary = Color(0xFF927CFF);
   static const _accent = Color(0xFFAA96FF);
@@ -47,8 +44,7 @@ class _AndroidFileActionMenuState
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          backgroundColor:
-              const Color(0xFF292A35),
+          backgroundColor: const Color(0xFF292A35),
           content: Text(message),
         ),
       );
@@ -57,8 +53,7 @@ class _AndroidFileActionMenuState
   bool _managerAvailable() {
     if (!mounted) return false;
 
-    final manager =
-        OperationManagerScope.read(context);
+    final manager = OperationManagerScope.read(context);
 
     if (!manager.isInitialized) {
       _showMessage(
@@ -113,9 +108,7 @@ class _AndroidFileActionMenuState
       selectedEntry.uri,
     );
 
-    if (uri == null ||
-        uri.scheme != 'content' ||
-        uri.authority.isEmpty) {
+    if (uri == null || uri.scheme != 'content' || uri.authority.isEmpty) {
       throw ArgumentError(
         'Invalid Android document URI.',
       );
@@ -125,8 +118,7 @@ class _AndroidFileActionMenuState
       source: selectedEntry.uri,
       name: selectedEntry.name,
       isDirectory: selectedEntry.isDir,
-      sizeBytes: selectedEntry.isDir ||
-              selectedEntry.length < 0
+      sizeBytes: selectedEntry.isDir || selectedEntry.length < 0
           ? null
           : selectedEntry.length,
     );
@@ -142,12 +134,10 @@ class _AndroidFileActionMenuState
       return false;
     }
 
-    final manager =
-        OperationManagerScope.read(context);
+    final manager = OperationManagerScope.read(context);
 
     final navigator = Navigator.of(context);
-    final messenger =
-        ScaffoldMessenger.of(context);
+    final messenger = ScaffoldMessenger.of(context);
 
     try {
       final request = OperationRequest(
@@ -157,8 +147,7 @@ class _AndroidFileActionMenuState
         items: [item],
         destination: destination,
         newName: newName,
-        conflictPolicy:
-            OperationConflictPolicy.ask,
+        conflictPolicy: OperationConflictPolicy.ask,
       );
 
       manager.enqueue(request);
@@ -167,8 +156,7 @@ class _AndroidFileActionMenuState
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            backgroundColor:
-                const Color(0xFF292A35),
+            backgroundColor: const Color(0xFF292A35),
             content: Text(
               '${request.title} added '
               'to Operation Center.',
@@ -181,8 +169,7 @@ class _AndroidFileActionMenuState
 
                 navigator.push<void>(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        const OperationCenterScreen(),
+                    builder: (_) => const OperationCenterScreen(),
                   ),
                 );
               },
@@ -228,8 +215,7 @@ class _AndroidFileActionMenuState
         context: context,
         builder: (dialogContext) {
           void submit() {
-            if (formKey.currentState?.validate() !=
-                true) {
+            if (formKey.currentState?.validate() != true) {
               return;
             }
 
@@ -242,8 +228,7 @@ class _AndroidFileActionMenuState
           return AlertDialog(
             backgroundColor: _surface,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20),
             ),
             title: const Row(
               children: [
@@ -259,8 +244,7 @@ class _AndroidFileActionMenuState
               key: formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'Enter a new name for this item.',
@@ -277,16 +261,13 @@ class _AndroidFileActionMenuState
                     onChanged: (value) {
                       enteredName = value;
                     },
-                    onFieldSubmitted: (_) =>
-                        submit(),
+                    onFieldSubmitted: (_) => submit(),
                     decoration: InputDecoration(
                       labelText: 'New name',
                       filled: true,
-                      fillColor:
-                          const Color(0xFF24252E),
+                      fillColor: const Color(0xFF24252E),
                       border: OutlineInputBorder(
-                        borderRadius:
-                            BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
@@ -295,8 +276,7 @@ class _AndroidFileActionMenuState
             ),
             actions: [
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext),
+                onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Cancel'),
               ),
               FilledButton(
@@ -341,8 +321,7 @@ class _AndroidFileActionMenuState
           return AlertDialog(
             backgroundColor: _surface,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20),
             ),
             title: const Row(
               children: [
@@ -359,8 +338,7 @@ class _AndroidFileActionMenuState
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'The following item will be '
@@ -373,13 +351,10 @@ class _AndroidFileActionMenuState
                   const SizedBox(height: 14),
                   Container(
                     width: double.infinity,
-                    padding:
-                        const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color:
-                          const Color(0xFF29232B),
-                      borderRadius:
-                          BorderRadius.circular(12),
+                      color: const Color(0xFF29232B),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _danger.withValues(
                           alpha: 0.15,
@@ -400,13 +375,11 @@ class _AndroidFileActionMenuState
                           child: Text(
                             selectedEntry.name,
                             maxLines: 3,
-                            overflow:
-                                TextOverflow.ellipsis,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 13,
-                              fontWeight:
-                                  FontWeight.w500,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -482,11 +455,9 @@ class _AndroidFileActionMenuState
     final selectedEntry = entry;
 
     await _runPreparation(() async {
-      final item =
-          _toOperationItem(selectedEntry);
+      final item = _toOperationItem(selectedEntry);
 
-      final destination =
-          await _saf.pickDirectory(
+      final destination = await _saf.pickDirectory(
         writePermission: true,
         persistablePermission: true,
       );
@@ -497,8 +468,7 @@ class _AndroidFileActionMenuState
 
       final destinationUri = destination.uri;
 
-      final parsedUri =
-          Uri.tryParse(destinationUri);
+      final parsedUri = Uri.tryParse(destinationUri);
 
       if (parsedUri == null ||
           parsedUri.scheme != 'content' ||
@@ -519,17 +489,14 @@ class _AndroidFileActionMenuState
         return;
       }
 
-      await AndroidStorageService
-          .ensureAccessibleFolder(
+      await AndroidStorageService.ensureAccessibleFolder(
         destinationUri,
       );
 
       if (!mounted) return;
 
       _enqueueOperation(
-        type: move
-            ? OperationType.move
-            : OperationType.copy,
+        type: move ? OperationType.move : OperationType.copy,
         item: item,
         destination: destinationUri,
       );
@@ -566,25 +533,20 @@ class _AndroidFileActionMenuState
 
   @override
   Widget build(BuildContext context) {
-    final manager =
-        OperationManagerScope.maybeOf(context);
+    final manager = OperationManagerScope.maybeOf(context);
 
-    final canModify =
-        !_busy &&
+    final canModify = !_busy &&
         manager != null &&
         manager.isInitialized &&
         !manager.isPersistenceBlocked;
 
     return PopupMenuButton<String>(
-      tooltip: _busy
-          ? 'Preparing operation...'
-          : 'File actions',
+      tooltip: _busy ? 'Preparing operation...' : 'File actions',
       enabled: !_busy,
       color: const Color(0xFF242530),
       elevation: 8,
       shape: RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(
           color: Colors.white.withValues(
             alpha: 0.06,
@@ -704,9 +666,7 @@ class _MenuItem extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: !enabled || isDestructive
-                  ? color
-                  : Colors.white70,
+              color: !enabled || isDestructive ? color : Colors.white70,
               fontSize: 13,
             ),
           ),
