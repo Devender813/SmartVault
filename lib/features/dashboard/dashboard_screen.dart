@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,12 +20,10 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() =>
-      _DashboardScreenState();
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState
-    extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> {
   late Future<DashboardData> dashboardFuture;
 
   @override
@@ -37,8 +34,7 @@ class _DashboardScreenState
   }
 
   void _loadDashboard() {
-    dashboardFuture =
-        DashboardService.loadDashboardData();
+    dashboardFuture = DashboardService.loadDashboardData();
   }
 
   Future<void> _refreshDashboard() async {
@@ -63,9 +59,7 @@ class _DashboardScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              result.message.isEmpty
-                  ? 'Unable to open file.'
-                  : result.message,
+              result.message.isEmpty ? 'Unable to open file.' : result.message,
             ),
           ),
         );
@@ -124,8 +118,7 @@ class _DashboardScreenState
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            const FileImportScreen(),
+        builder: (_) => const FileImportScreen(),
       ),
     );
 
@@ -138,8 +131,7 @@ class _DashboardScreenState
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            const OperationCenterScreen(),
+        builder: (_) => const OperationCenterScreen(),
       ),
     );
 
@@ -151,12 +143,9 @@ class _DashboardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:
-          const Color(0xFF101116),
-      floatingActionButton:
-          FloatingActionButton.extended(
-        backgroundColor:
-            const Color(0xFF927CFF),
+      backgroundColor: const Color(0xFF101116),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF927CFF),
         foregroundColor: Colors.white,
         onPressed: _openImportScreen,
         icon: const Icon(Icons.add),
@@ -167,65 +156,46 @@ class _DashboardScreenState
           color: const Color(0xFF927CFF),
           onRefresh: _refreshDashboard,
           child: CustomScrollView(
-            physics:
-                const AlwaysScrollableScrollPhysics(),
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverPadding(
-                padding:
-                    const EdgeInsets.fromLTRB(
+                padding: const EdgeInsets.fromLTRB(
                   20,
                   24,
                   20,
                   110,
                 ),
                 sliver: SliverList(
-                  delegate:
-                      SliverChildListDelegate([
+                  delegate: SliverChildListDelegate([
                     _buildHeader(),
-
                     const SizedBox(height: 28),
-
                     _buildSectionTitle(
                       'Storage Overview',
                     ),
-
                     const SizedBox(height: 14),
-
                     if (Platform.isAndroid)
                       const AndroidStorageOverviewCard()
                     else
                       _buildStorageCard(),
-
                     const SizedBox(height: 30),
-
                     _buildSectionTitle(
                       'File Operations',
                     ),
-
                     const SizedBox(height: 14),
-
                     _DashboardOperationCard(
                       onTap: _openOperationCenter,
                     ),
-
                     const SizedBox(height: 30),
-
                     _buildSectionTitle(
                       'Quick Access',
                     ),
-
                     const SizedBox(height: 14),
-
                     _buildQuickAccess(),
-
                     const SizedBox(height: 30),
-
                     _buildSectionTitle(
                       'Recent Files',
                     ),
-
                     const SizedBox(height: 14),
-
                     _buildRecentFiles(),
                   ]),
                 ),
@@ -244,10 +214,8 @@ class _DashboardScreenState
           height: 48,
           width: 48,
           decoration: BoxDecoration(
-            color: const Color(0xFF927CFF)
-                .withValues(alpha: 0.15),
-            borderRadius:
-                BorderRadius.circular(15),
+            color: const Color(0xFF927CFF).withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(15),
           ),
           child: const Icon(
             Icons.shield_rounded,
@@ -255,13 +223,10 @@ class _DashboardScreenState
             size: 28,
           ),
         ),
-
         const SizedBox(width: 13),
-
         const Expanded(
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'SmartVault',
@@ -282,11 +247,9 @@ class _DashboardScreenState
             ],
           ),
         ),
-
         _OperationHeaderButton(
           onTap: _openOperationCenter,
         ),
-
         IconButton(
           onPressed: _refreshDashboard,
           icon: const Icon(
@@ -314,8 +277,7 @@ class _DashboardScreenState
     return FutureBuilder<DashboardData>(
       future: dashboardFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState ==
-            ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return _storageContainer(
             const Center(
               child: CircularProgressIndicator(
@@ -325,8 +287,7 @@ class _DashboardScreenState
           );
         }
 
-        if (snapshot.hasError ||
-            !snapshot.hasData) {
+        if (snapshot.hasError || !snapshot.hasData) {
           return _storageContainer(
             const Text(
               'Unable to load storage information.',
@@ -341,8 +302,7 @@ class _DashboardScreenState
 
         return _storageContainer(
           Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Row(
                 children: [
@@ -361,9 +321,7 @@ class _DashboardScreenState
                   ),
                 ],
               ),
-
               const SizedBox(height: 18),
-
               Text(
                 DashboardService.formatBytes(
                   data.usedBytes,
@@ -374,9 +332,7 @@ class _DashboardScreenState
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 7),
-
               Text(
                 '${data.totalFiles} files stored in SmartVault',
                 style: const TextStyle(
@@ -384,26 +340,19 @@ class _DashboardScreenState
                   fontSize: 13,
                 ),
               ),
-
               const SizedBox(height: 18),
-
               ClipRRect(
-                borderRadius:
-                    BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(10),
                 child: const LinearProgressIndicator(
                   value: 1,
                   minHeight: 6,
-                  backgroundColor:
-                      Color(0xFF30313B),
-                  valueColor:
-                      AlwaysStoppedAnimation(
+                  backgroundColor: Color(0xFF30313B),
+                  valueColor: AlwaysStoppedAnimation(
                     Color(0xFF927CFF),
                   ),
                 ),
               ),
-
               const SizedBox(height: 10),
-
               const Text(
                 'Showing usage of SmartVault app files only',
                 style: TextStyle(
@@ -424,8 +373,7 @@ class _DashboardScreenState
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFF1B1C24),
-        borderRadius:
-            BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: Colors.white.withValues(
             alpha: 0.05,
@@ -439,18 +387,16 @@ class _DashboardScreenState
   Widget _buildQuickAccess() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns =
-            constraints.maxWidth >= 1000
-                ? 4
-                : constraints.maxWidth >= 650
-                    ? 3
-                    : 2;
+        final columns = constraints.maxWidth >= 1000
+            ? 4
+            : constraints.maxWidth >= 650
+                ? 3
+                : 2;
 
         return GridView.count(
           crossAxisCount: columns,
           shrinkWrap: true,
-          physics:
-              const NeverScrollableScrollPhysics(),
+          physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           mainAxisExtent: 132,
@@ -461,14 +407,12 @@ class _DashboardScreenState
               subtitle: 'Browse your files',
               onTap: () => _openFileBrowser(),
             ),
-
             _QuickAccessTile(
               icon: Icons.upload_file_rounded,
               title: 'Import Files',
               subtitle: 'Add new files',
               onTap: _openImportScreen,
             ),
-
             _QuickAccessTile(
               icon: Icons.description_rounded,
               title: 'Documents',
@@ -477,7 +421,6 @@ class _DashboardScreenState
                 documentsMode: true,
               ),
             ),
-
             _QuickAccessTile(
               icon: Icons.copy_all_rounded,
               title: 'Duplicates',
@@ -496,8 +439,7 @@ class _DashboardScreenState
     return FutureBuilder<DashboardData>(
       future: dashboardFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState ==
-            ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
             padding: EdgeInsets.all(24),
             child: Center(
@@ -508,15 +450,13 @@ class _DashboardScreenState
           );
         }
 
-        if (snapshot.hasError ||
-            !snapshot.hasData) {
+        if (snapshot.hasError || !snapshot.hasData) {
           return _emptyRecentFiles(
             'Could not load recent files.',
           );
         }
 
-        final recentFiles =
-            snapshot.data!.recentFiles;
+        final recentFiles = snapshot.data!.recentFiles;
 
         if (recentFiles.isEmpty) {
           return _emptyRecentFiles(
@@ -527,8 +467,7 @@ class _DashboardScreenState
         return Column(
           children: recentFiles.map((file) {
             return Padding(
-              padding:
-                  const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.only(bottom: 9),
               child: _RecentFileTile(
                 name: file.name,
                 size: DashboardService.formatBytes(
@@ -549,8 +488,7 @@ class _DashboardScreenState
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: const Color(0xFF1B1C24),
-        borderRadius:
-            BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
         message,
@@ -564,8 +502,7 @@ class _DashboardScreenState
   }
 }
 
-class _OperationHeaderButton
-    extends StatelessWidget {
+class _OperationHeaderButton extends StatelessWidget {
   final VoidCallback onTap;
 
   const _OperationHeaderButton({
@@ -574,24 +511,19 @@ class _OperationHeaderButton
 
   @override
   Widget build(BuildContext context) {
-    final manager =
-        OperationManagerScope.maybeOf(context);
+    final manager = OperationManagerScope.maybeOf(context);
 
     if (manager == null) {
       return const SizedBox.shrink();
     }
 
-    final count =
-        manager.activeOperations.length;
+    final count = manager.activeOperations.length;
 
-    final needsAttention =
-        manager.attentionRequiredCount > 0 ||
-            manager.activeOperations.any(
-              (operation) =>
-                  operation.status ==
-                  OperationStatus.waitingForConflict,
-            ) ||
-            manager.persistenceError != null;
+    final needsAttention = manager.attentionRequiredCount > 0 ||
+        manager.activeOperations.any(
+          (operation) => operation.status == OperationStatus.waitingForConflict,
+        ) ||
+        manager.persistenceError != null;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -607,7 +539,6 @@ class _OperationHeaderButton
             size: 26,
           ),
         ),
-
         if (count > 0 || needsAttention)
           Positioned(
             top: 3,
@@ -618,8 +549,7 @@ class _OperationHeaderButton
                   minWidth: 17,
                   minHeight: 17,
                 ),
-                padding:
-                    const EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: 4,
                   vertical: 2,
                 ),
@@ -627,11 +557,9 @@ class _OperationHeaderButton
                   color: needsAttention
                       ? const Color(0xFFFFC078)
                       : const Color(0xFF927CFF),
-                  borderRadius:
-                      BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color:
-                        const Color(0xFF101116),
+                    color: const Color(0xFF101116),
                     width: 1.5,
                   ),
                 ),
@@ -656,8 +584,7 @@ class _OperationHeaderButton
   }
 }
 
-class _DashboardOperationCard
-    extends StatelessWidget {
+class _DashboardOperationCard extends StatelessWidget {
   final VoidCallback onTap;
 
   const _DashboardOperationCard({
@@ -672,8 +599,7 @@ class _DashboardOperationCard
 
   @override
   Widget build(BuildContext context) {
-    final manager =
-        OperationManagerScope.maybeOf(context);
+    final manager = OperationManagerScope.maybeOf(context);
 
     if (manager == null) {
       return const SizedBox.shrink();
@@ -683,24 +609,18 @@ class _DashboardOperationCard
 
     final activeCount = manager.activeOperations
         .where(
-          (operation) =>
-              operation.status !=
-              OperationStatus.queued,
+          (operation) => operation.status != OperationStatus.queued,
         )
         .length;
 
     final queuedCount = manager.queuedCount;
 
-    final attentionCount =
-        manager.attentionRequiredCount;
+    final attentionCount = manager.attentionRequiredCount;
 
-    final hasConflict =
-        active?.status ==
-            OperationStatus.waitingForConflict;
+    final hasConflict = active?.status == OperationStatus.waitingForConflict;
 
     final hasPersistenceError =
-        manager.persistenceError != null ||
-            manager.isPersistenceBlocked;
+        manager.persistenceError != null || manager.isPersistenceBlocked;
 
     return Container(
       width: double.infinity,
@@ -713,8 +633,7 @@ class _DashboardOperationCard
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius:
-            BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: _accent.withValues(
             alpha: 0.14,
@@ -723,17 +642,14 @@ class _DashboardOperationCard
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius:
-            BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
           onTap: onTap,
-          borderRadius:
-              BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20),
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
@@ -744,8 +660,7 @@ class _DashboardOperationCard
                         color: _accent.withValues(
                           alpha: 0.13,
                         ),
-                        borderRadius:
-                            BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(13),
                       ),
                       child: const Icon(
                         Icons.swap_horiz_rounded,
@@ -753,21 +668,17 @@ class _DashboardOperationCard
                         size: 26,
                       ),
                     ),
-
                     const SizedBox(width: 12),
-
                     const Expanded(
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Operation Center',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 16,
-                              fontWeight:
-                                  FontWeight.w700,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           SizedBox(height: 4),
@@ -781,7 +692,6 @@ class _DashboardOperationCard
                         ],
                       ),
                     ),
-
                     const Icon(
                       Icons.chevron_right_rounded,
                       color: _accent,
@@ -789,9 +699,7 @@ class _DashboardOperationCard
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 22),
-
                 Row(
                   children: [
                     Expanded(
@@ -801,20 +709,15 @@ class _DashboardOperationCard
                         color: _accent,
                       ),
                     ),
-
                     _buildCounterDivider(),
-
                     Expanded(
                       child: _buildCounter(
                         label: 'Queued',
                         count: queuedCount,
-                        color:
-                            const Color(0xFF78B8FF),
+                        color: const Color(0xFF78B8FF),
                       ),
                     ),
-
                     _buildCounterDivider(),
-
                     Expanded(
                       child: _buildCounter(
                         label: 'Attention',
@@ -824,52 +727,37 @@ class _DashboardOperationCard
                     ),
                   ],
                 ),
-
                 if (active != null) ...[
                   const SizedBox(height: 18),
-
                   _buildActiveOperation(active),
                 ] else ...[
                   const SizedBox(height: 18),
-
                   _buildIdleState(
                     queuedCount: queuedCount,
                   ),
                 ],
-
                 if (hasConflict)
                   _buildAlert(
-                    icon:
-                        Icons.warning_amber_rounded,
-                    message:
-                        'A transfer needs your decision. '
+                    icon: Icons.warning_amber_rounded,
+                    message: 'A transfer needs your decision. '
                         'Open Operation Center to continue.',
                   ),
-
                 if (attentionCount > 0)
                   _buildAlert(
-                    icon:
-                        Icons.warning_amber_rounded,
-                    message:
-                        '$attentionCount '
+                    icon: Icons.warning_amber_rounded,
+                    message: '$attentionCount '
                         '${attentionCount == 1 ? 'operation needs' : 'operations need'}'
                         ' inspection.',
                   ),
-
                 if (hasPersistenceError)
                   _buildAlert(
-                    icon:
-                        Icons.error_outline_rounded,
-                    message:
-                        'Operation history storage '
+                    icon: Icons.error_outline_rounded,
+                    message: 'Operation history storage '
                         'requires attention.',
                   ),
-
                 const SizedBox(height: 16),
-
                 Row(
-                  mainAxisAlignment:
-                      MainAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     const Text(
                       'View operations',
@@ -879,9 +767,7 @@ class _DashboardOperationCard
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-
                     const SizedBox(width: 5),
-
                     const Icon(
                       Icons.arrow_forward_rounded,
                       color: _accent,
@@ -912,9 +798,7 @@ class _DashboardOperationCard
             fontWeight: FontWeight.w700,
           ),
         ),
-
         const SizedBox(height: 4),
-
         Text(
           label,
           maxLines: 1,
@@ -950,8 +834,7 @@ class _DashboardOperationCard
         color: Colors.black.withValues(
           alpha: 0.15,
         ),
-        borderRadius:
-            BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -959,32 +842,24 @@ class _DashboardOperationCard
             hasQueued
                 ? Icons.schedule_rounded
                 : Icons.check_circle_outline_rounded,
-            color: hasQueued
-                ? const Color(0xFF78B8FF)
-                : const Color(0xFF69D6A0),
+            color:
+                hasQueued ? const Color(0xFF78B8FF) : const Color(0xFF69D6A0),
             size: 21,
           ),
-
           const SizedBox(width: 10),
-
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  hasQueued
-                      ? 'Operations queued'
-                      : 'No active operations',
+                  hasQueued ? 'Operations queued' : 'No active operations',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   hasQueued
                       ? 'Waiting for execution.'
@@ -1007,25 +882,15 @@ class _DashboardOperationCard
   ) {
     final progress = operation.progress;
 
-    final progressValue =
-        progress.byteProgress ??
-            progress.itemProgress;
+    final progressValue = progress.byteProgress ?? progress.itemProgress;
 
-    final statusColor =
-        _statusColor(operation.status);
+    final statusColor = _statusColor(operation.status);
 
-    final isPreparing =
-        operation.status ==
-            OperationStatus.preparing;
+    final isPreparing = operation.status == OperationStatus.preparing;
 
-    final isRunning =
-        operation.status ==
-            OperationStatus.running;
+    final isRunning = operation.status == OperationStatus.running;
 
-    final indeterminate =
-        isPreparing ||
-            (isRunning &&
-                progressValue == null);
+    final indeterminate = isPreparing || (isRunning && progressValue == null);
 
     return Container(
       width: double.infinity,
@@ -1034,8 +899,7 @@ class _DashboardOperationCard
         color: Colors.black.withValues(
           alpha: 0.18,
         ),
-        borderRadius:
-            BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(13),
         border: Border.all(
           color: Colors.white.withValues(
             alpha: 0.04,
@@ -1043,8 +907,7 @@ class _DashboardOperationCard
         ),
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
@@ -1055,15 +918,12 @@ class _DashboardOperationCard
                 color: _accent,
                 size: 19,
               ),
-
               const SizedBox(width: 8),
-
               Expanded(
                 child: Text(
                   operation.request.title,
                   maxLines: 1,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -1071,16 +931,13 @@ class _DashboardOperationCard
                   ),
                 ),
               ),
-
               const SizedBox(width: 8),
-
               Flexible(
                 child: Text(
                   operation.statusLabel,
                   textAlign: TextAlign.end,
                   maxLines: 2,
-                  overflow:
-                      TextOverflow.ellipsis,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: statusColor,
                     fontSize: 11,
@@ -1090,43 +947,31 @@ class _DashboardOperationCard
               ),
             ],
           ),
-
           if (progress.currentItem != null) ...[
             const SizedBox(height: 9),
-
             Text(
               progress.currentItem!,
               maxLines: 1,
-              overflow:
-                  TextOverflow.ellipsis,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: _muted,
                 fontSize: 11,
               ),
             ),
           ],
-
           const SizedBox(height: 14),
-
           ClipRRect(
-            borderRadius:
-                BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               minHeight: 6,
-              value: indeterminate
-                  ? null
-                  : progressValue ?? 0,
-              backgroundColor:
-                  const Color(0xFF30313B),
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(
+              value: indeterminate ? null : progressValue ?? 0,
+              backgroundColor: const Color(0xFF30313B),
+              valueColor: AlwaysStoppedAnimation<Color>(
                 statusColor,
               ),
             ),
           ),
-
           const SizedBox(height: 8),
-
           Row(
             children: [
               Expanded(
@@ -1138,9 +983,7 @@ class _DashboardOperationCard
                   ),
                 ),
               ),
-
-              if (!indeterminate &&
-                  progressValue != null)
+              if (!indeterminate && progressValue != null)
                 Text(
                   '${(progressValue * 100).toStringAsFixed(0)}%',
                   style: TextStyle(
@@ -1151,13 +994,10 @@ class _DashboardOperationCard
                 ),
             ],
           ),
-
-          if (operation.capabilities
-                  .supportsByteProgress &&
+          if (operation.capabilities.supportsByteProgress &&
               operation.request.isTransfer &&
               isRunning) ...[
             const SizedBox(height: 12),
-
             Wrap(
               spacing: 12,
               runSpacing: 8,
@@ -1168,9 +1008,7 @@ class _DashboardOperationCard
                     Icons.speed_rounded,
                     '${DashboardService.formatBytes(progress.bytesPerSecond.round())}/s',
                   ),
-
-                if (progress.estimatedRemaining !=
-                    null)
+                if (progress.estimatedRemaining != null)
                   _buildMetric(
                     Icons.schedule_rounded,
                     '${_formatDuration(progress.estimatedRemaining!)} left',
@@ -1195,9 +1033,7 @@ class _DashboardOperationCard
           color: _muted,
           size: 14,
         ),
-
         const SizedBox(width: 5),
-
         Text(
           label,
           style: const TextStyle(
@@ -1221,21 +1057,17 @@ class _DashboardOperationCard
         color: _warning.withValues(
           alpha: 0.09,
         ),
-        borderRadius:
-            BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
             icon,
             color: _warning,
             size: 18,
           ),
-
           const SizedBox(width: 8),
-
           Expanded(
             child: Text(
               message,
@@ -1253,8 +1085,7 @@ class _DashboardOperationCard
   String _progressLabel(
     OperationProgress progress,
   ) {
-    if (progress.totalBytes != null &&
-        progress.totalBytes! > 0) {
+    if (progress.totalBytes != null && progress.totalBytes! > 0) {
       return '${DashboardService.formatBytes(progress.processedBytes)}'
           ' / '
           '${DashboardService.formatBytes(progress.totalBytes!)}';
@@ -1267,11 +1098,9 @@ class _DashboardOperationCard
   String _formatDuration(Duration duration) {
     final hours = duration.inHours;
 
-    final minutes =
-        duration.inMinutes.remainder(60);
+    final minutes = duration.inMinutes.remainder(60);
 
-    final seconds =
-        duration.inSeconds.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
 
     if (hours > 0) {
       return '${hours}h ${minutes}m';
@@ -1288,20 +1117,11 @@ class _DashboardOperationCard
     OperationType type,
   ) {
     return switch (type) {
-      OperationType.copy =>
-        Icons.copy_rounded,
-
-      OperationType.move =>
-        Icons.drive_file_move_outline,
-
-      OperationType.delete =>
-        Icons.delete_outline_rounded,
-
-      OperationType.rename =>
-        Icons.edit_outlined,
-
-      OperationType.createFolder =>
-        Icons.create_new_folder_outlined,
+      OperationType.copy => Icons.copy_rounded,
+      OperationType.move => Icons.drive_file_move_outline,
+      OperationType.delete => Icons.delete_outline_rounded,
+      OperationType.rename => Icons.edit_outlined,
+      OperationType.createFolder => Icons.create_new_folder_outlined,
     };
   }
 
@@ -1309,29 +1129,17 @@ class _DashboardOperationCard
     OperationStatus status,
   ) {
     return switch (status) {
-      OperationStatus.completed =>
-        const Color(0xFF69D6A0),
-
-      OperationStatus.failed =>
-        const Color(0xFFFF7474),
-
+      OperationStatus.completed => const Color(0xFF69D6A0),
+      OperationStatus.failed => const Color(0xFFFF7474),
       OperationStatus.paused ||
       OperationStatus.waitingForConflict ||
       OperationStatus.partiallyCompleted ||
       OperationStatus.interrupted ||
       OperationStatus.requiresRecovery =>
         _warning,
-
-      OperationStatus.cancelled ||
-      OperationStatus.cancelling =>
-        _muted,
-
-      OperationStatus.queued =>
-        const Color(0xFF78B8FF),
-
-      OperationStatus.preparing ||
-      OperationStatus.running =>
-        _accent,
+      OperationStatus.cancelled || OperationStatus.cancelling => _muted,
+      OperationStatus.queued => const Color(0xFF78B8FF),
+      OperationStatus.preparing || OperationStatus.running => _accent,
     };
   }
 }
@@ -1356,47 +1164,37 @@ class _QuickAccessTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: const Color(0xFF1B1C24),
-      borderRadius:
-          BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(17),
       child: InkWell(
         onTap: onTap,
-        borderRadius:
-            BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(17),
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
-            mainAxisAlignment:
-                MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 icon,
                 color: const Color(0xFF927CFF),
                 size: 25,
               ),
-
               const SizedBox(height: 10),
-
               Text(
                 title,
                 maxLines: 1,
-                overflow:
-                    TextOverflow.ellipsis,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
               ),
-
               const SizedBox(height: 3),
-
               Text(
                 subtitle,
                 maxLines: 2,
-                overflow:
-                    TextOverflow.ellipsis,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white54,
                   fontSize: 11,
@@ -1427,8 +1225,7 @@ class _RecentFileTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: const Color(0xFF1B1C24),
-      borderRadius:
-          BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(14),
       child: ListTile(
         onTap: onTap,
         leading: const Icon(
@@ -1439,8 +1236,7 @@ class _RecentFileTile extends StatelessWidget {
         title: Text(
           name,
           maxLines: 1,
-          overflow:
-              TextOverflow.ellipsis,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 13,
