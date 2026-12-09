@@ -2,16 +2,20 @@
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
-import 'folder_transfer_engine.dart';
 import 'operation_controller.dart';
 import 'operation_executor.dart';
 import 'operation_models.dart';
 import 'operation_path_utils.dart';
+import 'operation_recovery_journal.dart';
 import 'operation_safety_service.dart';
+import 'operation_transfer_transaction.dart';
 
 class DirectFilesystemExecutor extends OperationExecutor {
   @override
   final OperationBackend backend;
+
+  final OperationTransferTransaction _transaction =
+      OperationTransferTransaction();
 
   DirectFilesystemExecutor({
     required this.backend,
@@ -72,6 +76,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
         destination,
         backend,
       );
+
+      await OperationRecoveryJournal.instance.initialize();
     }
 
     if (request.type == OperationType.rename ||
@@ -115,7 +121,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     final speedMeter = TransferSpeedMeter();
 
-    final items = OperationPathUtils.removeNestedSelections(
+    final items =
+        OperationPathUtils.removeNestedSelections(
       request.items,
     );
 
@@ -124,16 +131,22 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     context.start();
 
-    void report({String? currentItem}) {
+    void report({
+      String? currentItem,
+      bool transferring = false,
+    }) {
       context.reportProgress(
         processedBytes: state.processedBytes,
         totalBytes: state.totalBytes,
         completedItems: state.completedItems,
         failedItems: state.failures.length,
         skippedItems: state.skippedItems,
-        bytesPerSecond: controller.isPaused
-            ? 0
-            : speedMeter.update(state.processedBytes),
+        bytesPerSecond:
+            transferring && !controller.isPaused
+                ? speedMeter.update(
+                    state.processedBytes,
+                  )
+                : 0,
         currentItem: currentItem,
       );
     }
@@ -146,8 +159,6 @@ class DirectFilesystemExecutor extends OperationExecutor {
         );
       }
 
-      speedMeter.start();
-
       report();
 
       for (final item in items) {
@@ -157,22 +168,59 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
         report(currentItem: item.name);
 
+        speedMeter.reset();
+
+        speedMeter.resume(previousBytes);
+
         try {
-          final completed = await _executeItem(
+          final outcome = await _executeItem(
             item: item,
             context: context,
             onBytes: (bytes, currentFile) {
               state.processedBytes =
                   previousBytes + bytes;
 
-              report(currentItem: currentFile);
+              report(
+                currentItem: currentFile,
+                transferring: true,
+              );
+            },
+            onPhase: (phase) {
+              if (phase == RecoveryPhase.staging) {
+                speedMeter.resume(
+                  state.processedBytes,
+                );
+              } else {
+                speedMeter.pause();
+              }
+
+              report(
+                currentItem:
+                    '${_phaseLabel(phase)}: ${item.name}',
+              );
             },
           );
 
-          if (completed) {
-            state.completedItems++;
-          } else {
-            state.skippedItems++;
+          switch (outcome.status) {
+            case _ItemStatus.completed:
+              state.completedItems++;
+              break;
+
+            case _ItemStatus.skipped:
+              state.skippedItems++;
+              break;
+
+            case _ItemStatus.requiresRecovery:
+              state.failures.add(
+                OperationFailure(
+                  source: item.source,
+                  name: item.name,
+                  message: outcome.message ??
+                      'Operation requires recovery.',
+                  retryable: false,
+                ),
+              );
+              break;
           }
         } on OperationCancelledException {
           rethrow;
@@ -182,14 +230,23 @@ class DirectFilesystemExecutor extends OperationExecutor {
               source: item.source,
               name: item.name,
               message: error.toString(),
-              // Retry eligibility requires additional
-              // verification of filesystem state.
               retryable: false,
             ),
           );
+        } finally {
+          speedMeter.stop();
         }
 
         report();
+
+        if (controller.isCancelled) {
+          return OperationResult(
+            successfulItems: state.completedItems,
+            skippedItems: state.skippedItems,
+            failures: state.failures,
+            cancelled: true,
+          );
+        }
       }
 
       return OperationResult(
@@ -246,8 +303,6 @@ class DirectFilesystemExecutor extends OperationExecutor {
       } on OperationCancelledException {
         rethrow;
       } catch (_) {
-        // Use indeterminate byte progress if the total
-        // cannot be calculated reliably.
         return null;
       }
     }
@@ -255,31 +310,40 @@ class DirectFilesystemExecutor extends OperationExecutor {
     return total;
   }
 
-  Future<bool> _executeItem({
+  Future<_ItemOutcome> _executeItem({
     required OperationItem item,
     required OperationExecutionContext context,
-    required void Function(
-      int bytes,
-      String currentFile,
-    ) onBytes,
+    required TransactionProgressCallback onBytes,
+    required TransactionPhaseCallback onPhase,
   }) async {
     await context.checkpoint();
 
+    if (context.request.type !=
+        OperationType.createFolder) {
+      final type =
+          await OperationPathUtils.ensureSafeEntity(
+        item.source,
+        backend,
+      );
+
+      final isDirectory =
+          type == FileSystemEntityType.directory;
+
+      if (isDirectory != item.isDirectory) {
+        throw const OperationValidationException(
+          'The selected item type has changed.',
+        );
+      }
+    }
+
     switch (context.request.type) {
       case OperationType.copy:
-        return _transfer(
-          item: item,
-          context: context,
-          move: false,
-          onBytes: onBytes,
-        );
-
       case OperationType.move:
         return _transfer(
           item: item,
           context: context,
-          move: true,
           onBytes: onBytes,
+          onPhase: onPhase,
         );
 
       case OperationType.delete:
@@ -289,7 +353,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
           controller: context.controller,
         );
 
-        return true;
+        return const _ItemOutcome.completed();
 
       case OperationType.rename:
         await _rename(
@@ -297,7 +361,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
           context,
         );
 
-        return true;
+        return const _ItemOutcome.completed();
 
       case OperationType.createFolder:
         await _createFolder(
@@ -305,18 +369,15 @@ class DirectFilesystemExecutor extends OperationExecutor {
           context,
         );
 
-        return true;
+        return const _ItemOutcome.completed();
     }
   }
 
-  Future<bool> _transfer({
+  Future<_ItemOutcome> _transfer({
     required OperationItem item,
     required OperationExecutionContext context,
-    required bool move,
-    required void Function(
-      int bytes,
-      String currentFile,
-    ) onBytes,
+    required TransactionProgressCallback onBytes,
+    required TransactionPhaseCallback onPhase,
   }) async {
     final sourceType =
         await OperationPathUtils.ensureSafeEntity(
@@ -351,9 +412,10 @@ class DirectFilesystemExecutor extends OperationExecutor {
       name,
     );
 
-    OperationDestinationBackup? backup;
+    bool replaceExisting = false;
 
-    final existingType = await FileSystemEntity.type(
+    final existingType =
+        await FileSystemEntity.type(
       destinationPath,
       followLinks: false,
     );
@@ -368,7 +430,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
       switch (decision) {
         case OperationConflictPolicy.skip:
-          return false;
+          return const _ItemOutcome.skipped();
 
         case OperationConflictPolicy.keepBoth:
           destinationPath =
@@ -397,12 +459,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
             );
           }
 
-          backup =
-              await OperationSafetyService.backupDestination(
-            destinationPath: destinationPath,
-            backend: backend,
-            controller: context.controller,
-          );
+          replaceExisting = true;
 
           break;
 
@@ -413,101 +470,44 @@ class DirectFilesystemExecutor extends OperationExecutor {
       }
     }
 
-    bool published = false;
+    await context.checkpoint();
 
-    try {
-      await context.checkpoint();
+    final result = await _transaction.execute(
+      operationId: context.request.id,
+      type: context.request.type,
+      backend: backend,
+      sourcePath: item.source,
+      destinationPath: destinationPath,
+      controller: context.controller,
+      replaceExisting: replaceExisting,
+      onProgress: onBytes,
+      onPhase: onPhase,
+    );
 
-      if (move) {
-        final entity = isDirectory
-            ? Directory(item.source)
-            : File(item.source);
+    if (result.requiresRecovery) {
+      final recordId = result.recoveryRecordId;
 
-        final size = await FileTransferEngine.calculateSize(
-          entity,
-          controller: context.controller,
-        );
+      final message = [
+        result.warning ??
+            'Transfer requires recovery.',
+        if (recordId != null)
+          'Recovery record: $recordId',
+      ].join('\n');
 
-        final moved =
-            await OperationSafetyService.tryDirectMove(
-          sourcePath: item.source,
-          destinationPath: destinationPath,
-          backend: backend,
-          controller: context.controller,
-        );
-
-        if (moved) {
-          published = true;
-
-          onBytes(size, name);
-        } else {
-          // Do not delete the original after a
-          // copy-based move until full verification
-          // and recovery journaling are implemented.
-          throw const OperationSafetyException(
-            'A verified cross-volume move is required. '
-            'The source has been preserved.',
-          );
-        }
-      } else if (isDirectory) {
-        final result =
-            await FolderTransferEngine.copyFolder(
-          source: Directory(item.source),
-          destination: Directory(destinationPath),
-          backend: backend,
-          controller: context.controller,
-          onProgress: onBytes,
-        );
-
-        published = true;
-
-        onBytes(
-          result.transferredBytes,
-          name,
-        );
-      } else {
-        final bytes = await FileTransferEngine.copyFile(
-          source: File(item.source),
-          destination: File(destinationPath),
-          controller: context.controller,
-          onProgress: (bytes) {
-            onBytes(bytes, name);
-          },
-        );
-
-        published = true;
-
-        onBytes(bytes, name);
-      }
-
-      if (backup != null) {
-        // Retain the original until stronger
-        // replacement verification is implemented.
-        throw OperationSafetyException(
-          'Replacement published. Original backup '
-          'retained for verification.',
-          recoveryPath: backup.backupPath,
-        );
-      }
-
-      return true;
-    } catch (error) {
-      if (!published &&
-          backup != null &&
-          !backup.isClosed) {
-        try {
-          await backup.restore();
-        } catch (restoreError) {
-          throw OperationSafetyException(
-            'Operation failed: $error. '
-            'Backup restoration failed: $restoreError',
-            recoveryPath: backup.backupPath,
-          );
-        }
-      }
-
-      rethrow;
+      return _ItemOutcome.requiresRecovery(
+        message,
+      );
     }
+
+    if (context.request.type == OperationType.move &&
+        !result.sourceRemoved) {
+      return const _ItemOutcome.requiresRecovery(
+        'Destination created, but the original '
+        'source has not been removed.',
+      );
+    }
+
+    return const _ItemOutcome.completed();
   }
 
   Future<void> _rename(
@@ -541,6 +541,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
       );
     }
 
+    await controllerCheckpoint(context);
+
     final existing = await FileSystemEntity.type(
       destination,
       followLinks: false,
@@ -552,8 +554,6 @@ class DirectFilesystemExecutor extends OperationExecutor {
       );
     }
 
-    await context.checkpoint();
-
     if (type == FileSystemEntityType.directory) {
       await Directory(item.source).rename(
         destination,
@@ -563,6 +563,12 @@ class DirectFilesystemExecutor extends OperationExecutor {
         destination,
       );
     }
+  }
+
+  Future<void> controllerCheckpoint(
+    OperationExecutionContext context,
+  ) async {
+    await context.checkpoint();
   }
 
   Future<void> _createFolder(
@@ -580,6 +586,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
       context.request.newName!,
     );
 
+    await context.checkpoint();
+
     final existing = await FileSystemEntity.type(
       path,
       followLinks: false,
@@ -591,10 +599,81 @@ class DirectFilesystemExecutor extends OperationExecutor {
       );
     }
 
-    await context.checkpoint();
-
     await Directory(path).create();
   }
+
+  String _phaseLabel(RecoveryPhase phase) {
+    switch (phase) {
+      case RecoveryPhase.prepared:
+        return 'Preparing';
+
+      case RecoveryPhase.staging:
+        return 'Transferring';
+
+      case RecoveryPhase.staged:
+        return 'Transfer staged';
+
+      case RecoveryPhase.backupPending:
+        return 'Preparing backup';
+
+      case RecoveryPhase.backupCreated:
+        return 'Backup created';
+
+      case RecoveryPhase.publishing:
+        return 'Publishing';
+
+      case RecoveryPhase.published:
+        return 'Destination published';
+
+      case RecoveryPhase.verifying:
+        return 'Verifying';
+
+      case RecoveryPhase.verified:
+        return 'Verified';
+
+      case RecoveryPhase.sourceRemovalPending:
+        return 'Preparing finalization';
+
+      case RecoveryPhase.sourceRemoved:
+        return 'Source removed';
+
+      case RecoveryPhase.cleanupPending:
+        return 'Finalizing';
+
+      case RecoveryPhase.completed:
+        return 'Completed';
+
+      case RecoveryPhase.rolledBack:
+        return 'Rolled back';
+
+      case RecoveryPhase.needsAttention:
+        return 'Recovery required';
+    }
+  }
+}
+
+enum _ItemStatus {
+  completed,
+  skipped,
+  requiresRecovery,
+}
+
+class _ItemOutcome {
+  final _ItemStatus status;
+
+  final String? message;
+
+  const _ItemOutcome.completed()
+      : status = _ItemStatus.completed,
+        message = null;
+
+  const _ItemOutcome.skipped()
+      : status = _ItemStatus.skipped,
+        message = null;
+
+  const _ItemOutcome.requiresRecovery(
+    this.message,
+  ) : status = _ItemStatus.requiresRecovery;
 }
 
 class _ExecutionState {
