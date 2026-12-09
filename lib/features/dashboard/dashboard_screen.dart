@@ -22,8 +22,7 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() =>
-      _DashboardScreenState();
+  State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
@@ -174,9 +173,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              result.message.isEmpty
-                  ? 'Unable to open file.'
-                  : result.message,
+              result.message.isEmpty ? 'Unable to open file.' : result.message,
             ),
           ),
         );
@@ -445,8 +442,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       future: dashboardFuture,
       builder: (context, snapshot) {
         final isRefreshing =
-            snapshot.connectionState ==
-                ConnectionState.waiting;
+            snapshot.connectionState == ConnectionState.waiting;
 
         if (isRefreshing && !snapshot.hasData) {
           return _storageContainer(
@@ -630,8 +626,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       future: dashboardFuture,
       builder: (context, snapshot) {
         final isRefreshing =
-            snapshot.connectionState ==
-                ConnectionState.waiting;
+            snapshot.connectionState == ConnectionState.waiting;
 
         if (isRefreshing && !snapshot.hasData) {
           return const Padding(
@@ -743,12 +738,9 @@ class _OperationHeaderButton extends StatelessWidget {
 
     final count = manager.activeOperations.length;
 
-    final needsAttention =
-        manager.attentionRequiredCount > 0 ||
+    final needsAttention = manager.attentionRequiredCount > 0 ||
         manager.activeOperations.any(
-          (operation) =>
-              operation.status ==
-              OperationStatus.waitingForConflict,
+          (operation) => operation.status == OperationStatus.waitingForConflict,
         ) ||
         manager.persistenceError != null ||
         manager.isPersistenceBlocked ||
@@ -848,30 +840,23 @@ class _DashboardOperationCard extends StatelessWidget {
 
     final activeCount = manager.activeOperations
         .where(
-          (operation) =>
-              operation.status != OperationStatus.queued,
+          (operation) => operation.status != OperationStatus.queued,
         )
         .length;
 
     final queuedCount = manager.queuedCount;
 
-    final attentionCount =
-        manager.attentionRequiredCount;
+    final attentionCount = manager.attentionRequiredCount;
 
-    final orphanCount =
-        manager.orphanedRecoveryRecords.length;
+    final orphanCount = manager.orphanedRecoveryRecords.length;
 
-    final hasConflict =
-        active?.status ==
-            OperationStatus.waitingForConflict;
+    final hasConflict = active?.status == OperationStatus.waitingForConflict;
 
     final hasPersistenceError =
-        manager.persistenceError != null ||
-        manager.isPersistenceBlocked;
+        manager.persistenceError != null || manager.isPersistenceBlocked;
 
     final hasStartupIssues =
-        manager.hasStartupRecoveryIssues ||
-        orphanCount > 0;
+        manager.hasStartupRecoveryIssues || orphanCount > 0;
 
     return Container(
       width: double.infinity,
@@ -911,8 +896,7 @@ class _DashboardOperationCard extends StatelessWidget {
                         color: _accent.withValues(
                           alpha: 0.13,
                         ),
-                        borderRadius:
-                            BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(13),
                       ),
                       child: const Icon(
                         Icons.swap_horiz_rounded,
@@ -923,8 +907,7 @@ class _DashboardOperationCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Operation Center',
@@ -981,8 +964,7 @@ class _DashboardOperationCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                if (manager.isInitializing ||
-                    !manager.isInitialized)
+                if (manager.isInitializing || !manager.isInitialized)
                   _buildInitializingState()
                 else if (active != null)
                   _buildActiveOperation(active)
@@ -1186,8 +1168,7 @@ class _DashboardOperationCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
@@ -1219,42 +1200,32 @@ class _DashboardOperationCard extends StatelessWidget {
     final request = operation.request;
     final progress = operation.progress;
 
-    final progressValue =
-        progress.byteProgress ?? progress.itemProgress;
+    final progressValue = progress.byteProgress ?? progress.itemProgress;
 
     final statusColor = _statusColor(
       operation.status,
     );
 
-    final isImport =
-        request.backend == OperationBackend.fileImport;
+    final isImport = request.backend == OperationBackend.fileImport;
 
-    final isPreparing =
-        operation.status == OperationStatus.preparing;
+    final isPreparing = operation.status == OperationStatus.preparing;
 
-    final isRunning =
-        operation.status == OperationStatus.running;
+    final isRunning = operation.status == OperationStatus.running;
 
-    final isFinalizing =
-        request.isTransfer &&
+    final isFinalizing = request.isTransfer &&
         isRunning &&
         progress.byteProgress == 1.0 &&
         progress.processedItems < progress.totalItems;
 
     final indeterminate =
-        isPreparing ||
-        isFinalizing ||
-        (isRunning && progressValue == null);
+        isPreparing || isFinalizing || (isRunning && progressValue == null);
 
-    final showLiveMetrics =
-        operation.capabilities.supportsByteProgress &&
+    final showLiveMetrics = operation.capabilities.supportsByteProgress &&
         request.isTransfer &&
         isRunning &&
         !isFinalizing;
 
-    final operationTitle = isImport
-        ? 'Import files'
-        : request.title;
+    final operationTitle = isImport ? 'Import files' : request.title;
 
     return Container(
       width: double.infinity,
@@ -1335,11 +1306,8 @@ class _DashboardOperationCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               minHeight: 6,
-              value: indeterminate
-                  ? null
-                  : progressValue ?? 0.0,
-              backgroundColor:
-                  const Color(0xFF30313B),
+              value: indeterminate ? null : progressValue ?? 0.0,
+              backgroundColor: const Color(0xFF30313B),
               valueColor: AlwaysStoppedAnimation<Color>(
                 statusColor,
               ),
@@ -1359,8 +1327,7 @@ class _DashboardOperationCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!indeterminate &&
-                  progressValue != null)
+              if (!indeterminate && progressValue != null)
                 Text(
                   '${(progressValue * 100).toStringAsFixed(0)}%',
                   style: TextStyle(
@@ -1385,8 +1352,7 @@ class _DashboardOperationCard extends StatelessWidget {
                     Icons.speed_rounded,
                     '${DashboardService.formatBytes(progress.bytesPerSecond.round())}/s',
                   ),
-                if (showLiveMetrics &&
-                    progress.estimatedRemaining != null)
+                if (showLiveMetrics && progress.estimatedRemaining != null)
                   _buildMetric(
                     Icons.schedule_rounded,
                     '${_formatDuration(progress.estimatedRemaining!)} left',
@@ -1467,8 +1433,7 @@ class _DashboardOperationCard extends StatelessWidget {
   String _progressLabel(
     OperationProgress progress,
   ) {
-    if (progress.totalBytes != null &&
-        progress.totalBytes! > 0) {
+    if (progress.totalBytes != null && progress.totalBytes! > 0) {
       return '${DashboardService.formatBytes(progress.processedBytes)}'
           ' / '
           '${DashboardService.formatBytes(progress.totalBytes!)}';
@@ -1483,11 +1448,9 @@ class _DashboardOperationCard extends StatelessWidget {
   ) {
     final hours = duration.inHours;
 
-    final minutes =
-        duration.inMinutes.remainder(60);
+    final minutes = duration.inMinutes.remainder(60);
 
-    final seconds =
-        duration.inSeconds.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
 
     if (hours > 0) {
       return '${hours}h ${minutes}m';
@@ -1504,16 +1467,11 @@ class _DashboardOperationCard extends StatelessWidget {
     OperationType type,
   ) {
     return switch (type) {
-      OperationType.copy =>
-        Icons.copy_rounded,
-      OperationType.move =>
-        Icons.drive_file_move_outline,
-      OperationType.delete =>
-        Icons.delete_outline_rounded,
-      OperationType.rename =>
-        Icons.edit_outlined,
-      OperationType.createFolder =>
-        Icons.create_new_folder_outlined,
+      OperationType.copy => Icons.copy_rounded,
+      OperationType.move => Icons.drive_file_move_outline,
+      OperationType.delete => Icons.delete_outline_rounded,
+      OperationType.rename => Icons.edit_outlined,
+      OperationType.createFolder => Icons.create_new_folder_outlined,
     };
   }
 
@@ -1521,24 +1479,17 @@ class _DashboardOperationCard extends StatelessWidget {
     OperationStatus status,
   ) {
     return switch (status) {
-      OperationStatus.completed =>
-        _success,
-      OperationStatus.failed =>
-        _error,
+      OperationStatus.completed => _success,
+      OperationStatus.failed => _error,
       OperationStatus.paused ||
       OperationStatus.waitingForConflict ||
       OperationStatus.partiallyCompleted ||
       OperationStatus.interrupted ||
       OperationStatus.requiresRecovery =>
         _warning,
-      OperationStatus.cancelled ||
-      OperationStatus.cancelling =>
-        _muted,
-      OperationStatus.queued =>
-        _blue,
-      OperationStatus.preparing ||
-      OperationStatus.running =>
-        _accent,
+      OperationStatus.cancelled || OperationStatus.cancelling => _muted,
+      OperationStatus.queued => _blue,
+      OperationStatus.preparing || OperationStatus.running => _accent,
     };
   }
 }
