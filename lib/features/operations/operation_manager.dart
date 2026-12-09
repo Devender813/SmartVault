@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -23,7 +24,8 @@ class OperationManager extends ChangeNotifier {
   final OperationExecutorRegistry _registry;
   final OperationPersistence _persistence;
 
-  final OperationRecoveryJournal _journal = OperationRecoveryJournal.instance;
+  final OperationRecoveryJournal _journal =
+      OperationRecoveryJournal.instance;
 
   final bool _importCleanupEnabled;
 
@@ -41,6 +43,10 @@ class OperationManager extends ChangeNotifier {
   bool _persistenceBlocked = false;
   bool _cleaningImports = false;
   bool _cleanupRequested = false;
+
+  // Cleanup must remain disabled until startup
+  // recovery reconciliation has been implemented.
+  bool get _startupRecoveryReconciled => false;
 
   Future<void>? _initializationFuture;
 
@@ -61,18 +67,21 @@ class OperationManager extends ChangeNotifier {
 
   String? get persistenceError => _persistenceError;
 
-  bool get isImportCleanupEnabled => _importCleanupEnabled;
+  bool get isImportCleanupEnabled =>
+      _importCleanupEnabled && _startupRecoveryReconciled;
 
   bool get isCleaningImports => _cleaningImports;
 
   String? get importCleanupError => _importCleanupError;
 
-  ImportCleanupResult? get lastImportCleanupResult => _lastImportCleanupResult;
+  ImportCleanupResult? get lastImportCleanupResult =>
+      _lastImportCleanupResult;
 
   List<OperationSnapshot> get operations =>
       List.unmodifiable(_operations.values);
 
-  List<OperationSnapshot> get activeOperations => List.unmodifiable(
+  List<OperationSnapshot> get activeOperations =>
+      List.unmodifiable(
         _operations.values.where(
           (operation) => operation.isActive,
         ),
@@ -86,7 +95,8 @@ class OperationManager extends ChangeNotifier {
         .toList();
 
     items.sort(
-      (a, b) => (b.finishedAt ?? b.request.createdAt).compareTo(
+      (a, b) =>
+          (b.finishedAt ?? b.request.createdAt).compareTo(
         a.finishedAt ?? a.request.createdAt,
       ),
     );
@@ -94,47 +104,64 @@ class OperationManager extends ChangeNotifier {
     return List.unmodifiable(items);
   }
 
-  List<OperationSnapshot> get interruptedOperations => List.unmodifiable(
+  List<OperationSnapshot> get interruptedOperations =>
+      List.unmodifiable(
         history.where(
           (operation) => operation.isInterrupted,
         ),
       );
 
-  List<OperationSnapshot> get recoveryRequiredOperations => List.unmodifiable(
+  List<OperationSnapshot> get recoveryRequiredOperations =>
+      List.unmodifiable(
         history.where(
           (operation) => operation.requiresRecovery,
         ),
       );
 
-  List<OperationSnapshot> get attentionRequiredOperations => List.unmodifiable(
+  List<OperationSnapshot> get attentionRequiredOperations =>
+      List.unmodifiable(
         history.where(
           (operation) => operation.needsAttention,
         ),
       );
 
-  List<OperationSnapshot> get queuedOperations => List.unmodifiable(
-        _queue.map((id) => _operations[id]).whereType<OperationSnapshot>(),
+  List<OperationSnapshot> get queuedOperations =>
+      List.unmodifiable(
+        _queue
+            .map((id) => _operations[id])
+            .whereType<OperationSnapshot>(),
       );
 
-  OperationSnapshot? get activeOperation => _operations[_activeOperationId];
+  OperationSnapshot? get activeOperation =>
+      _operations[_activeOperationId];
 
   int get activeCount => activeOperations.length;
 
   int get queuedCount => _queue.length;
 
-  int get recoveryRequiredCount => recoveryRequiredOperations.length;
+  int get recoveryRequiredCount =>
+      recoveryRequiredOperations.length;
 
-  int get interruptedCount => interruptedOperations.length;
+  int get interruptedCount =>
+      interruptedOperations.length;
 
-  int get attentionRequiredCount => attentionRequiredOperations.length;
+  int get attentionRequiredCount =>
+      attentionRequiredOperations.length;
 
-  bool get hasRecoveryRequiredOperations => recoveryRequiredCount > 0;
+  bool get hasRecoveryRequiredOperations =>
+      recoveryRequiredCount > 0;
 
-  bool get hasAttentionRequiredOperations => attentionRequiredCount > 0;
+  bool get hasAttentionRequiredOperations =>
+      attentionRequiredCount > 0;
 
   bool get isProcessing => _processing;
 
-  OperationSnapshot? operationById(String id) => _operations[id];
+  OperationSnapshot? operationById(String id) =>
+      _operations[id];
+
+  // --------------------------------------------------
+  // Initialization and persistence restoration.
+  // --------------------------------------------------
 
   Future<void> initialize() {
     _ensureAvailable();
@@ -160,6 +187,26 @@ class OperationManager extends ChangeNotifier {
         _operations[operation.request.id] = operation;
       }
 
+      await _journal.initialize();
+
+      if (_disposed) return;
+
+      if (!_journal.isInitialized ||
+          _journal.isWriteBlocked) {
+        throw StateError(
+          'The recovery journal is unavailable.',
+        );
+      }
+
+      // Reconcile explicit success evidence already
+      // present in restored operation history.
+      //
+      // Full journal-to-history reconciliation
+      // remains a separate startup safety step.
+      for (final operation in restored) {
+        _reconcileRetrySuccess(operation);
+      }
+
       _persistenceBlocked = false;
       _persistenceError = null;
       _initialized = true;
@@ -168,18 +215,16 @@ class OperationManager extends ChangeNotifier {
         await flushPersistence();
       }
 
-      // Startup cleanup is deliberately deferred.
-      // Restored history must first be reconciled
-      // with the persistent recovery journal.
+      // Do not automatically clean prepared files
+      // until startup recovery reconciliation is ready.
     } catch (error) {
       if (_disposed) return;
 
       _persistenceBlocked = true;
 
-      _persistenceError = 'Unable to restore operation history: '
-          '$error';
+      _persistenceError =
+          'Unable to restore operation state: $error';
 
-      // Preserve potentially recoverable history.
       _initialized = true;
     } finally {
       _initializing = false;
@@ -203,6 +248,10 @@ class OperationManager extends ChangeNotifier {
     return id;
   }
 
+  // --------------------------------------------------
+  // Operation submission.
+  // --------------------------------------------------
+
   String enqueue(OperationRequest request) {
     _ensureReady();
 
@@ -213,7 +262,8 @@ class OperationManager extends ChangeNotifier {
       );
     }
 
-    if (_persistenceBlocked) {
+    if (_persistenceBlocked ||
+        _persistenceError != null) {
       throw StateError(
         'Operation history is unavailable. '
         'Resolve the history error before '
@@ -229,8 +279,7 @@ class OperationManager extends ChangeNotifier {
 
     if (_operations.containsKey(request.id)) {
       throw StateError(
-        'Operation ID already exists: '
-        '${request.id}',
+        'Operation ID already exists: ${request.id}',
       );
     }
 
@@ -238,6 +287,39 @@ class OperationManager extends ChangeNotifier {
       throw const OperationValidationException(
         'No items were selected.',
       );
+    }
+
+    if (request.isRetry) {
+      _validateRetryRequest(request);
+    }
+
+    if (request.backend == OperationBackend.fileImport) {
+      for (final item in request.items) {
+        if (_hasActiveImportSource(item.source)) {
+          throw const OperationValidationException(
+            'A selected prepared file is already '
+            'being processed by another import.',
+          );
+        }
+
+        if (_hasPendingRecoveryForSource(
+          item.source,
+          request.backend,
+        )) {
+          throw const OperationValidationException(
+            'A selected prepared file requires '
+            'recovery before it can be imported.',
+          );
+        }
+
+        if (_hasCompletedImportEvidence(item.source)) {
+          throw const OperationValidationException(
+            'A selected prepared file has already '
+            'been imported. Select the original '
+            'file again to create a new import.',
+          );
+        }
+      }
     }
 
     final executor = _registry.executorFor(request);
@@ -263,25 +345,34 @@ class OperationManager extends ChangeNotifier {
     return request.id;
   }
 
+  // --------------------------------------------------
+  // Queue processing.
+  // --------------------------------------------------
+
   Future<void> _processQueue() async {
     if (_processing ||
         _cleaningImports ||
         _disposed ||
         !_initialized ||
         _initializing ||
-        _persistenceBlocked) {
+        _persistenceBlocked ||
+        _persistenceError != null) {
       return;
     }
 
     _processing = true;
 
     try {
-      while (_queue.isNotEmpty && !_disposed && !_persistenceBlocked) {
+      while (_queue.isNotEmpty &&
+          !_disposed &&
+          !_persistenceBlocked &&
+          _persistenceError == null) {
         final id = _queue.removeAt(0);
 
         final operation = _operations[id];
 
-        if (operation == null || operation.status != OperationStatus.queued) {
+        if (operation == null ||
+            operation.status != OperationStatus.queued) {
           continue;
         }
 
@@ -292,7 +383,9 @@ class OperationManager extends ChangeNotifier {
 
       _notify();
 
-      if (!_disposed && !_persistenceBlocked) {
+      if (!_disposed &&
+          !_persistenceBlocked &&
+          _persistenceError == null) {
         if (_queue.isNotEmpty) {
           unawaited(_processQueue());
         } else {
@@ -324,6 +417,13 @@ class OperationManager extends ChangeNotifier {
         startedAt: DateTime.now(),
       );
 
+      if (request.isRetry) {
+        _validateRetryRequest(
+          request,
+          excludedOperationId: id,
+        );
+      }
+
       final executor = _registry.executorFor(request);
 
       await executor.validate(request);
@@ -335,12 +435,14 @@ class OperationManager extends ChangeNotifier {
         status: OperationStatus.running,
       );
 
-      // Persist before allowing filesystem changes.
+      // Persist the operation before allowing
+      // filesystem modifications.
       await flushPersistence();
 
       await controller.checkpoint();
 
-      if (_persistenceError != null || _persistenceBlocked) {
+      if (_persistenceError != null ||
+          _persistenceBlocked) {
         throw StateError(
           'Unable to persist operation state. '
           'No filesystem changes were started.',
@@ -353,7 +455,8 @@ class OperationManager extends ChangeNotifier {
         request: request,
         controller: controller,
         onProgress: (progress) {
-          if (_disposed || _activeOperationId != id) {
+          if (_disposed ||
+              _activeOperationId != id) {
             return;
           }
 
@@ -363,7 +466,9 @@ class OperationManager extends ChangeNotifier {
           );
         },
         onConflict: (conflict) {
-          if (_disposed || _activeOperationId != id || controller.isCancelled) {
+          if (_disposed ||
+              _activeOperationId != id ||
+              controller.isCancelled) {
             return;
           }
 
@@ -399,7 +504,9 @@ class OperationManager extends ChangeNotifier {
         status: executionStarted
             ? OperationStatus.interrupted
             : OperationStatus.cancelled,
-        result: executionStarted ? null : OperationResult(cancelled: true),
+        result: executionStarted
+            ? null
+            : OperationResult(cancelled: true),
         errorMessage: executionStarted
             ? 'Cancellation interrupted execution '
                 'before a complete result was returned. '
@@ -420,6 +527,8 @@ class OperationManager extends ChangeNotifier {
       _activeController = null;
       _activeOperationId = null;
 
+      // Persist the completed operation and all
+      // reconciled ancestors in the same snapshot.
       await flushPersistence();
 
       _notify();
@@ -449,7 +558,8 @@ class OperationManager extends ChangeNotifier {
     }
 
     if (result.hasErrors) {
-      if (result.hasSuccessfulItems || result.hasSkippedItems) {
+      if (result.hasSuccessfulItems ||
+          result.hasSkippedItems) {
         return OperationStatus.partiallyCompleted;
       }
 
@@ -462,6 +572,10 @@ class OperationManager extends ChangeNotifier {
 
     return OperationStatus.completed;
   }
+
+  // --------------------------------------------------
+  // Operation controls.
+  // --------------------------------------------------
 
   bool pause(String id) {
     if (_disposed || _activeOperationId != id) {
@@ -481,9 +595,7 @@ class OperationManager extends ChangeNotifier {
     _update(
       id,
       status: OperationStatus.paused,
-      progress: _withoutSpeed(
-        operation.progress,
-      ),
+      progress: _withoutSpeed(operation.progress),
     );
 
     return true;
@@ -550,9 +662,7 @@ class OperationManager extends ChangeNotifier {
     _update(
       id,
       status: OperationStatus.cancelling,
-      progress: _withoutSpeed(
-        operation.progress,
-      ),
+      progress: _withoutSpeed(operation.progress),
       clearConflict: true,
     );
 
@@ -573,16 +683,19 @@ class OperationManager extends ChangeNotifier {
     final operation = _operations[id];
 
     if (operation == null ||
-        operation.status != OperationStatus.waitingForConflict) {
+        operation.status !=
+            OperationStatus.waitingForConflict) {
       return false;
     }
 
-    if (operation.request.backend == OperationBackend.fileImport &&
+    if (operation.request.backend ==
+            OperationBackend.fileImport &&
         policy == OperationConflictPolicy.replace) {
       return false;
     }
 
-    if (operation.request.backend == OperationBackend.androidSaf &&
+    if (operation.request.backend ==
+            OperationBackend.androidSaf &&
         policy != OperationConflictPolicy.skip) {
       return false;
     }
@@ -605,10 +718,18 @@ class OperationManager extends ChangeNotifier {
     return true;
   }
 
+  // --------------------------------------------------
+  // Persistent retry lifecycle.
+  // --------------------------------------------------
+
   String? retryFailed(String id) {
     _ensureReady();
 
-    if (_persistenceBlocked || _cleaningImports) {
+    if (_persistenceBlocked ||
+        _persistenceError != null ||
+        _cleaningImports ||
+        !_journal.isInitialized ||
+        _journal.isWriteBlocked) {
       return null;
     }
 
@@ -626,60 +747,335 @@ class OperationManager extends ChangeNotifier {
       return null;
     }
 
-    final retryableSources = result.retryableFailures
-        .map(
-          (failure) => failure.source,
-        )
-        .toSet();
-
-    if (retryableSources.isEmpty) {
-      return null;
-    }
-
     final original = operation.request;
 
-    final items = original.items
-        .where(
-          (item) => retryableSources.contains(
-            item.source,
-          ),
-        )
-        .toList();
+    final retryableSources = result.retryableFailures
+        .map((failure) => failure.source)
+        .toSet();
+
+    final items = original.items.where((item) {
+      if (!retryableSources.contains(item.source)) {
+        return false;
+      }
+
+      return _canRetryItem(
+        operation: operation,
+        item: item,
+      );
+    }).toList();
 
     if (items.isEmpty) {
       return null;
     }
 
-    if (original.backend == OperationBackend.fileImport) {
-      // Do not queue another import using a
-      // prepared source already in an active
-      // import operation.
-      for (final item in items) {
-        if (_hasActiveImportSource(
-          item.source,
-        )) {
+    try {
+      final request = original.createRetry(
+        newId: generateId(),
+        retryItems: items,
+        retryConflictPolicy: OperationConflictPolicy.ask,
+      );
+
+      return enqueue(request);
+    } catch (error) {
+      debugPrint(
+        'Unable to retry operation $id: $error',
+      );
+
+      return null;
+    }
+  }
+
+  bool _sameSource(
+    String first,
+    String second,
+    OperationBackend backend,
+  ) {
+    if (backend == OperationBackend.androidSaf) {
+      return first == second;
+    }
+
+    return OperationPathUtils.samePath(
+      first,
+      second,
+    );
+  }
+
+  bool _sameItem(
+    OperationItem first,
+    OperationItem second,
+  ) {
+    return first.source == second.source &&
+        first.name == second.name &&
+        first.isDirectory == second.isDirectory &&
+        first.sizeBytes == second.sizeBytes;
+  }
+
+  bool _sameRetryConfiguration(
+    OperationRequest first,
+    OperationRequest second,
+  ) {
+    return first.backend == second.backend &&
+        first.type == second.type &&
+        first.destination == second.destination &&
+        first.newName == second.newName;
+  }
+
+  List<OperationSnapshot>? _retryAncestors(
+    OperationRequest request,
+  ) {
+    final ancestors = <OperationSnapshot>[];
+
+    if (!request.isRetry) {
+      return ancestors;
+    }
+
+    final visited = <String>{request.id};
+
+    var child = request;
+
+    while (child.isRetry) {
+      final parentId = child.retryOfOperationId;
+
+      if (parentId == null ||
+          !visited.add(parentId)) {
+        return null;
+      }
+
+      final parent = _operations[parentId];
+
+      if (parent == null ||
+          !parent.isTerminal ||
+          parent.needsAttention ||
+          parent.hasRecoveryRecords ||
+          parent.result == null) {
+        return null;
+      }
+
+      if (!_sameRetryConfiguration(
+        child,
+        parent.request,
+      )) {
+        return null;
+      }
+
+      if (child.rootOperationId !=
+              parent.request.rootOperationId ||
+          child.retryAttempt !=
+              parent.request.retryAttempt + 1) {
+        return null;
+      }
+
+      final originalFailures = parent
+          .result!.originalRetryableFailures
+          .map((failure) => failure.source)
+          .toSet();
+
+      for (final item in child.items) {
+        if (!originalFailures.contains(item.source)) {
           return null;
+        }
+
+        final matches = parent.request.items.where(
+          (candidate) => _sameItem(candidate, item),
+        );
+
+        if (matches.length != 1) {
+          return null;
+        }
+      }
+
+      ancestors.add(parent);
+
+      child = parent.request;
+    }
+
+    if (child.id != request.rootOperationId) {
+      return null;
+    }
+
+    return ancestors;
+  }
+
+  void _validateRetryRequest(
+    OperationRequest request, {
+    String? excludedOperationId,
+  }) {
+    if (!_journal.isInitialized ||
+        _journal.isWriteBlocked) {
+      throw const OperationValidationException(
+        'The recovery journal is unavailable.',
+      );
+    }
+
+    final ancestors = _retryAncestors(request);
+
+    if (ancestors == null || ancestors.isEmpty) {
+      throw const OperationValidationException(
+        'The retry history is incomplete '
+        'or requires attention.',
+      );
+    }
+
+    final parent = ancestors.first;
+
+    if (!parent.canRetryFailedItems) {
+      throw const OperationValidationException(
+        'The original operation has no '
+        'unresolved retryable failures.',
+      );
+    }
+
+    final seen = <String>{};
+
+    for (final item in request.items) {
+      if (!seen.add(item.source)) {
+        throw const OperationValidationException(
+          'Duplicate retry source.',
+        );
+      }
+
+      if (!_canRetryItem(
+        operation: parent,
+        item: item,
+        excludedOperationId: excludedOperationId,
+      )) {
+        throw const OperationValidationException(
+          'A retry source has already been resolved, '
+          'is active, or requires inspection.',
+        );
+      }
+    }
+  }
+
+  bool _canRetryItem({
+    required OperationSnapshot operation,
+    required OperationItem item,
+    String? excludedOperationId,
+  }) {
+    final request = operation.request;
+    final result = operation.result;
+
+    if (!operation.canRetryFailedItems ||
+        result == null ||
+        !result.canRetrySource(item.source)) {
+      return false;
+    }
+
+    if (_retryAncestors(request) == null) {
+      return false;
+    }
+
+    if (_hasPendingRecoveryForSource(
+      item.source,
+      request.backend,
+    )) {
+      return false;
+    }
+
+    if (request.backend == OperationBackend.fileImport) {
+      if (_hasActiveImportSource(
+        item.source,
+        excludedOperationId: excludedOperationId,
+      )) {
+        return false;
+      }
+
+      if (_hasCompletedImportEvidence(item.source)) {
+        return false;
+      }
+    }
+
+    for (final candidate in _operations.values) {
+      final other = candidate.request;
+
+      if (other.id == request.id ||
+          other.id == excludedOperationId ||
+          other.rootOperationId !=
+              request.rootOperationId) {
+        continue;
+      }
+
+      final containsSource = other.items.any(
+        (otherItem) => _sameSource(
+          otherItem.source,
+          item.source,
+          request.backend,
+        ),
+      );
+
+      if (!containsSource) {
+        continue;
+      }
+
+      if (candidate.isActive ||
+          candidate.needsAttention ||
+          candidate.hasRecoveryRecords) {
+        return false;
+      }
+
+      final otherResult = candidate.result;
+
+      if (otherResult?.isSourceSuccessful(
+            item.source,
+          ) ==
+          true) {
+        return false;
+      }
+
+      if (otherResult?.isRetrySourceResolved(
+            item.source,
+          ) ==
+          true) {
+        return false;
+      }
+
+      // Do not infer per-source success from
+      // aggregate counts returned by older executors.
+      //
+      // For a later attempt with uncertain source
+      // outcomes, require review instead of blindly
+      // retrying the earlier operation.
+      if (other.retryAttempt > request.retryAttempt) {
+        if (otherResult == null) {
+          return false;
+        }
+
+        final explicitlyFailed = otherResult
+            .originalRetryableFailures
+            .any(
+              (failure) => failure.source == item.source,
+            );
+
+        if (!explicitlyFailed &&
+            otherResult.successfulItems > 0 &&
+            !otherResult.hasCompleteSuccessTracking) {
+          return false;
+        }
+
+        if (!explicitlyFailed &&
+            !otherResult.isSourceSuccessful(item.source) &&
+            otherResult.failures.any(
+              (failure) =>
+                  failure.source == item.source &&
+                  !failure.retryable,
+            )) {
+          return false;
         }
       }
     }
 
-    return enqueue(
-      OperationRequest(
-        id: generateId(),
-        type: original.type,
-        backend: original.backend,
-        items: items,
-        destination: original.destination,
-        newName: original.newName,
-        conflictPolicy: OperationConflictPolicy.ask,
-      ),
-    );
+    return true;
   }
 
-  bool _hasActiveImportSource(String source) {
+  bool _hasActiveImportSource(
+    String source, {
+    String? excludedOperationId,
+  }) {
     for (final operation in _operations.values) {
-      if (!operation.isActive ||
-          operation.request.backend != OperationBackend.fileImport) {
+      if (operation.request.id == excludedOperationId ||
+          !operation.isActive ||
+          operation.request.backend !=
+              OperationBackend.fileImport) {
         continue;
       }
 
@@ -696,6 +1092,242 @@ class OperationManager extends ChangeNotifier {
     return false;
   }
 
+  bool _hasPendingRecoveryForSource(
+    String source,
+    OperationBackend backend,
+  ) {
+    if (!_journal.isInitialized ||
+        _journal.isWriteBlocked) {
+      return true;
+    }
+
+    for (final record in _journal.pendingRecords) {
+      if (backend == OperationBackend.androidSaf ||
+          record.backend == OperationBackend.androidSaf) {
+        if (backend == record.backend &&
+            (record.sourcePath == source ||
+                record.destinationPath == source)) {
+          return true;
+        }
+
+        continue;
+      }
+
+      final protectedPaths = <String?>[
+        record.sourcePath,
+        record.destinationPath,
+        record.stagingPath,
+        record.backupPath,
+        record.workspacePath,
+        record.sourceQuarantinePath,
+        record.sourceWorkspacePath,
+      ];
+
+      for (final path in protectedPaths) {
+        if (path == null) {
+          continue;
+        }
+
+        if (path.trim().isEmpty) {
+          return true;
+        }
+
+        if (OperationPathUtils.pathsOverlap(
+          source,
+          path,
+        )) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  bool _hasCompletedImportEvidence(String source) {
+    for (final operation in _operations.values) {
+      if (!_isImportOperation(operation)) {
+        continue;
+      }
+
+      final result = operation.result;
+
+      if (result == null) {
+        continue;
+      }
+
+      for (final successful in result.successfulSources) {
+        if (OperationPathUtils.samePath(
+          successful,
+          source,
+        )) {
+          return true;
+        }
+      }
+
+      for (final resolved in result.resolvedRetrySources) {
+        if (OperationPathUtils.samePath(
+          resolved,
+          source,
+        )) {
+          return true;
+        }
+      }
+    }
+
+    // Completed journal records also prevent a
+    // duplicate import if the application stopped
+    // before saving its final operation result.
+    for (final record in _journal.records) {
+      if (record.backend != OperationBackend.fileImport ||
+          record.phase != RecoveryPhase.completed ||
+          !record.destinationPublished ||
+          !record.destinationVerified) {
+        continue;
+      }
+
+      if (OperationPathUtils.samePath(
+        record.sourcePath,
+        source,
+      )) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  bool _hasVerifiedImportJournalEvidence(
+    OperationSnapshot operation,
+    String source,
+  ) {
+    if (!_journal.isInitialized ||
+        _journal.isWriteBlocked) {
+      return false;
+    }
+
+    if (_hasPendingRecoveryForSource(
+      source,
+      OperationBackend.fileImport,
+    )) {
+      return false;
+    }
+
+    final records = _journal.recordsForOperation(
+      operation.request.id,
+    );
+
+    return records.any(
+      (record) =>
+          record.backend == OperationBackend.fileImport &&
+          record.type == OperationType.copy &&
+          record.phase == RecoveryPhase.completed &&
+          record.destinationPublished &&
+          record.destinationVerified &&
+          OperationPathUtils.samePath(
+            record.sourcePath,
+            source,
+          ),
+    );
+  }
+
+  // --------------------------------------------------
+  // Verified retry reconciliation.
+  // --------------------------------------------------
+
+  void _reconcileRetrySuccess(
+    OperationSnapshot operation,
+  ) {
+    if (!operation.request.isRetry ||
+        !_isImportOperation(operation) ||
+        !operation.isTerminal ||
+        operation.needsAttention ||
+        operation.hasRecoveryRecords) {
+      return;
+    }
+
+    final result = operation.result;
+
+    if (result == null ||
+        result.requiresRecovery ||
+        result.successfulSources.isEmpty) {
+      return;
+    }
+
+    final ancestors = _retryAncestors(
+      operation.request,
+    );
+
+    if (ancestors == null || ancestors.isEmpty) {
+      return;
+    }
+
+    final requestSources = operation.request.items
+        .map((item) => item.source)
+        .toSet();
+
+    final verifiedSources = <String>{};
+
+    for (final source in result.successfulSources) {
+      if (!requestSources.contains(source)) {
+        continue;
+      }
+
+      if (!_hasVerifiedImportJournalEvidence(
+        operation,
+        source,
+      )) {
+        continue;
+      }
+
+      verifiedSources.add(source);
+    }
+
+    if (verifiedSources.isEmpty) {
+      return;
+    }
+
+    // Prepare every ancestor update first.
+    // No listeners or persistence writes are
+    // triggered until the updates are complete.
+    final updates = <String, OperationSnapshot>{};
+
+    for (final ancestor in ancestors) {
+      final current = _operations[ancestor.request.id];
+
+      if (current == null ||
+          !current.isTerminal ||
+          current.needsAttention ||
+          current.hasRecoveryRecords) {
+        return;
+      }
+
+      final ancestorResult = current.result;
+
+      if (ancestorResult == null ||
+          ancestorResult.requiresRecovery) {
+        return;
+      }
+
+      final resolved = ancestorResult.retryableFailures
+          .where(
+            (failure) =>
+                verifiedSources.contains(failure.source),
+          )
+          .map((failure) => failure.source)
+          .toSet();
+
+      if (resolved.isEmpty) {
+        continue;
+      }
+
+      updates[current.request.id] =
+          current.withResolvedRetrySources(resolved);
+    }
+
+    _operations.addAll(updates);
+  }
+
   // --------------------------------------------------
   // Import staging cleanup coordination.
   // --------------------------------------------------
@@ -703,7 +1335,8 @@ class OperationManager extends ChangeNotifier {
   bool _isImportOperation(
     OperationSnapshot operation,
   ) {
-    return operation.request.backend == OperationBackend.fileImport &&
+    return operation.request.backend ==
+            OperationBackend.fileImport &&
         operation.request.type == OperationType.copy;
   }
 
@@ -713,15 +1346,21 @@ class OperationManager extends ChangeNotifier {
     if (!_isImportOperation(operation) ||
         !operation.isTerminal ||
         operation.needsAttention ||
-        operation.hasRecoveryRecords ||
-        operation.result == null) {
+        operation.hasRecoveryRecords) {
+      return false;
+    }
+
+    final result = operation.result;
+
+    if (result == null ||
+        result.requiresRecovery ||
+        result.successfulSources.isEmpty) {
       return false;
     }
 
     switch (operation.status) {
       case OperationStatus.completed:
       case OperationStatus.partiallyCompleted:
-      case OperationStatus.failed:
       case OperationStatus.cancelled:
         return true;
 
@@ -730,50 +1369,42 @@ class OperationManager extends ChangeNotifier {
     }
   }
 
-  Set<String> _retryableImportSources(
-    OperationSnapshot operation,
-  ) {
-    final result = operation.result;
-
-    if (result == null) {
-      return <String>{};
-    }
-
-    return result.retryableFailures
-        .map(
-          (failure) => OperationPathUtils.normalize(
-            failure.source,
-          ),
-        )
-        .toSet();
-  }
-
-  Iterable<OperationItem> _collectImportCleanupCandidates() sync* {
+  Iterable<OperationItem>
+      _collectImportCleanupCandidates() sync* {
     final seen = <String>{};
 
     for (final operation in _operations.values) {
-      if (!_canCollectCleanupCandidates(
-        operation,
-      )) {
+      if (!_canCollectCleanupCandidates(operation)) {
         continue;
       }
 
-      final retryableSources = _retryableImportSources(operation);
+      final result = operation.result!;
 
       for (final item in operation.request.items) {
         if (item.isDirectory) {
           continue;
         }
 
-        final normalized = OperationPathUtils.normalize(
-          item.source,
-        );
+        // Only explicitly successful sources
+        // can become cleanup candidates.
+        //
+        // Never assume skipped, cancelled,
+        // unattempted or non-retryable files
+        // are safe to remove.
+        if (!result.isSourceSuccessful(item.source)) {
+          continue;
+        }
 
-        if (retryableSources.contains(
-          normalized,
+        if (!_hasVerifiedImportJournalEvidence(
+          operation,
+          item.source,
         )) {
           continue;
         }
+
+        final normalized = OperationPathUtils.normalize(
+          item.source,
+        );
 
         if (seen.add(normalized)) {
           yield item;
@@ -787,7 +1418,9 @@ class OperationManager extends ChangeNotifier {
         !_initialized ||
         _initializing ||
         _persistenceBlocked ||
-        _persistenceError != null) {
+        _persistenceError != null ||
+        !_journal.isInitialized ||
+        _journal.isWriteBlocked) {
       throw StateError(
         'Operation state is unavailable. '
         'Import cleanup must stop.',
@@ -801,7 +1434,8 @@ class OperationManager extends ChangeNotifier {
         continue;
       }
 
-      final protectEntireRequest = operation.isActive ||
+      final protectEntireRequest =
+          operation.isActive ||
           operation.needsAttention ||
           operation.hasRecoveryRecords ||
           operation.result == null;
@@ -813,7 +1447,8 @@ class OperationManager extends ChangeNotifier {
 
         final destination = request.destination;
 
-        if (destination != null && destination.trim().isNotEmpty) {
+        if (destination != null &&
+            destination.trim().isNotEmpty) {
           yield destination;
         }
 
@@ -826,8 +1461,24 @@ class OperationManager extends ChangeNotifier {
         continue;
       }
 
-      // Preserve retryable sources across all
-      // operations, including older history.
+      if (_isImportOperation(operation)) {
+        for (final item in request.items) {
+          final verifiedSuccess =
+              result.isSourceSuccessful(item.source) &&
+              _hasVerifiedImportJournalEvidence(
+                operation,
+                item.source,
+              );
+
+          final resolvedRetry =
+              result.isRetrySourceResolved(item.source);
+
+          if (!verifiedSuccess && !resolvedRetry) {
+            yield item.source;
+          }
+        }
+      }
+
       for (final failure in result.retryableFailures) {
         yield failure.source;
       }
@@ -837,7 +1488,8 @@ class OperationManager extends ChangeNotifier {
 
         final destination = recovery.destination;
 
-        if (destination != null && destination.trim().isNotEmpty) {
+        if (destination != null &&
+            destination.trim().isNotEmpty) {
           yield destination;
         }
       }
@@ -845,7 +1497,7 @@ class OperationManager extends ChangeNotifier {
   }
 
   void _requestImportCleanup() {
-    if (!_importCleanupEnabled || _disposed) {
+    if (!isImportCleanupEnabled || _disposed) {
       return;
     }
 
@@ -853,7 +1505,7 @@ class OperationManager extends ChangeNotifier {
   }
 
   void _startRequestedCleanup() {
-    if (!_importCleanupEnabled ||
+    if (!isImportCleanupEnabled ||
         !_cleanupRequested ||
         _disposed ||
         !_initialized ||
@@ -871,7 +1523,7 @@ class OperationManager extends ChangeNotifier {
   }
 
   Future<ImportCleanupResult?> _runImportCleanup() async {
-    if (!_importCleanupEnabled ||
+    if (!isImportCleanupEnabled ||
         _disposed ||
         !_initialized ||
         _initializing ||
@@ -894,13 +1546,16 @@ class OperationManager extends ChangeNotifier {
     try {
       await flushPersistence();
 
-      if (_disposed || _persistenceBlocked || _persistenceError != null) {
+      if (_disposed ||
+          _persistenceBlocked ||
+          _persistenceError != null) {
         return null;
       }
 
       await _journal.initialize();
 
-      if (!_journal.isInitialized || _journal.isWriteBlocked) {
+      if (!_journal.isInitialized ||
+          _journal.isWriteBlocked) {
         throw StateError(
           'The recovery journal is unavailable.',
         );
@@ -910,7 +1565,8 @@ class OperationManager extends ChangeNotifier {
         return null;
       }
 
-      final candidates = _collectImportCleanupCandidates().toList();
+      final candidates =
+          _collectImportCleanupCandidates().toList();
 
       if (candidates.isEmpty) {
         _importCleanupError = null;
@@ -918,9 +1574,11 @@ class OperationManager extends ChangeNotifier {
         return null;
       }
 
-      final result = await FileImportService.cleanupPreparedItems(
+      final result =
+          await FileImportService.cleanupPreparedItems(
         candidates: candidates,
-        protectedPathsProvider: _collectProtectedImportPaths,
+        protectedPathsProvider:
+            _collectProtectedImportPaths,
       );
 
       if (_disposed) {
@@ -930,7 +1588,8 @@ class OperationManager extends ChangeNotifier {
       _lastImportCleanupResult = result;
 
       if (result.hasErrors) {
-        _importCleanupError = '${result.failures.length} '
+        _importCleanupError =
+            '${result.failures.length} '
             'temporary import cleanup '
             'issue(s) were reported.';
 
@@ -948,14 +1607,15 @@ class OperationManager extends ChangeNotifier {
       return result;
     } catch (error) {
       if (!_disposed) {
-        _importCleanupError = 'Unable to clean temporary '
+        _importCleanupError =
+            'Unable to clean temporary '
             'import storage: $error';
 
         debugPrint(_importCleanupError);
       }
 
       // Cleanup errors must not change the
-      // result of a successful file import.
+      // result of a successful import.
       return null;
     } finally {
       _cleaningImports = false;
@@ -973,7 +1633,7 @@ class OperationManager extends ChangeNotifier {
   Future<ImportCleanupResult?> cleanupImportStorage() async {
     _ensureReady();
 
-    if (!_importCleanupEnabled ||
+    if (!isImportCleanupEnabled ||
         _processing ||
         _cleaningImports ||
         _queue.isNotEmpty ||
@@ -987,11 +1647,18 @@ class OperationManager extends ChangeNotifier {
   }
 
   // --------------------------------------------------
-  // Operation history.
+  // Protected operation history.
   // --------------------------------------------------
 
-  bool removeHistoryItem(String id) {
-    if (_disposed || !_initialized || _persistenceBlocked || _cleaningImports) {
+  bool canRemoveHistoryItem(String id) {
+    if (_disposed ||
+        !_initialized ||
+        _initializing ||
+        _persistenceBlocked ||
+        _persistenceError != null ||
+        _cleaningImports ||
+        !_journal.isInitialized ||
+        _journal.isWriteBlocked) {
       return false;
     }
 
@@ -1003,14 +1670,45 @@ class OperationManager extends ChangeNotifier {
       return false;
     }
 
-    // Import cleanup candidates are derived
-    // from persisted operation history.
-    //
-    // Until durable cleanup bookkeeping is
-    // available, removing history may leave
-    // prepared files retained on disk.
-    // Never delete files merely because a
-    // history entry has been removed.
+    final request = operation.request;
+    final result = operation.result;
+
+    // Preserve import history until durable
+    // staging cleanup bookkeeping is available.
+    if (_isImportOperation(operation)) {
+      return false;
+    }
+
+    // Preserve all retry-chain evidence.
+    if (request.isRetry ||
+        operation.canRetryFailedItems ||
+        result?.hasResolvedRetries == true) {
+      return false;
+    }
+
+    for (final candidate in _operations.values) {
+      if (candidate.request.id == id) {
+        continue;
+      }
+
+      if (candidate.request.retryOfOperationId == id ||
+          candidate.request.rootOperationId == id) {
+        return false;
+      }
+    }
+
+    if (_journal.pendingForOperation(id).isNotEmpty) {
+      return false;
+    }
+
+    return true;
+  }
+
+  bool removeHistoryItem(String id) {
+    if (!canRemoveHistoryItem(id)) {
+      return false;
+    }
+
     _operations.remove(id);
 
     _notify();
@@ -1021,21 +1719,35 @@ class OperationManager extends ChangeNotifier {
   }
 
   void clearHistory() {
-    if (_disposed || !_initialized || _persistenceBlocked || _cleaningImports) {
+    if (_disposed ||
+        !_initialized ||
+        _initializing ||
+        _persistenceBlocked ||
+        _persistenceError != null ||
+        _cleaningImports) {
       return;
     }
 
-    // Preserve interrupted operations and
-    // operations requiring recovery.
-    _operations.removeWhere(
-      (id, operation) =>
-          operation.canRemoveFromHistory && id != _activeOperationId,
-    );
+    final removableIds = _operations.keys
+        .where(canRemoveHistoryItem)
+        .toList();
+
+    if (removableIds.isEmpty) {
+      return;
+    }
+
+    for (final id in removableIds) {
+      _operations.remove(id);
+    }
 
     _notify();
 
     _scheduleSave(immediate: true);
   }
+
+  // --------------------------------------------------
+  // Progress and state updates.
+  // --------------------------------------------------
 
   OperationProgress _withoutSpeed(
     OperationProgress progress,
@@ -1046,7 +1758,8 @@ class OperationManager extends ChangeNotifier {
       completedItems: progress.completedItems,
       failedItems: progress.failedItems,
       skippedItems: progress.skippedItems,
-      recoveryRequiredItems: progress.recoveryRequiredItems,
+      recoveryRequiredItems:
+          progress.recoveryRequiredItems,
       totalItems: progress.totalItems,
       bytesPerSecond: 0,
       currentItem: progress.currentItem,
@@ -1060,6 +1773,10 @@ class OperationManager extends ChangeNotifier {
     OperationResult? result,
     String? errorMessage,
   }) {
+    if (_disposed) {
+      return;
+    }
+
     final previous = _operations[id];
 
     if (previous == null || previous.isTerminal) {
@@ -1071,32 +1788,58 @@ class OperationManager extends ChangeNotifier {
     final finalProgress = OperationProgress(
       processedBytes: oldProgress.processedBytes,
       totalBytes: oldProgress.totalBytes,
-      completedItems: result?.successfulItems ?? oldProgress.completedItems,
-      failedItems: result?.failedItems ?? oldProgress.failedItems,
-      skippedItems: result?.skippedItems ?? oldProgress.skippedItems,
+      completedItems:
+          result?.successfulItems ??
+              oldProgress.completedItems,
+      failedItems:
+          result?.failedItems ??
+              oldProgress.failedItems,
+      skippedItems:
+          result?.skippedItems ??
+              oldProgress.skippedItems,
       recoveryRequiredItems:
-          result?.recoveryRequiredItems ?? oldProgress.recoveryRequiredItems,
+          result?.recoveryRequiredItems ??
+              oldProgress.recoveryRequiredItems,
       totalItems: previous.request.totalItems,
       bytesPerSecond: 0,
       currentItem: null,
       elapsed: oldProgress.elapsed,
     );
 
-    _update(
-      id,
+    final finished = OperationSnapshot(
+      request: previous.request,
       status: status,
       progress: finalProgress,
+      capabilities: previous.capabilities,
       result: result,
+      conflict: null,
+      startedAt: previous.startedAt,
       finishedAt: DateTime.now(),
       errorMessage: errorMessage,
-      clearConflict: true,
     );
 
-    final finished = _operations[id];
+    _operations[id] = finished;
 
-    if (finished != null && _canCollectCleanupCandidates(finished)) {
+    // Reconcile verified retry successes before
+    // notifying listeners or scheduling persistence.
+    try {
+      _reconcileRetrySuccess(finished);
+    } catch (error) {
+      _persistenceBlocked = true;
+
+      _persistenceError =
+          'Unable to reconcile retry history: $error';
+
+      debugPrint(_persistenceError);
+    }
+
+    if (_canCollectCleanupCandidates(finished)) {
       _requestImportCleanup();
     }
+
+    _notify();
+
+    _scheduleSave(immediate: true);
   }
 
   void _update(
@@ -1124,7 +1867,8 @@ class OperationManager extends ChangeNotifier {
 
     if (nextStatus == OperationStatus.paused ||
         nextStatus == OperationStatus.cancelling ||
-        nextStatus == OperationStatus.waitingForConflict) {
+        nextStatus ==
+            OperationStatus.waitingForConflict) {
       nextProgress = _withoutSpeed(nextProgress);
     }
 
@@ -1134,23 +1878,33 @@ class OperationManager extends ChangeNotifier {
       progress: nextProgress,
       capabilities: previous.capabilities,
       result: result ?? previous.result,
-      conflict: clearConflict ? null : conflict ?? previous.conflict,
+      conflict: clearConflict
+          ? null
+          : conflict ?? previous.conflict,
       startedAt: startedAt ?? previous.startedAt,
       finishedAt: finishedAt ?? previous.finishedAt,
-      errorMessage: errorMessage ?? previous.errorMessage,
+      errorMessage:
+          errorMessage ?? previous.errorMessage,
     );
 
     _notify();
 
     _scheduleSave(
-      immediate: status != null && status != previous.status,
+      immediate:
+          status != null && status != previous.status,
     );
   }
+
+  // --------------------------------------------------
+  // Durable operation history persistence.
+  // --------------------------------------------------
 
   void _scheduleSave({
     bool immediate = false,
   }) {
-    if (_disposed || !_initialized || _persistenceBlocked) {
+    if (_disposed ||
+        !_initialized ||
+        _persistenceBlocked) {
       return;
     }
 
@@ -1163,8 +1917,8 @@ class OperationManager extends ChangeNotifier {
       return;
     }
 
-    // Avoid writing history for every
-    // transfer progress callback.
+    // Avoid saving operation history for
+    // every transfer progress callback.
     if (_saveTimer?.isActive == true) {
       return;
     }
@@ -1183,7 +1937,9 @@ class OperationManager extends ChangeNotifier {
     _saveTimer?.cancel();
     _saveTimer = null;
 
-    if (_disposed || !_initialized || _persistenceBlocked) {
+    if (_disposed ||
+        !_initialized ||
+        _persistenceBlocked) {
       return;
     }
 
@@ -1194,20 +1950,33 @@ class OperationManager extends ChangeNotifier {
 
       if (_disposed) return;
 
-      if (_persistenceError != null) {
+      final hadError = _persistenceError != null;
+
+      if (hadError) {
         _persistenceError = null;
 
         _notify();
+
+        if (!_initializing &&
+            !_processing &&
+            !_cleaningImports &&
+            _queue.isNotEmpty) {
+          unawaited(_processQueue());
+        }
       }
     } catch (error) {
       if (_disposed) return;
 
-      _persistenceError = 'Unable to save operation history: '
-          '$error';
+      _persistenceError =
+          'Unable to save operation history: $error';
 
       _notify();
     }
   }
+
+  // --------------------------------------------------
+  // Manager lifecycle.
+  // --------------------------------------------------
 
   void _ensureAvailable() {
     if (_disposed) {
@@ -1245,7 +2014,9 @@ class OperationManager extends ChangeNotifier {
       final snapshot = operations;
 
       unawaited(
-        _persistence.save(snapshot).catchError(
+        Future<void>.sync(
+          () => _persistence.save(snapshot),
+        ).catchError(
           (
             Object error,
             StackTrace stackTrace,
