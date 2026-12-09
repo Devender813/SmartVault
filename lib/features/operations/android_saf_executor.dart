@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import '../files/android_file_operations_service.dart';
+import '../files/android_storage_service.dart';
 
 import 'operation_controller.dart';
 import 'operation_executor.dart';
@@ -12,18 +13,6 @@ class AndroidSafExecutor extends OperationExecutor {
   @override
   OperationBackend get backend =>
       OperationBackend.androidSaf;
-
-  @override
-  OperationCapabilities capabilitiesFor(
-    OperationRequest request,
-  ) {
-    return const OperationCapabilities(
-      supportsByteProgress: false,
-      supportsPause: false,
-      supportsCancellation: true,
-      supportsRecovery: false,
-    );
-  }
 
   @override
   Future<void> validate(
@@ -57,6 +46,10 @@ class AndroidSafExecutor extends OperationExecutor {
 
     for (final item in request.items) {
       _validateUri(item.source);
+
+      if (request.isTransfer) {
+        OperationPathUtils.validateName(item.name);
+      }
     }
 
     if (request.isTransfer) {
@@ -75,10 +68,14 @@ class AndroidSafExecutor extends OperationExecutor {
           request.conflictPolicy ==
               OperationConflictPolicy.keepBoth) {
         throw const OperationValidationException(
-          'Explicit replacement and Keep Both are '
-          'not supported by the SAF executor yet.',
+          'Replace and Keep Both are not currently '
+          'supported for SAF transfers.',
         );
       }
+
+      await AndroidStorageService.ensureAccessibleFolder(
+        destination,
+      );
     }
 
     if (request.type == OperationType.rename ||
@@ -93,6 +90,18 @@ class AndroidSafExecutor extends OperationExecutor {
 
       OperationPathUtils.validateName(name);
     }
+  }
+
+  @override
+  OperationCapabilities capabilitiesFor(
+    OperationRequest request,
+  ) {
+    return const OperationCapabilities(
+      supportsByteProgress: false,
+      supportsPause: false,
+      supportsCancellation: true,
+      supportsRecovery: false,
+    );
   }
 
   @override
@@ -113,16 +122,9 @@ class AndroidSafExecutor extends OperationExecutor {
 
     final recoveryItems = <OperationRecoveryItem>[];
 
-    final uniqueItems = <String, OperationItem>{};
-
-    for (final item in request.items) {
-      uniqueItems.putIfAbsent(
-        item.source,
-        () => item,
-      );
-    }
-
-    final items = uniqueItems.values.toList();
+    final items = _removeDuplicateSelections(
+      request.items,
+    );
 
     int completedItems = 0;
 
@@ -161,22 +163,34 @@ class AndroidSafExecutor extends OperationExecutor {
           _validateUri(item.source);
 
           if (request.isTransfer) {
-            final destination = request.destination!;
-
-            _validateTransfer(
-              sourceUri: item.source,
-              destinationUri: destination,
-              isDirectory: item.isDirectory,
+            final shouldTransfer =
+                await _prepareTransfer(
+              item: item,
+              context: context,
             );
 
-            // The existing SAF service does not expose
-            // reliable destination conflict inspection.
-            // Do not silently assume overwrite behavior.
-            throw const OperationValidationException(
-              'SAF transfer conflict inspection is '
-              'not available yet. Use the internal '
-              'storage browser for copy or move.',
+            if (!shouldTransfer) {
+              skippedItems++;
+
+              report();
+
+              continue;
+            }
+          }
+
+          if (request.type ==
+              OperationType.createFolder) {
+            final available =
+                await AndroidStorageService.isNameAvailable(
+              parentUri: item.source,
+              name: request.newName!,
             );
+
+            if (!available) {
+              throw const OperationValidationException(
+                'An item with this name already exists.',
+              );
+            }
           }
 
           await context.checkpoint();
@@ -193,9 +207,6 @@ class AndroidSafExecutor extends OperationExecutor {
           rethrow;
         } catch (error) {
           if (nativeOperationStarted) {
-            // A provider may modify a document before
-            // returning an error. Avoid automatic retry
-            // when the resulting state is uncertain.
             recoveryItems.add(
               OperationRecoveryItem(
                 source: item.source,
@@ -203,7 +214,8 @@ class AndroidSafExecutor extends OperationExecutor {
                 destination: request.destination,
                 message:
                     'The document provider returned an '
-                    'error. Inspect the affected item '
+                    'error after the operation started. '
+                    'Inspect the affected documents '
                     'before retrying. $error',
               ),
             );
@@ -221,9 +233,8 @@ class AndroidSafExecutor extends OperationExecutor {
 
         report();
 
-        // Native SAF calls cannot be interrupted
-        // reliably. Cancellation takes effect after
-        // the current provider call returns.
+        // Cancellation is cooperative between
+        // individual native provider calls.
         if (controller.isCancelled) {
           cancelled = true;
           break;
@@ -244,6 +255,84 @@ class AndroidSafExecutor extends OperationExecutor {
       recoveryItems: recoveryItems,
       cancelled: cancelled,
     );
+  }
+
+  Future<bool> _prepareTransfer({
+    required OperationItem item,
+    required OperationExecutionContext context,
+  }) async {
+    final destination =
+        context.request.destination!;
+
+    await context.checkpoint();
+
+    _validateTransfer(
+      sourceUri: item.source,
+      destinationUri: destination,
+      isDirectory: item.isDirectory,
+    );
+
+    OperationPathUtils.validateName(
+      item.name,
+    );
+
+    final matches =
+        await AndroidStorageService.findChildrenByName(
+      parentUri: destination,
+      name: item.name,
+    );
+
+    await context.checkpoint();
+
+    if (matches.isNotEmpty) {
+      final decision = await context.resolveConflict(
+        source: item.source,
+        destination: destination,
+        name: item.name,
+        isDirectory: item.isDirectory,
+      );
+
+      switch (decision) {
+        case OperationConflictPolicy.skip:
+          return false;
+
+        case OperationConflictPolicy.replace:
+          throw const OperationValidationException(
+            'Replacing existing SAF documents '
+            'is not currently supported.',
+          );
+
+        case OperationConflictPolicy.keepBoth:
+          throw const OperationValidationException(
+            'Keep Both is not currently supported '
+            'by this SAF transfer implementation.',
+          );
+
+        case OperationConflictPolicy.ask:
+          throw StateError(
+            'Conflict was not resolved.',
+          );
+      }
+    }
+
+    await context.checkpoint();
+
+    // Inspect the destination again immediately
+    // before invoking the native operation.
+    final available =
+        await AndroidStorageService.isNameAvailable(
+      parentUri: destination,
+      name: item.name,
+    );
+
+    if (!available) {
+      throw const OperationValidationException(
+        'The destination changed during preparation. '
+        'Please review the folder before retrying.',
+      );
+    }
+
+    return true;
   }
 
   Future<void> _executeItem({
@@ -267,20 +356,138 @@ class AndroidSafExecutor extends OperationExecutor {
         return;
 
       case OperationType.createFolder:
-        await AndroidFileOperationsService.createFolder(
+        final created =
+            await AndroidFileOperationsService.createFolder(
           parentUri: item.source,
           folderName: request.newName!,
         );
 
+        if (!created.isDir ||
+            created.name != request.newName) {
+          throw StateError(
+            'The provider returned an unexpected '
+            'folder name or type.',
+          );
+        }
+
         return;
 
       case OperationType.copy:
-      case OperationType.move:
-        throw const OperationValidationException(
-          'SAF transfers require destination '
-          'conflict inspection before execution.',
+        final copied =
+            await AndroidFileOperationsService.copy(
+          sourceUri: item.source,
+          destinationFolderUri: request.destination!,
         );
+
+        if (copied.isDir != item.isDirectory ||
+            copied.name != item.name) {
+          throw StateError(
+            'The provider returned an unexpected '
+            'document name or type after copying.',
+          );
+        }
+
+        return;
+
+      case OperationType.move:
+        final moved =
+            await AndroidFileOperationsService.move(
+          sourceUri: item.source,
+          destinationFolderUri: request.destination!,
+        );
+
+        if (moved.isDir != item.isDirectory ||
+            moved.name != item.name) {
+          throw StateError(
+            'The provider returned an unexpected '
+            'document name or type after moving.',
+          );
+        }
+
+        return;
     }
+  }
+
+  List<OperationItem> _removeDuplicateSelections(
+    Iterable<OperationItem> items,
+  ) {
+    final unique = <String, OperationItem>{};
+
+    for (final item in items) {
+      final uri = Uri.tryParse(item.source);
+
+      final documentId =
+          uri == null ? null : _documentId(uri);
+
+      final key =
+          uri != null && documentId != null
+              ? '${uri.authority}|$documentId'
+              : item.source;
+
+      unique.putIfAbsent(
+        key,
+        () => item,
+      );
+    }
+
+    final candidates = unique.values.toList();
+
+    return candidates.where((item) {
+      for (final parent in candidates) {
+        if (identical(parent, item) ||
+            !parent.isDirectory) {
+          continue;
+        }
+
+        if (_isExternalStorageDescendant(
+          childUri: item.source,
+          parentUri: parent.source,
+        )) {
+          return false;
+        }
+      }
+
+      return true;
+    }).toList();
+  }
+
+  bool _isExternalStorageDescendant({
+    required String childUri,
+    required String parentUri,
+  }) {
+    final child = Uri.tryParse(childUri);
+
+    final parent = Uri.tryParse(parentUri);
+
+    if (child == null || parent == null) {
+      return false;
+    }
+
+    const authority =
+        'com.android.externalstorage.documents';
+
+    if (child.authority != authority ||
+        parent.authority != authority) {
+      return false;
+    }
+
+    final childId = _documentId(child);
+
+    final parentId = _documentId(parent);
+
+    if (childId == null ||
+        parentId == null ||
+        childId == parentId) {
+      return false;
+    }
+
+    final prefix =
+        parentId.endsWith('/') ||
+                parentId.endsWith(':')
+            ? parentId
+            : '$parentId/';
+
+    return childId.startsWith(prefix);
   }
 
   void _validateUri(String value) {
@@ -332,6 +539,12 @@ class AndroidSafExecutor extends OperationExecutor {
 
     if (sourceId == null ||
         destinationId == null) {
+      if (isDirectory) {
+        throw const OperationValidationException(
+          'Unable to verify the folder relationship.',
+        );
+      }
+
       return;
     }
 
@@ -342,17 +555,19 @@ class AndroidSafExecutor extends OperationExecutor {
       );
     }
 
-    // ExternalStorageProvider document IDs use
-    // volume-relative filesystem paths.
-    // Other providers may use opaque identifiers.
-    if (source.authority ==
-            'com.android.externalstorage.documents' &&
-        isDirectory) {
-      final prefix = sourceId.endsWith('/')
-          ? sourceId
-          : '$sourceId/';
+    if (isDirectory) {
+      if (source.authority !=
+          'com.android.externalstorage.documents') {
+        throw const OperationValidationException(
+          'Folder ancestry cannot be verified '
+          'for this document provider.',
+        );
+      }
 
-      if (destinationId.startsWith(prefix)) {
+      if (_isExternalStorageDescendant(
+        childUri: destinationUri,
+        parentUri: sourceUri,
+      )) {
         throw const OperationValidationException(
           'A folder cannot be transferred into '
           'one of its own subfolders.',
