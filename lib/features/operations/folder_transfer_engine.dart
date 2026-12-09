@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
@@ -34,7 +35,8 @@ class FolderTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final sourceType = await OperationPathUtils.ensureSafeEntity(
+    final sourceType =
+        await OperationPathUtils.ensureSafeEntity(
       source.path,
       backend,
     );
@@ -46,45 +48,28 @@ class FolderTransferEngine {
       );
     }
 
-    OperationPathUtils.validatePath(
-      destination.path,
-      backend,
-    );
-
-    await OperationPathUtils.ensureDestination(
-      destination.parent.path,
-      backend,
-    );
-
-    await OperationPathUtils.validateTransferDestination(
+    // Validate the actual destination name instead
+    // of assuming it matches the source folder.
+    await OperationPathUtils.validateTransferTarget(
       source: source.path,
-      destinationFolder: destination.parent.path,
+      destinationPath: destination.path,
       backend: backend,
     );
 
-    OperationPathUtils.validateName(
-      OperationPathUtils.basename(destination.path),
+    final destinationParent =
+        await OperationPathUtils.ensureDestination(
+      destination.parent.path,
+      backend,
     );
-
-    if (OperationPathUtils.samePath(
-          source.path,
-          destination.path,
-        ) ||
-        OperationPathUtils.isInside(
-          destination.path,
-          source.path,
-        )) {
-      throw FileSystemException(
-        'Cannot copy a folder into itself.',
-        destination.path,
-      );
-    }
 
     await _ensureDestinationAvailable(
       destination.path,
     );
 
-    final stagingDirectory = await destination.parent.createTemp(
+    await controller.checkpoint();
+
+    final stagingDirectory =
+        await destinationParent.createTemp(
       '.smartvault_folder_',
     );
 
@@ -100,7 +85,18 @@ class FolderTransferEngine {
     try {
       await controller.checkpoint();
 
+      await OperationPathUtils.ensureDestination(
+        stagingDirectory.path,
+        backend,
+      );
+
+      await _ensureDestinationAvailable(
+        stagedFolder.path,
+      );
+
       await stagedFolder.create();
+
+      state.createdPaths.add(stagedFolder.path);
 
       state.createdFolders++;
 
@@ -115,23 +111,30 @@ class FolderTransferEngine {
 
       await controller.checkpoint();
 
-      await OperationPathUtils.ensureSafeEntity(
-        source.path,
-        backend,
+      // Revalidate the final destination before
+      // publishing the completed folder.
+      await OperationPathUtils.validateTransferTarget(
+        source: source.path,
+        destinationPath: destination.path,
+        backend: backend,
       );
 
       await OperationPathUtils.ensureDestination(
-        destination.parent.path,
+        stagedFolder.path,
         backend,
       );
+
+      await controller.checkpoint();
 
       await _ensureDestinationAvailable(
         destination.path,
       );
 
-      await controller.checkpoint();
+      await stagedFolder.rename(
+        destination.path,
+      );
 
-      await stagedFolder.rename(destination.path);
+      state.published = true;
 
       return FolderTransferResult(
         transferredBytes: state.transferredBytes,
@@ -140,8 +143,9 @@ class FolderTransferEngine {
       );
     } finally {
       await _cleanupStagingDirectory(
-        stagingDirectory,
-        backend,
+        directory: stagingDirectory,
+        backend: backend,
+        state: state,
       );
     }
   }
@@ -156,7 +160,8 @@ class FolderTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final sourceType = await OperationPathUtils.ensureSafeEntity(
+    final sourceType =
+        await OperationPathUtils.ensureSafeEntity(
       source.path,
       backend,
     );
@@ -168,13 +173,19 @@ class FolderTransferEngine {
       );
     }
 
+    await OperationPathUtils.ensureDestination(
+      destination.path,
+      backend,
+    );
+
     await for (final entity in source.list(
       recursive: false,
       followLinks: false,
     )) {
       await controller.checkpoint();
 
-      final type = await OperationPathUtils.ensureSafeEntity(
+      final type =
+          await OperationPathUtils.ensureSafeEntity(
         entity.path,
         backend,
       );
@@ -190,6 +201,16 @@ class FolderTransferEngine {
         name,
       );
 
+      OperationPathUtils.validatePath(
+        destinationPath,
+        backend,
+      );
+
+      await OperationPathUtils.ensureDestination(
+        destination.path,
+        backend,
+      );
+
       await _ensureDestinationAvailable(
         destinationPath,
       );
@@ -200,6 +221,10 @@ class FolderTransferEngine {
         );
 
         await childDestination.create();
+
+        state.createdPaths.add(
+          childDestination.path,
+        );
 
         state.createdFolders++;
 
@@ -229,7 +254,8 @@ class FolderTransferEngine {
         entity.path,
       );
 
-      final copiedBytes = await FileTransferEngine.copyFile(
+      final copiedBytes =
+          await FileTransferEngine.copyFile(
         source: File(entity.path),
         destination: File(destinationPath),
         controller: controller,
@@ -241,7 +267,12 @@ class FolderTransferEngine {
         },
       );
 
+      state.createdPaths.add(
+        destinationPath,
+      );
+
       state.transferredBytes += copiedBytes;
+
       state.copiedFiles++;
 
       onProgress(
@@ -267,15 +298,20 @@ class FolderTransferEngine {
     }
   }
 
-  static Future<void> _cleanupStagingDirectory(
-    Directory directory,
-    OperationBackend backend,
-  ) async {
+  static Future<void> _cleanupStagingDirectory({
+    required Directory directory,
+    required OperationBackend backend,
+    required _FolderTransferState state,
+  }) async {
     try {
       final type = await FileSystemEntity.type(
         directory.path,
         followLinks: false,
       );
+
+      if (type == FileSystemEntityType.notFound) {
+        return;
+      }
 
       if (type != FileSystemEntityType.directory) {
         return;
@@ -286,59 +322,94 @@ class FolderTransferEngine {
         backend,
       );
 
-      await _deleteStagedContents(
-        directory,
-        backend,
-      );
+      // If publication succeeded, only remove
+      // the now-empty staging workspace.
+      if (state.published) {
+        await directory.delete();
+        return;
+      }
 
+      // Clean up only paths created by this transfer.
+      // Process children before their parent folders.
+      for (final path in state.createdPaths.reversed) {
+        if (!OperationPathUtils.isInside(
+          path,
+          directory.path,
+        )) {
+          continue;
+        }
+
+        try {
+          await _removeCreatedEntity(
+            path: path,
+            backend: backend,
+          );
+        } catch (_) {
+          // Preserve unexpected or inaccessible
+          // contents instead of forcing deletion.
+        }
+      }
+
+      // Non-recursive deletion prevents removal
+      // of untracked files or folders.
       await directory.delete();
     } catch (_) {
-      // Leave inaccessible or unexpected contents
-      // for explicit recovery instead of forcing deletion.
+      // Preserve remaining staging contents
+      // for inspection and recovery.
     }
   }
 
-  static Future<void> _deleteStagedContents(
-    Directory directory,
-    OperationBackend backend,
-  ) async {
-    await OperationPathUtils.ensureSafeEntity(
-      directory.path,
+  static Future<void> _removeCreatedEntity({
+    required String path,
+    required OperationBackend backend,
+  }) async {
+    final type = await FileSystemEntity.type(
+      path,
+      followLinks: false,
+    );
+
+    if (type == FileSystemEntityType.notFound) {
+      return;
+    }
+
+    final safeType =
+        await OperationPathUtils.ensureSafeEntity(
+      path,
       backend,
     );
 
-    await for (final entity in directory.list(
-      recursive: false,
-      followLinks: false,
-    )) {
-      final type = await OperationPathUtils.ensureSafeEntity(
-        entity.path,
-        backend,
+    if (safeType != type) {
+      throw FileSystemException(
+        'Staging item type changed.',
+        path,
       );
-
-      if (type == FileSystemEntityType.directory) {
-        final child = Directory(entity.path);
-
-        await _deleteStagedContents(
-          child,
-          backend,
-        );
-
-        await child.delete();
-      } else if (type == FileSystemEntityType.file) {
-        await File(entity.path).delete();
-      } else {
-        throw FileSystemException(
-          'Unexpected staging directory contents.',
-          entity.path,
-        );
-      }
     }
+
+    if (type == FileSystemEntityType.directory) {
+      await Directory(path).delete();
+      return;
+    }
+
+    if (type == FileSystemEntityType.file) {
+      await File(path).delete();
+      return;
+    }
+
+    throw FileSystemException(
+      'Unexpected staging item.',
+      path,
+    );
   }
 }
 
 class _FolderTransferState {
   int transferredBytes = 0;
+
   int copiedFiles = 0;
+
   int createdFolders = 0;
+
+  bool published = false;
+
+  final List<String> createdPaths = [];
 }
