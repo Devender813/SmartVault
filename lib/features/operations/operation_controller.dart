@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'operation_models.dart';
@@ -33,11 +32,9 @@ class OperationController {
 
   bool get isDisposed => _disposed;
 
-  bool get isWaitingForConflict =>
-      _conflictCompleter != null;
+  bool get isWaitingForConflict => _conflictCompleter != null;
 
-  OperationConflict? get pendingConflict =>
-      _pendingConflict;
+  OperationConflict? get pendingConflict => _pendingConflict;
 
   bool get canPause =>
       !_disposed &&
@@ -47,15 +44,10 @@ class OperationController {
       capabilities.supportsPause;
 
   bool get canResume =>
-      !_disposed &&
-      !_cancelled &&
-      _paused &&
-      capabilities.supportsPause;
+      !_disposed && !_cancelled && _paused && capabilities.supportsPause;
 
   bool get canCancel =>
-      !_disposed &&
-      !_cancelled &&
-      capabilities.supportsCancellation;
+      !_disposed && !_cancelled && capabilities.supportsCancellation;
 
   bool pause() {
     if (!canPause) return false;
@@ -114,8 +106,7 @@ class OperationController {
 
   Future<OperationConflictPolicy> requestConflictResolution({
     required OperationConflict conflict,
-    required void Function(OperationConflict conflict)
-        onConflict,
+    required void Function(OperationConflict conflict) onConflict,
   }) async {
     await checkpoint();
 
@@ -185,15 +176,13 @@ class OperationController {
     final resumeCompleter = _resumeCompleter;
     _resumeCompleter = null;
 
-    if (resumeCompleter != null &&
-        !resumeCompleter.isCompleted) {
+    if (resumeCompleter != null && !resumeCompleter.isCompleted) {
       resumeCompleter.complete();
     }
 
     final conflictCompleter = _conflictCompleter;
 
-    if (conflictCompleter != null &&
-        !conflictCompleter.isCompleted) {
+    if (conflictCompleter != null && !conflictCompleter.isCompleted) {
       conflictCompleter.complete(
         OperationConflictPolicy.skip,
       );

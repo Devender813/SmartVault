@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -165,22 +164,16 @@ class OperationPersistence {
         'failedItems': progress.failedItems,
         'skippedItems': progress.skippedItems,
         'totalItems': progress.totalItems,
-        'bytesPerSecond': progress.bytesPerSecond.isFinite
-            ? progress.bytesPerSecond
-            : 0,
+        'bytesPerSecond':
+            progress.bytesPerSecond.isFinite ? progress.bytesPerSecond : 0,
         'currentItem': progress.currentItem,
-        'elapsedMilliseconds':
-            progress.elapsed.inMilliseconds,
+        'elapsedMilliseconds': progress.elapsed.inMilliseconds,
       },
       'capabilities': {
-        'supportsByteProgress':
-            snapshot.capabilities.supportsByteProgress,
-        'supportsPause':
-            snapshot.capabilities.supportsPause,
-        'supportsCancellation':
-            snapshot.capabilities.supportsCancellation,
-        'supportsRecovery':
-            snapshot.capabilities.supportsRecovery,
+        'supportsByteProgress': snapshot.capabilities.supportsByteProgress,
+        'supportsPause': snapshot.capabilities.supportsPause,
+        'supportsCancellation': snapshot.capabilities.supportsCancellation,
+        'supportsRecovery': snapshot.capabilities.supportsRecovery,
       },
       if (result != null)
         'result': {
@@ -239,38 +232,26 @@ class OperationPersistence {
     );
 
     final progress = OperationProgress(
-      processedBytes:
-          progressData['processedBytes'] as int? ?? 0,
+      processedBytes: progressData['processedBytes'] as int? ?? 0,
       totalBytes: progressData['totalBytes'] as int?,
-      completedItems:
-          progressData['completedItems'] as int? ?? 0,
-      failedItems:
-          progressData['failedItems'] as int? ?? 0,
-      skippedItems:
-          progressData['skippedItems'] as int? ?? 0,
-      totalItems:
-          progressData['totalItems'] as int? ??
-              request.totalItems,
+      completedItems: progressData['completedItems'] as int? ?? 0,
+      failedItems: progressData['failedItems'] as int? ?? 0,
+      skippedItems: progressData['skippedItems'] as int? ?? 0,
+      totalItems: progressData['totalItems'] as int? ?? request.totalItems,
       bytesPerSecond: 0,
       currentItem: progressData['currentItem'] as String?,
       elapsed: Duration(
-        milliseconds:
-            progressData['elapsedMilliseconds'] as int? ?? 0,
+        milliseconds: progressData['elapsedMilliseconds'] as int? ?? 0,
       ),
     );
 
     final capabilities = OperationCapabilities(
       supportsByteProgress:
-          capabilityData['supportsByteProgress'] as bool? ??
-              false,
-      supportsPause:
-          capabilityData['supportsPause'] as bool? ?? false,
+          capabilityData['supportsByteProgress'] as bool? ?? false,
+      supportsPause: capabilityData['supportsPause'] as bool? ?? false,
       supportsCancellation:
-          capabilityData['supportsCancellation'] as bool? ??
-              false,
-      supportsRecovery:
-          capabilityData['supportsRecovery'] as bool? ??
-              false,
+          capabilityData['supportsCancellation'] as bool? ?? false,
+      supportsRecovery: capabilityData['supportsRecovery'] as bool? ?? false,
     );
 
     final savedStatus = OperationStatus.values.byName(
@@ -281,16 +262,12 @@ class OperationPersistence {
 
     return OperationSnapshot(
       request: request,
-      status: interrupted
-          ? OperationStatus.interrupted
-          : savedStatus,
+      status: interrupted ? OperationStatus.interrupted : savedStatus,
       progress: progress,
       capabilities: capabilities,
       result: _decodeResult(data['result']),
       startedAt: _parseDate(data['startedAt']),
-      finishedAt: interrupted
-          ? DateTime.now()
-          : _parseDate(data['finishedAt']),
+      finishedAt: interrupted ? DateTime.now() : _parseDate(data['finishedAt']),
       errorMessage: interrupted
           ? 'The application closed before this operation '
               'finished. Review the source and destination '
@@ -304,8 +281,7 @@ class OperationPersistence {
 
     final data = _asMap(value);
 
-    final failures = (data['failures'] as List? ?? [])
-        .map((value) {
+    final failures = (data['failures'] as List? ?? []).map((value) {
       final failure = _asMap(value);
 
       return OperationFailure(
@@ -317,10 +293,8 @@ class OperationPersistence {
     }).toList();
 
     return OperationResult(
-      successfulItems:
-          data['successfulItems'] as int? ?? 0,
-      skippedItems:
-          data['skippedItems'] as int? ?? 0,
+      successfulItems: data['successfulItems'] as int? ?? 0,
+      skippedItems: data['skippedItems'] as int? ?? 0,
       cancelled: data['cancelled'] as bool? ?? false,
       failures: failures,
     );

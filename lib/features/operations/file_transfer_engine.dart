@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -57,8 +56,7 @@ class FileTransferEngine {
     final initialStat = await source.stat();
     final expectedBytes = initialStat.size;
 
-    final temporaryDirectory =
-        await _createTemporaryDirectory(
+    final temporaryDirectory = await _createTemporaryDirectory(
       destination.parent,
     );
 
@@ -138,14 +136,12 @@ class FileTransferEngine {
 
       await controller.checkpoint();
 
-      final finalDestinationType =
-          await FileSystemEntity.type(
+      final finalDestinationType = await FileSystemEntity.type(
         destination.path,
         followLinks: false,
       );
 
-      if (finalDestinationType !=
-          FileSystemEntityType.notFound) {
+      if (finalDestinationType != FileSystemEntityType.notFound) {
         throw FileSystemException(
           'Destination appeared during transfer.',
           destination.path,
@@ -215,8 +211,7 @@ class FileTransferEngine {
 
       if (childType == FileSystemEntityType.file) {
         totalBytes += await File(child.path).length();
-      } else if (
-          childType != FileSystemEntityType.directory) {
+      } else if (childType != FileSystemEntityType.directory) {
         throw FileSystemException(
           'Unsupported item inside source folder.',
           child.path,
@@ -230,8 +225,7 @@ class FileTransferEngine {
   static Future<Directory> _createTemporaryDirectory(
     Directory parent,
   ) async {
-    final prefix =
-        '.smartvault_${_random.nextInt(0x7FFFFFFF)}_';
+    final prefix = '.smartvault_${_random.nextInt(0x7FFFFFFF)}_';
 
     return parent.createTemp(prefix);
   }
@@ -309,15 +303,13 @@ class TransferSpeedMeter {
 
     final now = _stopwatch.elapsedMicroseconds;
 
-    final elapsedMicroseconds =
-        now - _lastMicroseconds;
+    final elapsedMicroseconds = now - _lastMicroseconds;
 
     if (elapsedMicroseconds < 250000) {
       return _bytesPerSecond;
     }
 
-    final byteDifference =
-        transferredBytes - _lastBytes;
+    final byteDifference = transferredBytes - _lastBytes;
 
     if (byteDifference < 0) {
       _lastBytes = transferredBytes;
@@ -327,16 +319,13 @@ class TransferSpeedMeter {
       return 0;
     }
 
-    final seconds =
-        elapsedMicroseconds / 1000000;
+    final seconds = elapsedMicroseconds / 1000000;
 
-    final instantSpeed =
-        byteDifference / seconds;
+    final instantSpeed = byteDifference / seconds;
 
     _bytesPerSecond = _bytesPerSecond == 0
         ? instantSpeed
-        : (_bytesPerSecond * 0.7) +
-            (instantSpeed * 0.3);
+        : (_bytesPerSecond * 0.7) + (instantSpeed * 0.3);
 
     _lastBytes = transferredBytes;
     _lastMicroseconds = now;

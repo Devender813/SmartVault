@@ -1,4 +1,3 @@
-
 enum OperationType {
   copy,
   move,
@@ -73,8 +72,7 @@ class OperationRequest {
   int get totalItems => items.length;
 
   bool get isTransfer =>
-      type == OperationType.copy ||
-      type == OperationType.move;
+      type == OperationType.copy || type == OperationType.move;
 
   bool get isBulk => items.length > 1;
 
@@ -117,33 +115,26 @@ class OperationProgress {
     this.elapsed = Duration.zero,
   });
 
-  int get processedItems =>
-      completedItems + failedItems + skippedItems;
+  int get processedItems => completedItems + failedItems + skippedItems;
 
   double? get byteProgress {
     final total = totalBytes;
 
     if (total == null || total <= 0) return null;
 
-    return (processedBytes / total)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    return (processedBytes / total).clamp(0.0, 1.0).toDouble();
   }
 
   double? get itemProgress {
     if (totalItems <= 0) return null;
 
-    return (processedItems / totalItems)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    return (processedItems / totalItems).clamp(0.0, 1.0).toDouble();
   }
 
   Duration? get estimatedRemaining {
     final total = totalBytes;
 
-    if (total == null ||
-        bytesPerSecond <= 0 ||
-        !bytesPerSecond.isFinite) {
+    if (total == null || bytesPerSecond <= 0 || !bytesPerSecond.isFinite) {
       return null;
     }
 
@@ -220,11 +211,9 @@ class OperationResult {
 
   bool get hasErrors => failures.isNotEmpty;
 
-  bool get isSuccessful =>
-      !cancelled && failures.isEmpty;
+  bool get isSuccessful => !cancelled && failures.isEmpty;
 
-  List<OperationFailure> get retryableFailures =>
-      List.unmodifiable(
+  List<OperationFailure> get retryableFailures => List.unmodifiable(
         failures.where((failure) => failure.retryable),
       );
 }
@@ -269,12 +258,10 @@ class OperationSnapshot {
   bool get isActive => !isTerminal;
 
   bool get canPause =>
-      capabilities.supportsPause &&
-      status == OperationStatus.running;
+      capabilities.supportsPause && status == OperationStatus.running;
 
   bool get canResume =>
-      capabilities.supportsPause &&
-      status == OperationStatus.paused;
+      capabilities.supportsPause && status == OperationStatus.paused;
 
   bool get canCancel =>
       status == OperationStatus.queued ||

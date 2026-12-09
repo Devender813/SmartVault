@@ -1,4 +1,3 @@
-
 import 'operation_controller.dart';
 import 'operation_models.dart';
 
@@ -122,8 +121,7 @@ class OperationExecutionContext {
 }
 
 class OperationExecutorRegistry {
-  final Map<OperationBackend, OperationExecutor>
-      _executors = {};
+  final Map<OperationBackend, OperationExecutor> _executors = {};
 
   void register(OperationExecutor executor) {
     if (_executors.containsKey(executor.backend)) {
