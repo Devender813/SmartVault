@@ -35,8 +35,7 @@ void main() {
       OperationPathUtils.join(testRoot.path, 'documents'),
     ).create();
 
-    TestDefaultBinaryMessengerBinding.instance
-        .defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       pathProviderChannel,
       (call) async {
@@ -55,15 +54,13 @@ void main() {
       },
     );
 
-    stagingDirectory =
-        await FileImportService.getStagingDirectory();
+    stagingDirectory = await FileImportService.getStagingDirectory();
 
     await OperationRecoveryJournal.instance.initialize();
   });
 
   tearDownAll(() async {
-    TestDefaultBinaryMessengerBinding.instance
-        .defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       pathProviderChannel,
       null,
@@ -307,8 +304,7 @@ void main() {
       expect(result.releasedBytes, 0);
     });
 
-    test('reports invalid candidates without deleting valid data',
-        () async {
+    test('reports invalid candidates without deleting valid data', () async {
       final item = await createPreparedItem();
 
       final invalidItem = OperationItem(

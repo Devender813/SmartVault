@@ -24,8 +24,7 @@ void main() {
       'smartvault_recovery_test_',
     );
 
-    TestDefaultBinaryMessengerBinding.instance
-        .defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       pathProviderChannel,
       (call) async {
@@ -46,8 +45,7 @@ void main() {
   });
 
   tearDownAll(() async {
-    TestDefaultBinaryMessengerBinding.instance
-        .defaultBinaryMessenger
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       pathProviderChannel,
       null,
@@ -73,8 +71,7 @@ void main() {
       operationId: 'test_operation_$operationCounter',
       type: type,
       backend: OperationBackend.windows,
-      sourcePath:
-          '${directory.path}${Platform.pathSeparator}source.txt',
+      sourcePath: '${directory.path}${Platform.pathSeparator}source.txt',
       destinationPath:
           '${directory.path}${Platform.pathSeparator}destination.txt',
       isDirectory: false,
@@ -115,8 +112,7 @@ void main() {
       expect(record.sourceRemoved, isFalse);
 
       expect(
-        journal.pendingForOperation(record.operationId)
-            .map((item) => item.id),
+        journal.pendingForOperation(record.operationId).map((item) => item.id),
         contains(record.id),
       );
     });
@@ -192,8 +188,7 @@ void main() {
       expect(journal.isWriteBlocked, isFalse);
     });
 
-    test('rejects completion before destination verification',
-        () async {
+    test('rejects completion before destination verification', () async {
       final record = await createRecord();
 
       await expectLater(
@@ -246,8 +241,7 @@ void main() {
       );
     });
 
-    test('rejects source removal without recorded intent',
-        () async {
+    test('rejects source removal without recorded intent', () async {
       final record = await createRecord(
         type: OperationType.move,
       );
@@ -263,8 +257,7 @@ void main() {
       );
     });
 
-    test('rejects move completion while source remains',
-        () async {
+    test('rejects move completion while source remains', () async {
       final record = await createRecord(
         type: OperationType.move,
       );
@@ -282,8 +275,7 @@ void main() {
       );
     });
 
-    test('records a complete move finalization sequence',
-        () async {
+    test('records a complete move finalization sequence', () async {
       final record = await createRecord(
         type: OperationType.move,
       );
@@ -293,8 +285,7 @@ void main() {
       await journal.prepareSourceRemoval(
         id: record.id,
         quarantinePath: '${record.sourcePath}.quarantine',
-        sourceWorkspacePath:
-            '${record.sourcePath}.workspace',
+        sourceWorkspacePath: '${record.sourcePath}.workspace',
       );
 
       await journal.markSourceQuarantined(record.id);
@@ -314,8 +305,7 @@ void main() {
       expect(completed.phase, RecoveryPhase.completed);
     });
 
-    test('rejects rollback after destructive finalization begins',
-        () async {
+    test('rejects rollback after destructive finalization begins', () async {
       final record = await createRecord(
         type: OperationType.move,
       );
@@ -325,8 +315,7 @@ void main() {
       await journal.prepareSourceRemoval(
         id: record.id,
         quarantinePath: '${record.sourcePath}.quarantine',
-        sourceWorkspacePath:
-            '${record.sourcePath}.workspace',
+        sourceWorkspacePath: '${record.sourcePath}.workspace',
       );
 
       await journal.markSourceQuarantined(record.id);
@@ -367,8 +356,7 @@ void main() {
       );
     });
 
-    test('rejects backup removal without recorded intent',
-        () async {
+    test('rejects backup removal without recorded intent', () async {
       final record = await createRecord(
         withBackup: true,
       );
@@ -404,8 +392,7 @@ void main() {
       );
     });
 
-    test('completes verified replacement finalization',
-        () async {
+    test('completes verified replacement finalization', () async {
       final record = await createRecord(
         withBackup: true,
       );
@@ -447,14 +434,12 @@ void main() {
       );
 
       expect(
-        journal.pendingForOperation(record.operationId)
-            .map((item) => item.id),
+        journal.pendingForOperation(record.operationId).map((item) => item.id),
         contains(record.id),
       );
     });
 
-    test('allows rollback before destructive finalization',
-        () async {
+    test('allows rollback before destructive finalization', () async {
       final record = await createRecord();
 
       await journal.markRolledBack(
@@ -490,8 +475,7 @@ void main() {
       );
     });
 
-    test('retains completed and pending recovery evidence',
-        () async {
+    test('retains completed and pending recovery evidence', () async {
       final completed = await createRecord();
 
       await verifyDestination(completed.id);
@@ -522,8 +506,7 @@ void main() {
       );
     });
 
-    test('validation errors do not block subsequent writes',
-        () async {
+    test('validation errors do not block subsequent writes', () async {
       final record = await createRecord();
 
       await expectLater(
