@@ -54,8 +54,7 @@ void main() {
   setUpAll(() async {
     originalPathProvider = PathProviderPlatform.instance;
 
-    final temporaryRoot =
-        await Directory.systemTemp.createTemp(
+    final temporaryRoot = await Directory.systemTemp.createTemp(
       'smartvault_import_cleanup_test_',
     );
 
@@ -76,11 +75,9 @@ void main() {
       documentsPath: documentsDirectory.path,
     );
 
-    stagingDirectory =
-        await FileImportService.getStagingDirectory();
+    stagingDirectory = await FileImportService.getStagingDirectory();
 
-    final importDirectory =
-        await FileImportService.getImportDirectory();
+    final importDirectory = await FileImportService.getImportDirectory();
 
     expect(
       OperationPathUtils.samePath(
@@ -161,8 +158,7 @@ void main() {
       flush: true,
     );
 
-    final resolvedPath =
-        await file.resolveSymbolicLinks();
+    final resolvedPath = await file.resolveSymbolicLinks();
 
     return OperationItem(
       source: resolvedPath,
@@ -191,8 +187,7 @@ void main() {
 
     return result.failures
         .map(
-          (failure) =>
-              '${failure.path}: ${failure.message}',
+          (failure) => '${failure.path}: ${failure.message}',
         )
         .join('\n');
   }
@@ -269,8 +264,7 @@ void main() {
       () async {
         final item = await createPreparedItem();
 
-        final workspace =
-            File(item.source).parent.parent;
+        final workspace = File(item.source).parent.parent;
 
         final result = await cleanup(
           [item],
@@ -469,8 +463,7 @@ void main() {
     test(
       'preserves prepared files not selected for cleanup',
       () async {
-        final workspace =
-            await stagingDirectory.createTemp(
+        final workspace = await stagingDirectory.createTemp(
           'batch_test_',
         );
 
@@ -592,8 +585,7 @@ void main() {
           isFalse,
         );
 
-        final validItem =
-            await createPreparedItem();
+        final validItem = await createPreparedItem();
 
         final successfulResult = await cleanup(
           [validItem],
