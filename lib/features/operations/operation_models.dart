@@ -1,4 +1,3 @@
-
 enum OperationType {
   copy,
   move,
@@ -74,8 +73,7 @@ class OperationRequest {
   int get totalItems => items.length;
 
   bool get isTransfer =>
-      type == OperationType.copy ||
-      type == OperationType.move;
+      type == OperationType.copy || type == OperationType.move;
 
   bool get isBulk => items.length > 1;
 
@@ -128,10 +126,7 @@ class OperationProgress {
   });
 
   int get processedItems =>
-      completedItems +
-      failedItems +
-      skippedItems +
-      recoveryRequiredItems;
+      completedItems + failedItems + skippedItems + recoveryRequiredItems;
 
   int get remainingItems {
     final remaining = totalItems - processedItems;
@@ -139,8 +134,7 @@ class OperationProgress {
     return remaining > 0 ? remaining : 0;
   }
 
-  bool get hasRecoveryRequiredItems =>
-      recoveryRequiredItems > 0;
+  bool get hasRecoveryRequiredItems => recoveryRequiredItems > 0;
 
   double? get byteProgress {
     final total = totalBytes;
@@ -149,9 +143,7 @@ class OperationProgress {
       return null;
     }
 
-    return (processedBytes / total)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    return (processedBytes / total).clamp(0.0, 1.0).toDouble();
   }
 
   double? get itemProgress {
@@ -159,17 +151,13 @@ class OperationProgress {
       return null;
     }
 
-    return (processedItems / totalItems)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    return (processedItems / totalItems).clamp(0.0, 1.0).toDouble();
   }
 
   Duration? get estimatedRemaining {
     final total = totalBytes;
 
-    if (total == null ||
-        bytesPerSecond <= 0 ||
-        !bytesPerSecond.isFinite) {
+    if (total == null || bytesPerSecond <= 0 || !bytesPerSecond.isFinite) {
       return null;
     }
 
@@ -283,53 +271,37 @@ class OperationResult {
     this.successfulItems = 0,
     this.skippedItems = 0,
     List<OperationFailure> failures = const [],
-    List<OperationRecoveryItem> recoveryItems =
-        const [],
+    List<OperationRecoveryItem> recoveryItems = const [],
     this.cancelled = false,
   })  : failures = List.unmodifiable(failures),
-        recoveryItems =
-            List.unmodifiable(recoveryItems);
+        recoveryItems = List.unmodifiable(recoveryItems);
 
   int get failedItems => failures.length;
 
-  int get recoveryRequiredItems =>
-      recoveryItems.length;
+  int get recoveryRequiredItems => recoveryItems.length;
 
   int get processedItems =>
-      successfulItems +
-      skippedItems +
-      failedItems +
-      recoveryRequiredItems;
+      successfulItems + skippedItems + failedItems + recoveryRequiredItems;
 
   bool get hasErrors => failures.isNotEmpty;
 
   bool get hasSkippedItems => skippedItems > 0;
 
-  bool get requiresRecovery =>
-      recoveryItems.isNotEmpty;
+  bool get requiresRecovery => recoveryItems.isNotEmpty;
 
-  bool get hasSuccessfulItems =>
-      successfulItems > 0;
+  bool get hasSuccessfulItems => successfulItems > 0;
 
-  bool get hasVerifiedDestinations =>
-      recoveryItems.any(
+  bool get hasVerifiedDestinations => recoveryItems.any(
         (item) => item.hasVerifiedDestination,
       );
 
-  bool get isSuccessful =>
-      !cancelled &&
-      !hasErrors &&
-      !requiresRecovery;
+  bool get isSuccessful => !cancelled && !hasErrors && !requiresRecovery;
 
-  bool get isFullySuccessful =>
-      isSuccessful && !hasSkippedItems;
+  bool get isFullySuccessful => isSuccessful && !hasSkippedItems;
 
   bool get isPartiallySuccessful =>
       successfulItems > 0 &&
-      (cancelled ||
-          hasErrors ||
-          hasSkippedItems ||
-          requiresRecovery);
+      (cancelled || hasErrors || hasSkippedItems || requiresRecovery);
 
   List<OperationFailure> get retryableFailures {
     return List.unmodifiable(
@@ -402,38 +374,29 @@ class OperationSnapshot {
       status == OperationStatus.requiresRecovery ||
       (result?.requiresRecovery ?? false);
 
-  bool get isInterrupted =>
-      status == OperationStatus.interrupted;
+  bool get isInterrupted => status == OperationStatus.interrupted;
 
-  bool get needsAttention =>
-      requiresRecovery || isInterrupted;
+  bool get needsAttention => requiresRecovery || isInterrupted;
 
-  bool get hasRecoveryRecords =>
-      result?.recoveryRecordIds.isNotEmpty ?? false;
+  bool get hasRecoveryRecords => result?.recoveryRecordIds.isNotEmpty ?? false;
 
-  List<String> get recoveryRecordIds =>
-      result?.recoveryRecordIds ?? const [];
+  List<String> get recoveryRecordIds => result?.recoveryRecordIds ?? const [];
 
   bool get canReviewRecovery =>
-      isTerminal &&
-      (needsAttention || hasRecoveryRecords);
+      isTerminal && (needsAttention || hasRecoveryRecords);
 
   bool get canRetryFailedItems =>
       isTerminal &&
       !needsAttention &&
-      (result?.retryableFailures.isNotEmpty ??
-          false);
+      (result?.retryableFailures.isNotEmpty ?? false);
 
-  bool get canRemoveFromHistory =>
-      isTerminal && !needsAttention;
+  bool get canRemoveFromHistory => isTerminal && !needsAttention;
 
   bool get canPause =>
-      capabilities.supportsPause &&
-      status == OperationStatus.running;
+      capabilities.supportsPause && status == OperationStatus.running;
 
   bool get canResume =>
-      capabilities.supportsPause &&
-      status == OperationStatus.paused;
+      capabilities.supportsPause && status == OperationStatus.paused;
 
   bool get canCancel =>
       status == OperationStatus.queued ||
@@ -453,9 +416,7 @@ class OperationSnapshot {
     if (finished != null) {
       final duration = finished.difference(started);
 
-      return duration.isNegative
-          ? Duration.zero
-          : duration;
+      return duration.isNegative ? Duration.zero : duration;
     }
 
     return progress.elapsed;

@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -92,8 +91,7 @@ class OperationRecoveryRecord {
       updatedAt: DateTime.now(),
       stagingPath: stagingPath ?? this.stagingPath,
       backupPath: backupPath ?? this.backupPath,
-      workspacePath:
-          workspacePath ?? this.workspacePath,
+      workspacePath: workspacePath ?? this.workspacePath,
       message: message ?? this.message,
     );
   }
@@ -130,12 +128,10 @@ class OperationRecoveryRecord {
         data['backend'] as String,
       ),
       sourcePath: data['sourcePath'] as String,
-      destinationPath:
-          data['destinationPath'] as String,
+      destinationPath: data['destinationPath'] as String,
       stagingPath: data['stagingPath'] as String?,
       backupPath: data['backupPath'] as String?,
-      workspacePath:
-          data['workspacePath'] as String?,
+      workspacePath: data['workspacePath'] as String?,
       isDirectory: data['isDirectory'] as bool,
       phase: RecoveryPhase.values.byName(
         data['phase'] as String,
@@ -156,13 +152,11 @@ class OperationRecoveryJournal {
 
   static final Random _random = Random.secure();
 
-  static final OperationRecoveryJournal instance =
-      OperationRecoveryJournal._();
+  static final OperationRecoveryJournal instance = OperationRecoveryJournal._();
 
   OperationRecoveryJournal._();
 
-  final Map<String, OperationRecoveryRecord>
-      _records = {};
+  final Map<String, OperationRecoveryRecord> _records = {};
 
   Future<void> _pending = Future<void>.value();
 
@@ -210,8 +204,7 @@ class OperationRecoveryJournal {
   }
 
   Future<Directory> _getDirectory() async {
-    final support =
-        await getApplicationSupportDirectory();
+    final support = await getApplicationSupportDirectory();
 
     final directory = Directory(
       '${support.path}${Platform.pathSeparator}'
@@ -258,11 +251,9 @@ class OperationRecoveryJournal {
     String id;
 
     do {
-      final timestamp =
-          DateTime.now().microsecondsSinceEpoch;
+      final timestamp = DateTime.now().microsecondsSinceEpoch;
 
-      final randomValue =
-          _random.nextInt(0x7FFFFFFF);
+      final randomValue = _random.nextInt(0x7FFFFFFF);
 
       id = '${timestamp}_$randomValue';
     } while (_records.containsKey(id));
@@ -302,8 +293,7 @@ class OperationRecoveryJournal {
         workspacePath: workspacePath,
       );
 
-      final updated =
-          Map<String, OperationRecoveryRecord>.from(
+      final updated = Map<String, OperationRecoveryRecord>.from(
         _records,
       );
 
@@ -351,8 +341,7 @@ class OperationRecoveryJournal {
         message: message,
       );
 
-      final updated =
-          Map<String, OperationRecoveryRecord>.from(
+      final updated = Map<String, OperationRecoveryRecord>.from(
         _records,
       );
 
@@ -401,8 +390,7 @@ class OperationRecoveryJournal {
     return _serialize(() async {
       _ensureInitialized();
 
-      final updated =
-          Map<String, OperationRecoveryRecord>.from(
+      final updated = Map<String, OperationRecoveryRecord>.from(
         _records,
       );
 
@@ -429,9 +417,7 @@ class OperationRecoveryJournal {
     final data = jsonEncode({
       'schemaVersion': _schemaVersion,
       'savedAt': DateTime.now().toIso8601String(),
-      'records': records.values
-          .map((record) => record.toJson())
-          .toList(),
+      'records': records.values.map((record) => record.toJson()).toList(),
     });
 
     await temporary.writeAsString(
@@ -450,8 +436,7 @@ class OperationRecoveryJournal {
 
       await temporary.rename(file.path);
     } catch (_) {
-      if (!await file.exists() &&
-          await backup.exists()) {
+      if (!await file.exists() && await backup.exists()) {
         await backup.rename(file.path);
       }
 
@@ -459,8 +444,7 @@ class OperationRecoveryJournal {
     }
   }
 
-  Future<Map<String, OperationRecoveryRecord>>
-      _load() async {
+  Future<Map<String, OperationRecoveryRecord>> _load() async {
     final file = await _getFile();
 
     final backup = File('${file.path}.bak');
@@ -508,8 +492,7 @@ class OperationRecoveryJournal {
       );
     }
 
-    final restored =
-        <String, OperationRecoveryRecord>{};
+    final restored = <String, OperationRecoveryRecord>{};
 
     for (final value in values) {
       if (value is! Map) {
@@ -518,8 +501,7 @@ class OperationRecoveryJournal {
         );
       }
 
-      final record =
-          OperationRecoveryRecord.fromJson(
+      final record = OperationRecoveryRecord.fromJson(
         Map<String, dynamic>.from(value),
       );
 

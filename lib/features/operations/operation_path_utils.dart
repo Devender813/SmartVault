@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'operation_executor.dart';
@@ -7,14 +6,10 @@ import 'operation_models.dart';
 class OperationPathUtils {
   OperationPathUtils._();
 
-  static const String androidStorageRoot =
-      '/storage/emulated/0';
+  static const String androidStorageRoot = '/storage/emulated/0';
 
   static String normalize(String path) {
-    var normalized = File(path)
-        .absolute
-        .path
-        .replaceAll('\\', '/');
+    var normalized = File(path).absolute.path.replaceAll('\\', '/');
 
     while (normalized.length > 1 &&
         normalized.endsWith('/') &&
@@ -63,8 +58,7 @@ class OperationPathUtils {
   static String basename(String path) {
     var normalized = path.replaceAll('\\', '/');
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,
@@ -118,8 +112,7 @@ class OperationPathUtils {
     OperationBackend backend, {
     bool allowRoot = false,
   }) {
-    if (path.trim().isEmpty ||
-        path.contains('\u0000')) {
+    if (path.trim().isEmpty || path.contains('\u0000')) {
       throw const OperationValidationException(
         'Invalid filesystem path.',
       );
@@ -131,8 +124,7 @@ class OperationPathUtils {
       );
     }
 
-    if (backend == OperationBackend.windows &&
-        !Platform.isWindows) {
+    if (backend == OperationBackend.windows && !Platform.isWindows) {
       throw const OperationValidationException(
         'Windows operations require Windows.',
       );
@@ -148,8 +140,8 @@ class OperationPathUtils {
     final raw = path.replaceAll('\\', '/');
 
     if (raw.split('/').any(
-      (segment) => segment == '.' || segment == '..',
-    )) {
+          (segment) => segment == '.' || segment == '..',
+        )) {
       throw const OperationValidationException(
         'Relative path segments are not allowed.',
       );
@@ -168,8 +160,7 @@ class OperationPathUtils {
         );
       }
 
-      if (!allowRoot &&
-          RegExp(r'^[A-Za-z]:/+$').hasMatch(raw)) {
+      if (!allowRoot && RegExp(r'^[A-Za-z]:/+$').hasMatch(raw)) {
         throw const OperationValidationException(
           'Drive roots cannot be modified.',
         );
@@ -177,8 +168,7 @@ class OperationPathUtils {
     }
 
     if (backend == OperationBackend.androidSharedStorage) {
-      if (!path.startsWith('/') ||
-          path.contains('\\')) {
+      if (!path.startsWith('/') || path.contains('\\')) {
         throw const OperationValidationException(
           'An absolute Android storage path is required.',
         );
@@ -236,9 +226,8 @@ class OperationPathUtils {
       );
     }
 
-    final entity = type == FileSystemEntityType.directory
-        ? Directory(path)
-        : File(path);
+    final entity =
+        type == FileSystemEntityType.directory ? Directory(path) : File(path);
 
     final resolved = await entity.resolveSymbolicLinks();
 
@@ -307,16 +296,13 @@ class OperationPathUtils {
       backend,
     );
 
-    final sourceEntity =
-        sourceType == FileSystemEntityType.directory
-            ? Directory(source)
-            : File(source);
+    final sourceEntity = sourceType == FileSystemEntityType.directory
+        ? Directory(source)
+        : File(source);
 
-    final resolvedSource =
-        await sourceEntity.resolveSymbolicLinks();
+    final resolvedSource = await sourceEntity.resolveSymbolicLinks();
 
-    final resolvedDestination =
-        await destination.resolveSymbolicLinks();
+    final resolvedDestination = await destination.resolveSymbolicLinks();
 
     if (sourceType == FileSystemEntityType.directory &&
         (samePath(resolvedSource, resolvedDestination) ||
@@ -357,17 +343,15 @@ class OperationPathUtils {
     final sorted = unique.values.toList()
       ..sort(
         (a, b) => normalize(a.source).length.compareTo(
-          normalize(b.source).length,
-        ),
+              normalize(b.source).length,
+            ),
       );
 
     final selected = <OperationItem>[];
 
     for (final item in sorted) {
       final nested = selected.any(
-        (parent) =>
-            parent.isDirectory &&
-            isInside(item.source, parent.source),
+        (parent) => parent.isDirectory && isInside(item.source, parent.source),
       );
 
       if (!nested) {

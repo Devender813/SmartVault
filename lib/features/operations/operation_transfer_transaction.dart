@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
@@ -44,8 +43,7 @@ class OperationTransferTransaction {
 
   OperationTransferTransaction({
     OperationRecoveryJournal? journal,
-  }) : journal =
-            journal ?? OperationRecoveryJournal.instance;
+  }) : journal = journal ?? OperationRecoveryJournal.instance;
 
   Future<TransferTransactionResult> execute({
     required String operationId,
@@ -58,8 +56,7 @@ class OperationTransferTransaction {
     TransactionPhaseCallback? onPhase,
     bool replaceExisting = false,
   }) async {
-    if (type != OperationType.copy &&
-        type != OperationType.move) {
+    if (type != OperationType.copy && type != OperationType.move) {
       throw ArgumentError(
         'Only copy and move transactions are supported.',
       );
@@ -69,14 +66,12 @@ class OperationTransferTransaction {
 
     await journal.initialize();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       sourcePath,
       backend,
     );
 
-    final isDirectory =
-        sourceType == FileSystemEntityType.directory;
+    final isDirectory = sourceType == FileSystemEntityType.directory;
 
     OperationPathUtils.validatePath(
       destinationPath,
@@ -87,8 +82,7 @@ class OperationTransferTransaction {
       OperationPathUtils.basename(destinationPath),
     );
 
-    final destinationParent =
-        await OperationPathUtils.ensureDestination(
+    final destinationParent = await OperationPathUtils.ensureDestination(
       Directory(destinationPath).parent.path,
       backend,
     );
@@ -116,8 +110,7 @@ class OperationTransferTransaction {
       );
     }
 
-    final existingType =
-        await FileSystemEntity.type(
+    final existingType = await FileSystemEntity.type(
       destinationPath,
       followLinks: false,
     );
@@ -146,14 +139,12 @@ class OperationTransferTransaction {
         controller: controller,
       );
 
-      originalDestinationStat =
-          await FileStat.stat(destinationPath);
+      originalDestinationStat = await FileStat.stat(destinationPath);
     }
 
     await controller.checkpoint();
 
-    final workspace =
-        await destinationParent.createTemp(
+    final workspace = await destinationParent.createTemp(
       '.smartvault_transaction_',
     );
 
@@ -178,9 +169,7 @@ class OperationTransferTransaction {
         destinationPath: destinationPath,
         isDirectory: isDirectory,
         stagingPath: stagingPath,
-        backupPath: hasExistingDestination
-            ? backupPath
-            : null,
+        backupPath: hasExistingDestination ? backupPath : null,
         workspacePath: workspace.path,
       );
     } catch (_) {
@@ -216,8 +205,7 @@ class OperationTransferTransaction {
         destinationPath: destinationPath,
         transferredBytes: transferredBytes,
         sourceRemoved: sourceRemoved,
-        replacementPublished:
-            published && hasExistingDestination,
+        replacementPublished: published && hasExistingDestination,
         requiresRecovery: true,
         recoveryRecordId: record.id,
         warning: warning,
@@ -232,8 +220,7 @@ class OperationTransferTransaction {
       await controller.checkpoint();
 
       if (isDirectory) {
-        final result =
-            await FolderTransferEngine.copyFolder(
+        final result = await FolderTransferEngine.copyFolder(
           source: Directory(sourcePath),
           destination: Directory(stagingPath),
           backend: backend,
@@ -243,8 +230,7 @@ class OperationTransferTransaction {
 
         transferredBytes = result.transferredBytes;
       } else {
-        transferredBytes =
-            await FileTransferEngine.copyFile(
+        transferredBytes = await FileTransferEngine.copyFile(
           source: File(sourcePath),
           destination: File(stagingPath),
           controller: controller,
@@ -284,8 +270,7 @@ class OperationTransferTransaction {
 
         await controller.checkpoint();
 
-        final currentType =
-            await OperationPathUtils.ensureSafeEntity(
+        final currentType = await OperationPathUtils.ensureSafeEntity(
           destinationPath,
           backend,
         );
@@ -296,8 +281,7 @@ class OperationTransferTransaction {
           );
         }
 
-        final currentStat =
-            await FileStat.stat(destinationPath);
+        final currentStat = await FileStat.stat(destinationPath);
 
         if (!_sameStat(
           originalDestinationStat!,
@@ -359,8 +343,7 @@ class OperationTransferTransaction {
         // of the root directory metadata. Do not
         // automatically remove a copied directory.
         if (isDirectory) {
-          const warning =
-              'Folder transfer verified. Original '
+          const warning = 'Folder transfer verified. Original '
               'folder retained for safe finalization.';
 
           await setPhase(
@@ -371,11 +354,9 @@ class OperationTransferTransaction {
           return recoveryResult(warning);
         }
 
-        final sourceBefore =
-            await FileStat.stat(sourcePath);
+        final sourceBefore = await FileStat.stat(sourcePath);
 
-        final destinationBefore =
-            await FileStat.stat(destinationPath);
+        final destinationBefore = await FileStat.stat(destinationPath);
 
         await setPhase(
           RecoveryPhase.sourceRemovalPending,
@@ -400,11 +381,9 @@ class OperationTransferTransaction {
           backend,
         );
 
-        final sourceAfter =
-            await FileStat.stat(sourcePath);
+        final sourceAfter = await FileStat.stat(sourcePath);
 
-        final destinationAfter =
-            await FileStat.stat(destinationPath);
+        final destinationAfter = await FileStat.stat(destinationPath);
 
         if (!_sameStat(
               sourceBefore,
@@ -424,8 +403,7 @@ class OperationTransferTransaction {
         // identity and delete a path.
         // Preserve the source until a platform-safe
         // finalization primitive is available.
-        const warning =
-            'File transfer verified. Original source '
+        const warning = 'File transfer verified. Original source '
             'retained for safe finalization.';
 
         await setPhase(
@@ -444,8 +422,7 @@ class OperationTransferTransaction {
         // Do not automatically destroy the original
         // destination while publication safety is
         // still dependent on Dart rename semantics.
-        final warning =
-            'Replacement verified. Original destination '
+        final warning = 'Replacement verified. Original destination '
             'backup retained at $backupPath.';
 
         await setPhase(
@@ -456,12 +433,10 @@ class OperationTransferTransaction {
         return recoveryResult(warning);
       }
 
-      final workspaceRemoved =
-          await _removeEmptyWorkspace(workspace);
+      final workspaceRemoved = await _removeEmptyWorkspace(workspace);
 
       if (!workspaceRemoved) {
-        const warning =
-            'Transfer verified, but temporary workspace '
+        const warning = 'Transfer verified, but temporary workspace '
             'cleanup requires inspection.';
 
         await setPhase(
@@ -480,16 +455,13 @@ class OperationTransferTransaction {
         destinationPath: destinationPath,
         transferredBytes: transferredBytes,
         sourceRemoved: sourceRemoved,
-        replacementPublished:
-            hasExistingDestination,
+        replacementPublished: hasExistingDestination,
         requiresRecovery: false,
       );
     } catch (error) {
       String recoveryMessage = error.toString();
 
-      if (!published &&
-          backupCreated &&
-          !sourceRemovalStarted) {
+      if (!published && backupCreated && !sourceRemovalStarted) {
         try {
           await _restoreBackup(
             backupPath: backupPath,
@@ -500,28 +472,23 @@ class OperationTransferTransaction {
 
           backupCreated = false;
 
-          recoveryMessage +=
-              ' Original destination restored.';
+          recoveryMessage += ' Original destination restored.';
         } catch (restoreError) {
-          recoveryMessage +=
-              ' Backup restoration failed: '
+          recoveryMessage += ' Backup restoration failed: '
               '$restoreError';
         }
       }
 
       if (published) {
-        recoveryMessage +=
-            ' Published destination retained.';
+        recoveryMessage += ' Published destination retained.';
       }
 
       if (sourceRemovalStarted && !sourceRemoved) {
-        recoveryMessage +=
-            ' Source removal state requires inspection.';
+        recoveryMessage += ' Source removal state requires inspection.';
       }
 
       if (backupCreated) {
-        recoveryMessage +=
-            ' Original backup retained at $backupPath.';
+        recoveryMessage += ' Original backup retained at $backupPath.';
       }
 
       try {
@@ -530,8 +497,7 @@ class OperationTransferTransaction {
           message: recoveryMessage,
         );
       } catch (journalError) {
-        recoveryMessage +=
-            ' Recovery journal update failed: '
+        recoveryMessage += ' Recovery journal update failed: '
             '$journalError';
       }
 
@@ -569,8 +535,7 @@ class OperationTransferTransaction {
     required OperationBackend backend,
     required bool isDirectory,
   }) async {
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       backupPath,
       backend,
     );

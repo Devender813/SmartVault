@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'operation_controller.dart';
@@ -64,8 +63,7 @@ class OperationDestinationBackup {
       backend,
     );
 
-    final backupType =
-        await OperationPathUtils.ensureSafeEntity(
+    final backupType = await OperationPathUtils.ensureSafeEntity(
       backupPath,
       backend,
     );
@@ -106,8 +104,7 @@ class OperationDestinationBackup {
   Future<void> discard() async {
     if (_closed) return;
 
-    final destinationType =
-        await OperationPathUtils.ensureSafeEntity(
+    final destinationType = await OperationPathUtils.ensureSafeEntity(
       originalPath,
       backend,
     );
@@ -159,16 +156,14 @@ class OperationDestinationBackup {
 class OperationSafetyService {
   OperationSafetyService._();
 
-  static Future<OperationDestinationBackup>
-      backupDestination({
+  static Future<OperationDestinationBackup> backupDestination({
     required String destinationPath,
     required OperationBackend backend,
     required OperationController controller,
   }) async {
     await controller.checkpoint();
 
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       destinationPath,
       backend,
     );
@@ -189,14 +184,12 @@ class OperationSafetyService {
       'original',
     );
 
-    final isDirectory =
-        type == FileSystemEntityType.directory;
+    final isDirectory = type == FileSystemEntityType.directory;
 
     try {
       await controller.checkpoint();
 
-      final currentType =
-          await OperationPathUtils.ensureSafeEntity(
+      final currentType = await OperationPathUtils.ensureSafeEntity(
         destinationPath,
         backend,
       );
@@ -244,8 +237,7 @@ class OperationSafetyService {
       await controller.checkpoint();
     }
 
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       path,
       backend,
     );
@@ -294,8 +286,7 @@ class OperationSafetyService {
     required String path,
     required OperationBackend backend,
   }) async {
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       path,
       backend,
     );
@@ -329,8 +320,7 @@ class OperationSafetyService {
   }) async {
     await controller.checkpoint();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       sourcePath,
       backend,
     );
@@ -346,8 +336,7 @@ class OperationSafetyService {
 
     await OperationPathUtils.validateTransferDestination(
       source: sourcePath,
-      destinationFolder:
-          Directory(destinationPath).parent.path,
+      destinationFolder: Directory(destinationPath).parent.path,
       backend: backend,
     );
 
@@ -372,14 +361,12 @@ class OperationSafetyService {
 
     await controller.checkpoint();
 
-    final destinationType =
-        await FileSystemEntity.type(
+    final destinationType = await FileSystemEntity.type(
       destinationPath,
       followLinks: false,
     );
 
-    if (destinationType !=
-        FileSystemEntityType.notFound) {
+    if (destinationType != FileSystemEntityType.notFound) {
       throw const OperationSafetyException(
         'Move destination already exists.',
       );
@@ -398,21 +385,18 @@ class OperationSafetyService {
 
       return true;
     } on FileSystemException {
-      final remainingSourceType =
-          await FileSystemEntity.type(
+      final remainingSourceType = await FileSystemEntity.type(
         sourcePath,
         followLinks: false,
       );
 
-      final remainingDestinationType =
-          await FileSystemEntity.type(
+      final remainingDestinationType = await FileSystemEntity.type(
         destinationPath,
         followLinks: false,
       );
 
       if (remainingSourceType == sourceType &&
-          remainingDestinationType ==
-              FileSystemEntityType.notFound) {
+          remainingDestinationType == FileSystemEntityType.notFound) {
         // The executor may attempt a verified
         // copy-based move instead.
         return false;

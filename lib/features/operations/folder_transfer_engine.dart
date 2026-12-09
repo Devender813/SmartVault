@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
@@ -35,8 +34,7 @@ class FolderTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       source.path,
       backend,
     );
@@ -86,8 +84,7 @@ class FolderTransferEngine {
       destination.path,
     );
 
-    final stagingDirectory =
-        await destination.parent.createTemp(
+    final stagingDirectory = await destination.parent.createTemp(
       '.smartvault_folder_',
     );
 
@@ -159,8 +156,7 @@ class FolderTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       source.path,
       backend,
     );
@@ -178,8 +174,7 @@ class FolderTransferEngine {
     )) {
       await controller.checkpoint();
 
-      final type =
-          await OperationPathUtils.ensureSafeEntity(
+      final type = await OperationPathUtils.ensureSafeEntity(
         entity.path,
         backend,
       );
@@ -190,8 +185,7 @@ class FolderTransferEngine {
 
       OperationPathUtils.validateName(name);
 
-      final destinationPath =
-          OperationPathUtils.join(
+      final destinationPath = OperationPathUtils.join(
         destination.path,
         name,
       );
@@ -235,8 +229,7 @@ class FolderTransferEngine {
         entity.path,
       );
 
-      final copiedBytes =
-          await FileTransferEngine.copyFile(
+      final copiedBytes = await FileTransferEngine.copyFile(
         source: File(entity.path),
         destination: File(destinationPath),
         controller: controller,
@@ -318,8 +311,7 @@ class FolderTransferEngine {
       recursive: false,
       followLinks: false,
     )) {
-      final type =
-          await OperationPathUtils.ensureSafeEntity(
+      final type = await OperationPathUtils.ensureSafeEntity(
         entity.path,
         backend,
       );

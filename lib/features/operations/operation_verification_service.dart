@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'operation_controller.dart';
@@ -92,14 +91,12 @@ class OperationVerificationService {
   }) async {
     await controller.checkpoint();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       sourcePath,
       backend,
     );
 
-    final destinationType =
-        await OperationPathUtils.ensureSafeEntity(
+    final destinationType = await OperationPathUtils.ensureSafeEntity(
       destinationPath,
       backend,
     );
@@ -155,8 +152,7 @@ class OperationVerificationService {
     final destinationBefore = await destination.stat();
 
     if (sourceBefore.type != FileSystemEntityType.file ||
-        destinationBefore.type !=
-            FileSystemEntityType.file) {
+        destinationBefore.type != FileSystemEntityType.file) {
       throw OperationVerificationException(
         'A file is no longer available.',
         path: source.path,
@@ -187,19 +183,15 @@ class OperationVerificationService {
       while (comparedBytes < sourceBefore.size) {
         await controller.checkpoint();
 
-        final remaining =
-            sourceBefore.size - comparedBytes;
+        final remaining = sourceBefore.size - comparedBytes;
 
-        final requestedBytes = remaining < chunkSize
-            ? remaining
-            : chunkSize;
+        final requestedBytes = remaining < chunkSize ? remaining : chunkSize;
 
         final sourceBytes = await sourceHandle.read(
           requestedBytes,
         );
 
-        final destinationBytes =
-            await destinationHandle.read(
+        final destinationBytes = await destinationHandle.read(
           requestedBytes,
         );
 
@@ -211,11 +203,8 @@ class OperationVerificationService {
           );
         }
 
-        for (int index = 0;
-            index < sourceBytes.length;
-            index++) {
-          if (sourceBytes[index] !=
-              destinationBytes[index]) {
+        for (int index = 0; index < sourceBytes.length; index++) {
+          if (sourceBytes[index] != destinationBytes[index]) {
             throw OperationVerificationException(
               'File contents do not match.',
               path: destination.path,
@@ -233,11 +222,9 @@ class OperationVerificationService {
       }
 
       final sourceExtra = await sourceHandle.read(1);
-      final destinationExtra =
-          await destinationHandle.read(1);
+      final destinationExtra = await destinationHandle.read(1);
 
-      if (sourceExtra.isNotEmpty ||
-          destinationExtra.isNotEmpty) {
+      if (sourceExtra.isNotEmpty || destinationExtra.isNotEmpty) {
         throw OperationVerificationException(
           'File size changed during verification.',
           path: source.path,
@@ -315,8 +302,7 @@ class OperationVerificationService {
     for (final entry in sourceEntries.entries) {
       await controller.checkpoint();
 
-      final destinationEntry =
-          destinationEntries[entry.key]!;
+      final destinationEntry = destinationEntries[entry.key]!;
 
       await _verifyEntity(
         sourcePath: entry.value.path,
@@ -334,8 +320,7 @@ class OperationVerificationService {
       controller: controller,
     );
 
-    final destinationAfterEntries =
-        await _readDirectory(
+    final destinationAfterEntries = await _readDirectory(
       directory: destination,
       backend: backend,
       controller: controller,
@@ -368,16 +353,14 @@ class OperationVerificationService {
     state.verifiedFolders++;
   }
 
-  static Future<Map<String, _VerificationEntry>>
-      _readDirectory({
+  static Future<Map<String, _VerificationEntry>> _readDirectory({
     required Directory directory,
     required OperationBackend backend,
     required OperationController controller,
   }) async {
     await controller.checkpoint();
 
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       directory.path,
       backend,
     );
@@ -397,8 +380,7 @@ class OperationVerificationService {
     )) {
       await controller.checkpoint();
 
-      final entityType =
-          await OperationPathUtils.ensureSafeEntity(
+      final entityType = await OperationPathUtils.ensureSafeEntity(
         entity.path,
         backend,
       );
@@ -407,9 +389,7 @@ class OperationVerificationService {
         entity.path,
       );
 
-      final key = Platform.isWindows
-          ? name.toLowerCase()
-          : name;
+      final key = Platform.isWindows ? name.toLowerCase() : name;
 
       if (entries.containsKey(key)) {
         throw OperationVerificationException(
@@ -442,8 +422,7 @@ class OperationVerificationService {
     for (final entry in expected.entries) {
       final matching = actual[entry.key];
 
-      if (matching == null ||
-          matching.type != entry.value.type) {
+      if (matching == null || matching.type != entry.value.type) {
         throw OperationVerificationException(
           'Directory contents do not match.',
           path: path,
