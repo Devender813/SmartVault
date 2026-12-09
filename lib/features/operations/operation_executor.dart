@@ -1,3 +1,4 @@
+
 import 'operation_controller.dart';
 import 'operation_models.dart';
 
@@ -75,9 +76,18 @@ class OperationExecutionContext {
     int completedItems = 0,
     int failedItems = 0,
     int skippedItems = 0,
+    int recoveryRequiredItems = 0,
     double bytesPerSecond = 0,
     String? currentItem,
   }) {
+    final safeSpeed =
+        bytesPerSecond.isFinite &&
+                bytesPerSecond > 0 &&
+                !controller.isPaused &&
+                !controller.isCancelled
+            ? bytesPerSecond
+            : 0.0;
+
     onProgress(
       OperationProgress(
         processedBytes: processedBytes,
@@ -85,11 +95,31 @@ class OperationExecutionContext {
         completedItems: completedItems,
         failedItems: failedItems,
         skippedItems: skippedItems,
+        recoveryRequiredItems:
+            recoveryRequiredItems,
         totalItems: request.totalItems,
-        bytesPerSecond: bytesPerSecond,
+        bytesPerSecond: safeSpeed,
         currentItem: currentItem,
         elapsed: elapsed,
       ),
+    );
+  }
+
+  void reportResult({
+    required OperationResult result,
+    int processedBytes = 0,
+    int? totalBytes,
+  }) {
+    reportProgress(
+      processedBytes: processedBytes,
+      totalBytes: totalBytes,
+      completedItems: result.successfulItems,
+      failedItems: result.failedItems,
+      skippedItems: result.skippedItems,
+      recoveryRequiredItems:
+          result.recoveryRequiredItems,
+      bytesPerSecond: 0,
+      currentItem: null,
     );
   }
 
@@ -107,7 +137,8 @@ class OperationExecutionContext {
       return policy;
     }
 
-    return controller.requestConflictResolution(
+    final decision =
+        await controller.requestConflictResolution(
       conflict: OperationConflict(
         operationId: request.id,
         source: source,
@@ -117,11 +148,23 @@ class OperationExecutionContext {
       ),
       onConflict: onConflict,
     );
+
+    await checkpoint();
+
+    if (decision == OperationConflictPolicy.ask) {
+      throw StateError(
+        'Conflict resolution did not provide '
+        'a valid decision.',
+      );
+    }
+
+    return decision;
   }
 }
 
 class OperationExecutorRegistry {
-  final Map<OperationBackend, OperationExecutor> _executors = {};
+  final Map<OperationBackend, OperationExecutor>
+      _executors = {};
 
   void register(OperationExecutor executor) {
     if (_executors.containsKey(executor.backend)) {
@@ -136,6 +179,13 @@ class OperationExecutorRegistry {
 
   bool isRegistered(OperationBackend backend) {
     return _executors.containsKey(backend);
+  }
+
+  bool supportsRequest(OperationRequest request) {
+    final executor = _executors[request.backend];
+
+    return executor != null &&
+        executor.supports(request);
   }
 
   OperationExecutor executorFor(
@@ -164,10 +214,13 @@ class OperationExecutorRegistry {
       List.unmodifiable(_executors.keys);
 }
 
-class OperationValidationException implements Exception {
+class OperationValidationException
+    implements Exception {
   final String message;
 
-  const OperationValidationException(this.message);
+  const OperationValidationException(
+    this.message,
+  );
 
   @override
   String toString() => message;
