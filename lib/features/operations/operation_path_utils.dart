@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'operation_executor.dart';
@@ -7,12 +6,10 @@ import 'operation_models.dart';
 class OperationPathUtils {
   OperationPathUtils._();
 
-  static const String androidStorageRoot =
-      '/storage/emulated/0';
+  static const String androidStorageRoot = '/storage/emulated/0';
 
   static String normalize(String path) {
-    var normalized =
-        File(path).absolute.path.replaceAll('\\', '/');
+    var normalized = File(path).absolute.path.replaceAll('\\', '/');
 
     normalized = normalized.replaceAll(
       RegExp(r'/+'),
@@ -75,8 +72,7 @@ class OperationPathUtils {
 
     final separator = Platform.pathSeparator;
 
-    if (parent.endsWith(separator) ||
-        parent.endsWith('/')) {
+    if (parent.endsWith(separator) || parent.endsWith('/')) {
       return '$parent$name';
     }
 
@@ -86,8 +82,7 @@ class OperationPathUtils {
   static String basename(String path) {
     var normalized = path.replaceAll('\\', '/');
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,
@@ -118,8 +113,7 @@ class OperationPathUtils {
       );
     }
 
-    if (name.endsWith('.') ||
-        name.endsWith(' ')) {
+    if (name.endsWith('.') || name.endsWith(' ')) {
       throw const OperationValidationException(
         'Names cannot end with a period or space.',
       );
@@ -130,8 +124,7 @@ class OperationPathUtils {
       caseSensitive: false,
     );
 
-    final baseName =
-        name.split('.').first.trimRight();
+    final baseName = name.split('.').first.trimRight();
 
     if (reserved.hasMatch(baseName)) {
       throw const OperationValidationException(
@@ -145,8 +138,7 @@ class OperationPathUtils {
     OperationBackend backend, {
     bool allowRoot = false,
   }) {
-    if (path.trim().isEmpty ||
-        path.contains('\u0000')) {
+    if (path.trim().isEmpty || path.contains('\u0000')) {
       throw const OperationValidationException(
         'Invalid filesystem path.',
       );
@@ -158,15 +150,13 @@ class OperationPathUtils {
       );
     }
 
-    if (backend == OperationBackend.windows &&
-        !Platform.isWindows) {
+    if (backend == OperationBackend.windows && !Platform.isWindows) {
       throw const OperationValidationException(
         'Windows operations require Windows.',
       );
     }
 
-    if (backend ==
-            OperationBackend.androidSharedStorage &&
+    if (backend == OperationBackend.androidSharedStorage &&
         !Platform.isAndroid) {
       throw const OperationValidationException(
         'Android storage operations require Android.',
@@ -176,8 +166,7 @@ class OperationPathUtils {
     final raw = path.replaceAll('\\', '/');
 
     if (raw.split('/').any(
-          (segment) =>
-              segment == '.' || segment == '..',
+          (segment) => segment == '.' || segment == '..',
         )) {
       throw const OperationValidationException(
         'Relative path segments are not allowed.',
@@ -197,8 +186,7 @@ class OperationPathUtils {
         );
       }
 
-      if (!allowRoot &&
-          RegExp(r'^[A-Za-z]:/+$').hasMatch(raw)) {
+      if (!allowRoot && RegExp(r'^[A-Za-z]:/+$').hasMatch(raw)) {
         throw const OperationValidationException(
           'Drive roots cannot be modified.',
         );
@@ -215,10 +203,8 @@ class OperationPathUtils {
       }
     }
 
-    if (backend ==
-        OperationBackend.androidSharedStorage) {
-      if (!path.startsWith('/') ||
-          path.contains('\\')) {
+    if (backend == OperationBackend.androidSharedStorage) {
+      if (!path.startsWith('/') || path.contains('\\')) {
         throw const OperationValidationException(
           'An absolute Android storage path is required.',
         );
@@ -278,30 +264,24 @@ class OperationPathUtils {
     }
 
     final entity =
-        type == FileSystemEntityType.directory
-            ? Directory(path)
-            : File(path);
+        type == FileSystemEntityType.directory ? Directory(path) : File(path);
 
-    final resolved =
-        await entity.resolveSymbolicLinks();
+    final resolved = await entity.resolveSymbolicLinks();
 
-    if (backend ==
-        OperationBackend.androidSharedStorage) {
+    if (backend == OperationBackend.androidSharedStorage) {
       final resolvedRoot = await Directory(
         androidStorageRoot,
       ).resolveSymbolicLinks();
 
       final normalizedPath = normalize(path);
 
-      final normalizedRoot =
-          normalize(androidStorageRoot);
+      final normalizedRoot = normalize(androidStorageRoot);
 
       final suffix = normalizedPath.substring(
         normalizedRoot.length,
       );
 
-      final expected =
-          '${normalize(resolvedRoot)}$suffix';
+      final expected = '${normalize(resolvedRoot)}$suffix';
 
       if (!samePath(resolved, expected)) {
         throw FileSystemException(
@@ -359,16 +339,13 @@ class OperationPathUtils {
       backend,
     );
 
-    final sourceEntity =
-        sourceType == FileSystemEntityType.directory
-            ? Directory(source)
-            : File(source);
+    final sourceEntity = sourceType == FileSystemEntityType.directory
+        ? Directory(source)
+        : File(source);
 
-    final resolvedSource =
-        await sourceEntity.resolveSymbolicLinks();
+    final resolvedSource = await sourceEntity.resolveSymbolicLinks();
 
-    final resolvedDestination =
-        await destination.resolveSymbolicLinks();
+    final resolvedDestination = await destination.resolveSymbolicLinks();
 
     if (sourceType == FileSystemEntityType.directory &&
         (samePath(
@@ -402,8 +379,7 @@ class OperationPathUtils {
       backend: backend,
     );
 
-    final name =
-        destinationName ?? basename(source);
+    final name = destinationName ?? basename(source);
 
     validateName(name);
 
@@ -453,21 +429,17 @@ class OperationPathUtils {
         backend,
       );
 
-      final sourceEntity =
-          sourceType == FileSystemEntityType.directory
-              ? Directory(source)
-              : File(source);
+      final sourceEntity = sourceType == FileSystemEntityType.directory
+          ? Directory(source)
+          : File(source);
 
-      final targetEntity =
-          existingType == FileSystemEntityType.directory
-              ? Directory(target)
-              : File(target);
+      final targetEntity = existingType == FileSystemEntityType.directory
+          ? Directory(target)
+          : File(target);
 
-      final resolvedSource =
-          await sourceEntity.resolveSymbolicLinks();
+      final resolvedSource = await sourceEntity.resolveSymbolicLinks();
 
-      final resolvedTarget =
-          await targetEntity.resolveSymbolicLinks();
+      final resolvedTarget = await targetEntity.resolveSymbolicLinks();
 
       if (pathsOverlap(
         resolvedSource,
@@ -492,8 +464,7 @@ class OperationPathUtils {
 
     await validateTransferDestination(
       source: source,
-      destinationFolder:
-          Directory(destinationPath).parent.path,
+      destinationFolder: Directory(destinationPath).parent.path,
       destinationName: basename(destinationPath),
       backend: backend,
     );
@@ -548,8 +519,7 @@ class OperationPathUtils {
     validateName(originalName);
 
     Future<bool> isAvailable(String path) async {
-      if (excludedPath != null &&
-          samePath(path, excludedPath)) {
+      if (excludedPath != null && samePath(path, excludedPath)) {
         return false;
       }
 
@@ -566,8 +536,7 @@ class OperationPathUtils {
       originalName,
     );
 
-    if (!forceSuffix &&
-        await isAvailable(originalPath)) {
+    if (!forceSuffix && await isAvailable(originalPath)) {
       return originalPath;
     }
 

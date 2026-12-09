@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
@@ -297,8 +296,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       return null;
     }
 
-    for (final record
-        in OperationRecoveryJournal.instance.pendingRecords) {
+    for (final record in OperationRecoveryJournal.instance.pendingRecords) {
       if (record.operationId == request.id &&
           record.backend == backend &&
           OperationPathUtils.samePath(
@@ -422,8 +420,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       backend,
     );
 
-    final isDirectory =
-        sourceType == FileSystemEntityType.directory;
+    final isDirectory = sourceType == FileSystemEntityType.directory;
 
     if (item.isDirectory != isDirectory) {
       throw const OperationValidationException(
@@ -519,16 +516,15 @@ class DirectFilesystemExecutor extends OperationExecutor {
     );
 
     if (result.requiresRecovery ||
-        (context.request.type == OperationType.move &&
-            !result.sourceRemoved)) {
+        (context.request.type == OperationType.move && !result.sourceRemoved)) {
       return _ItemOutcome.requiresRecovery(
         OperationRecoveryItem(
           source: item.source,
           name: item.name,
           destination: result.destinationPath,
           recoveryRecordId: result.recoveryRecordId,
-          message: result.warning ??
-              'Transfer requires additional finalization.',
+          message:
+              result.warning ?? 'Transfer requires additional finalization.',
           // Do not infer destination verification
           // from an incomplete transaction result.
           destinationPublished: result.replacementPublished,
