@@ -6,13 +6,17 @@ import 'package:flutter/foundation.dart';
 import 'operation_controller.dart';
 import 'operation_executor.dart';
 import 'operation_models.dart';
+import 'operation_persistence.dart';
 
 class OperationManager extends ChangeNotifier {
   OperationManager({
     required OperationExecutorRegistry registry,
-  }) : _registry = registry;
+    OperationPersistence? persistence,
+  })  : _registry = registry,
+        _persistence = persistence ?? OperationPersistence();
 
   final OperationExecutorRegistry _registry;
+  final OperationPersistence _persistence;
 
   final Map<String, OperationSnapshot> _operations = {};
   final List<String> _queue = [];
@@ -22,8 +26,22 @@ class OperationManager extends ChangeNotifier {
 
   bool _processing = false;
   bool _disposed = false;
+  bool _initialized = false;
+  bool _initializing = false;
+  bool _persistenceBlocked = false;
+
+  Future<void>? _initializationFuture;
+
+  String? _persistenceError;
+  Timer? _saveTimer;
 
   int _idCounter = 0;
+
+  bool get isInitialized => _initialized;
+
+  bool get isInitializing => _initializing;
+
+  String? get persistenceError => _persistenceError;
 
   List<OperationSnapshot> get operations =>
       List.unmodifiable(_operations.values);
@@ -48,6 +66,14 @@ class OperationManager extends ChangeNotifier {
     return List.unmodifiable(items);
   }
 
+  List<OperationSnapshot> get interruptedOperations =>
+      List.unmodifiable(
+        history.where(
+          (operation) =>
+              operation.status == OperationStatus.interrupted,
+        ),
+      );
+
   List<OperationSnapshot> get queuedOperations =>
       List.unmodifiable(
         _queue
@@ -67,15 +93,69 @@ class OperationManager extends ChangeNotifier {
   OperationSnapshot? operationById(String id) =>
       _operations[id];
 
-  String generateId() {
-    _idCounter++;
+  Future<void> initialize() {
+    _ensureAvailable();
 
-    return '${DateTime.now().microsecondsSinceEpoch}'
-        '-$_idCounter';
+    if (_initialized) {
+      return Future<void>.value();
+    }
+
+    return _initializationFuture ??= _restoreOperations();
+  }
+
+  Future<void> _restoreOperations() async {
+    _initializing = true;
+    _notify();
+
+    try {
+      final restored = await _persistence.load();
+
+      if (_disposed) return;
+
+      for (final operation in restored) {
+        _operations[operation.request.id] = operation;
+      }
+
+      _persistenceBlocked = false;
+      _persistenceError = null;
+      _initialized = true;
+
+      if (restored.isNotEmpty) {
+        await flushPersistence();
+      }
+    } catch (error) {
+      if (_disposed) return;
+
+      _persistenceBlocked = true;
+      _persistenceError =
+          'Unable to restore operation history: $error';
+
+      // Allow file operations without overwriting
+      // potentially recoverable history records.
+      _initialized = true;
+    } finally {
+      _initializing = false;
+      _notify();
+    }
+  }
+
+  String generateId() {
+    _ensureAvailable();
+
+    String id;
+
+    do {
+      _idCounter++;
+
+      id = '${DateTime.now().microsecondsSinceEpoch}'
+          '-$_idCounter';
+    } while (_operations.containsKey(id));
+
+    return id;
   }
 
   String enqueue(OperationRequest request) {
-    _ensureAvailable();
+    _ensureReady();
 
     if (request.id.trim().isEmpty) {
       throw ArgumentError('Operation ID cannot be empty.');
@@ -110,6 +190,7 @@ class OperationManager extends ChangeNotifier {
     _queue.add(request.id);
 
     _notify();
+    _scheduleSave(immediate: true);
 
     unawaited(_processQueue());
 
@@ -117,7 +198,9 @@ class OperationManager extends ChangeNotifier {
   }
 
   Future<void> _processQueue() async {
-    if (_processing || _disposed) return;
+    if (_processing || _disposed || !_initialized) {
+      return;
+    }
 
     _processing = true;
 
@@ -175,6 +258,12 @@ class OperationManager extends ChangeNotifier {
         status: OperationStatus.running,
       );
 
+      // Attempt to persist the operation before
+      // the executor starts modifying files.
+      await flushPersistence();
+
+      await controller.checkpoint();
+
       final result = await executor.execute(
         request: request,
         controller: controller,
@@ -201,11 +290,9 @@ class OperationManager extends ChangeNotifier {
         },
       );
 
-      final status = _statusForResult(result);
-
       _finish(
         id,
-        status: status,
+        status: _statusForResult(result),
         result: result,
       );
     } on OperationCancelledException {
@@ -240,6 +327,8 @@ class OperationManager extends ChangeNotifier {
 
       _activeController = null;
       _activeOperationId = null;
+
+      await flushPersistence();
 
       _notify();
     }
@@ -385,7 +474,7 @@ class OperationManager extends ChangeNotifier {
   }
 
   String? retryFailed(String id) {
-    _ensureAvailable();
+    _ensureReady();
 
     final operation = _operations[id];
 
@@ -429,7 +518,7 @@ class OperationManager extends ChangeNotifier {
   }
 
   bool removeHistoryItem(String id) {
-    if (_disposed) return false;
+    if (_disposed || !_initialized) return false;
 
     final operation = _operations[id];
 
@@ -442,12 +531,13 @@ class OperationManager extends ChangeNotifier {
     _operations.remove(id);
 
     _notify();
+    _scheduleSave(immediate: true);
 
     return true;
   }
 
   void clearHistory() {
-    if (_disposed) return;
+    if (_disposed || !_initialized) return;
 
     _operations.removeWhere(
       (id, operation) =>
@@ -456,6 +546,7 @@ class OperationManager extends ChangeNotifier {
     );
 
     _notify();
+    _scheduleSave(immediate: true);
   }
 
   void _finish(
@@ -464,9 +555,34 @@ class OperationManager extends ChangeNotifier {
     OperationResult? result,
     String? errorMessage,
   }) {
+    final previous = _operations[id];
+
+    if (previous == null) return;
+
+    final oldProgress = previous.progress;
+
+    final finalProgress = OperationProgress(
+      processedBytes: oldProgress.processedBytes,
+      totalBytes: oldProgress.totalBytes,
+      completedItems:
+          result?.successfulItems ??
+              oldProgress.completedItems,
+      failedItems:
+          result?.failedItems ??
+              oldProgress.failedItems,
+      skippedItems:
+          result?.skippedItems ??
+              oldProgress.skippedItems,
+      totalItems: previous.request.totalItems,
+      bytesPerSecond: 0,
+      currentItem: null,
+      elapsed: oldProgress.elapsed,
+    );
+
     _update(
       id,
       status: status,
+      progress: finalProgress,
       result: result,
       finishedAt: DateTime.now(),
       errorMessage: errorMessage,
@@ -509,12 +625,89 @@ class OperationManager extends ChangeNotifier {
     );
 
     _notify();
+
+    _scheduleSave(
+      immediate:
+          status != null && status != previous.status,
+    );
+  }
+
+  void _scheduleSave({
+    bool immediate = false,
+  }) {
+    if (_disposed ||
+        !_initialized ||
+        _persistenceBlocked) {
+      return;
+    }
+
+    if (immediate) {
+      _saveTimer?.cancel();
+      _saveTimer = null;
+
+      unawaited(flushPersistence());
+
+      return;
+    }
+
+    // Throttle progress writes so frequent transfer
+    // updates do not continuously write to storage.
+    if (_saveTimer?.isActive == true) return;
+
+    _saveTimer = Timer(
+      const Duration(seconds: 2),
+      () {
+        _saveTimer = null;
+        unawaited(flushPersistence());
+      },
+    );
+  }
+
+  Future<void> flushPersistence() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+
+    if (_disposed ||
+        !_initialized ||
+        _persistenceBlocked) {
+      return;
+    }
+
+    final snapshot = operations;
+
+    try {
+      await _persistence.save(snapshot);
+
+      if (_disposed) return;
+
+      if (_persistenceError != null) {
+        _persistenceError = null;
+        _notify();
+      }
+    } catch (error) {
+      if (_disposed) return;
+
+      _persistenceError =
+          'Unable to save operation history: $error';
+
+      _notify();
+    }
   }
 
   void _ensureAvailable() {
     if (_disposed) {
       throw StateError(
         'Operation Manager has been disposed.',
+      );
+    }
+  }
+
+  void _ensureReady() {
+    _ensureAvailable();
+
+    if (!_initialized) {
+      throw StateError(
+        'Operation Manager has not been initialized.',
       );
     }
   }
@@ -528,6 +721,23 @@ class OperationManager extends ChangeNotifier {
   @override
   void dispose() {
     if (_disposed) return;
+
+    _saveTimer?.cancel();
+    _saveTimer = null;
+
+    if (_initialized && !_persistenceBlocked) {
+      final snapshot = operations;
+
+      unawaited(
+        _persistence.save(snapshot).catchError(
+          (Object error, StackTrace stackTrace) {
+            debugPrint(
+              'Unable to save operation history: $error',
+            );
+          },
+        ),
+      );
+    }
 
     _disposed = true;
 
