@@ -10,6 +10,7 @@ import 'operation_models.dart';
 import 'operation_path_utils.dart';
 import 'operation_persistence.dart';
 import 'operation_recovery_journal.dart';
+import 'operation_reconciliation_service.dart';
 
 class OperationManager extends ChangeNotifier {
   OperationManager({
@@ -44,7 +45,26 @@ class OperationManager extends ChangeNotifier {
 
   // Cleanup must remain disabled until startup
   // recovery reconciliation has been implemented.
-  bool get _startupRecoveryReconciled => false;
+  bool _startupRecoveryReconciled = false;
+  OperationReconciliationResult? _startupReconciliationResult;
+
+  bool get isStartupRecoveryReconciled => _startupRecoveryReconciled;
+
+  OperationReconciliationResult? get startupReconciliationResult =>
+      _startupReconciliationResult;
+
+  bool get hasStartupRecoveryIssues =>
+      _startupReconciliationResult?.requiresInspection ?? false;
+
+  List<OperationReconciliationIssue> get startupRecoveryIssues =>
+      _startupReconciliationResult?.issues ??
+      const <OperationReconciliationIssue>[];
+
+  List<OperationRecoveryRecord> get orphanedRecoveryRecords =>
+      _startupReconciliationResult?.orphanedRecords ??
+      const <OperationRecoveryRecord>[];
+
+  bool get _automaticCleanupApproved => false;
 
   Future<void>? _initializationFuture;
 
@@ -66,13 +86,16 @@ class OperationManager extends ChangeNotifier {
   String? get persistenceError => _persistenceError;
 
   bool get isImportCleanupEnabled =>
-      _importCleanupEnabled && _startupRecoveryReconciled;
+      _importCleanupEnabled &&
+      _startupRecoveryReconciled &&
+      _automaticCleanupApproved;
 
   bool get isCleaningImports => _cleaningImports;
 
   String? get importCleanupError => _importCleanupError;
 
-  ImportCleanupResult? get lastImportCleanupResult => _lastImportCleanupResult;
+  ImportCleanupResult? get lastImportCleanupResult =>
+      _lastImportCleanupResult;
 
   List<OperationSnapshot> get operations =>
       List.unmodifiable(_operations.values);
@@ -157,13 +180,16 @@ class OperationManager extends ChangeNotifier {
 
   Future<void> _restoreOperations() async {
     _initializing = true;
-
+    _startupRecoveryReconciled = false;
+    _startupReconciliationResult = null;
     _notify();
 
     try {
       final restored = await _persistence.load();
 
       if (_disposed) return;
+
+      _operations.clear();
 
       for (final operation in restored) {
         _operations[operation.request.id] = operation;
@@ -174,41 +200,57 @@ class OperationManager extends ChangeNotifier {
       if (_disposed) return;
 
       if (!_journal.isInitialized || _journal.isWriteBlocked) {
-        throw StateError(
-          'The recovery journal is unavailable.',
-        );
+        throw StateError('The recovery journal is unavailable.');
       }
 
-      // Reconcile explicit success evidence already
-      // present in restored operation history.
-      //
-      // Full journal-to-history reconciliation
-      // remains a separate startup safety step.
-      for (final operation in restored) {
+      final reconciliation = OperationReconciliationService.reconcile(
+        operations: restored,
+        journal: _journal,
+      );
+
+      _startupReconciliationResult = reconciliation;
+
+      _operations.clear();
+
+      for (final operation in reconciliation.operations) {
+        _operations[operation.request.id] = operation;
+      }
+
+      if (reconciliation.requiresInspection) {
+        _persistenceBlocked = true;
+        _persistenceError = 'Startup recovery requires inspection. '
+            '${reconciliation.issues.length} issue(s) detected. '
+            'Existing operation history has been preserved.';
+
+        _initialized = true;
+
+        return;
+      }
+
+      for (final operation in operations) {
         _reconcileRetrySuccess(operation);
       }
 
+      await _persistence.save(operations);
+
+      if (_disposed) return;
+
       _persistenceBlocked = false;
       _persistenceError = null;
+      _startupRecoveryReconciled = true;
       _initialized = true;
-
-      if (restored.isNotEmpty) {
-        await flushPersistence();
-      }
-
-      // Do not automatically clean prepared files
-      // until startup recovery reconciliation is ready.
     } catch (error) {
       if (_disposed) return;
 
+      _startupRecoveryReconciled = false;
       _persistenceBlocked = true;
 
-      _persistenceError = 'Unable to restore operation state: $error';
+      _persistenceError =
+          'Unable to restore and reconcile operation state: $error';
 
       _initialized = true;
     } finally {
       _initializing = false;
-
       _notify();
     }
   }
@@ -350,7 +392,8 @@ class OperationManager extends ChangeNotifier {
 
         final operation = _operations[id];
 
-        if (operation == null || operation.status != OperationStatus.queued) {
+        if (operation == null ||
+            operation.status != OperationStatus.queued) {
           continue;
         }
 
@@ -361,7 +404,9 @@ class OperationManager extends ChangeNotifier {
 
       _notify();
 
-      if (!_disposed && !_persistenceBlocked && _persistenceError == null) {
+      if (!_disposed &&
+          !_persistenceBlocked &&
+          _persistenceError == null) {
         if (_queue.isNotEmpty) {
           unawaited(_processQueue());
         } else {
@@ -440,7 +485,9 @@ class OperationManager extends ChangeNotifier {
           );
         },
         onConflict: (conflict) {
-          if (_disposed || _activeOperationId != id || controller.isCancelled) {
+          if (_disposed ||
+              _activeOperationId != id ||
+              controller.isCancelled) {
             return;
           }
 
@@ -476,7 +523,9 @@ class OperationManager extends ChangeNotifier {
         status: executionStarted
             ? OperationStatus.interrupted
             : OperationStatus.cancelled,
-        result: executionStarted ? null : OperationResult(cancelled: true),
+        result: executionStarted
+            ? null
+            : OperationResult(cancelled: true),
         errorMessage: executionStarted
             ? 'Cancellation interrupted execution '
                 'before a complete result was returned. '
@@ -492,7 +541,7 @@ class OperationManager extends ChangeNotifier {
         errorMessage: error.toString(),
       );
     } finally {
-      controller.dispose();
+            controller.dispose();
 
       _activeController = null;
       _activeOperationId = null;
@@ -992,7 +1041,7 @@ class OperationManager extends ChangeNotifier {
       // aggregate counts returned by older executors.
       //
       // For a later attempt with uncertain source
-      // outcomes, require review instead of blindly
+            // outcomes, require review instead of blindly
       // retrying the earlier operation.
       if (other.retryAttempt > request.retryAttempt) {
         if (otherResult == null) {
@@ -1491,8 +1540,7 @@ class OperationManager extends ChangeNotifier {
       }
 
       await _journal.initialize();
-
-      if (!_journal.isInitialized || _journal.isWriteBlocked) {
+            if (!_journal.isInitialized || _journal.isWriteBlocked) {
         throw StateError(
           'The recovery journal is unavailable.',
         );
@@ -1629,7 +1677,7 @@ class OperationManager extends ChangeNotifier {
       }
     }
 
-    if (_journal.pendingForOperation(id).isNotEmpty) {
+    if (_journal.recordsForOperation(id).isNotEmpty) {
       return false;
     }
 
@@ -1660,7 +1708,8 @@ class OperationManager extends ChangeNotifier {
       return;
     }
 
-    final removableIds = _operations.keys.where(canRemoveHistoryItem).toList();
+    final removableIds =
+        _operations.keys.where(canRemoveHistoryItem).toList();
 
     if (removableIds.isEmpty) {
       return;
