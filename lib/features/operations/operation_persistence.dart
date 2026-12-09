@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,15 +7,22 @@ import 'package:path_provider/path_provider.dart';
 import 'operation_models.dart';
 
 class OperationPersistence {
-  static const int _schemaVersion = 1;
+  static const int _schemaVersion = 2;
+
+  static const Set<int> _supportedVersions = {
+    1,
+    2,
+  };
 
   Future<void> _pendingWrite = Future<void>.value();
 
   Future<Directory> _getDirectory() async {
-    final support = await getApplicationSupportDirectory();
+    final support =
+        await getApplicationSupportDirectory();
 
     final directory = Directory(
-      '${support.path}${Platform.pathSeparator}operations',
+      '${support.path}${Platform.pathSeparator}'
+      'operations',
     );
 
     await directory.create(recursive: true);
@@ -37,7 +45,8 @@ class OperationPersistence {
     final data = jsonEncode({
       'schemaVersion': _schemaVersion,
       'savedAt': DateTime.now().toIso8601String(),
-      'operations': operations.map(_encodeSnapshot).toList(),
+      'operations':
+          operations.map(_encodeSnapshot).toList(),
     });
 
     final write = _pendingWrite.then(
@@ -46,7 +55,10 @@ class OperationPersistence {
 
     _pendingWrite = write.then<void>(
       (_) {},
-      onError: (Object error, StackTrace stackTrace) {},
+      onError: (
+        Object error,
+        StackTrace stackTrace,
+      ) {},
     );
 
     return write;
@@ -54,6 +66,7 @@ class OperationPersistence {
 
   Future<void> _write(String data) async {
     final file = await _getFile();
+
     final temporary = File('${file.path}.tmp');
     final backup = File('${file.path}.bak');
 
@@ -73,7 +86,8 @@ class OperationPersistence {
 
       await temporary.rename(file.path);
     } catch (_) {
-      if (!await file.exists() && await backup.exists()) {
+      if (!await file.exists() &&
+          await backup.exists()) {
         await backup.rename(file.path);
       }
 
@@ -85,35 +99,70 @@ class OperationPersistence {
     await _pendingWrite;
 
     final file = await _getFile();
+
     final backup = File('${file.path}.bak');
+    final temporary = File('${file.path}.tmp');
 
     Object? lastError;
 
-    for (final candidate in [file, backup]) {
-      if (!await candidate.exists()) continue;
+    for (final candidate in [
+      file,
+      backup,
+      temporary,
+    ]) {
+      if (!await candidate.exists()) {
+        continue;
+      }
 
       try {
-        final content = await candidate.readAsString();
+        final content =
+            await candidate.readAsString();
 
         final decoded = _asMap(
           jsonDecode(content),
         );
 
-        if (decoded['schemaVersion'] != _schemaVersion) {
+        final version = decoded['schemaVersion'];
+
+        if (version is! int ||
+            !_supportedVersions.contains(version)) {
+          throw const _UnsupportedHistoryVersion();
+        }
+
+        final records = decoded['operations'];
+
+        if (records is! List) {
           throw const FormatException(
-            'Unsupported operation history version.',
+            'Invalid operation history records.',
           );
         }
 
-        final records = decoded['operations'] as List;
+        final restored = <OperationSnapshot>[];
 
-        return List.unmodifiable(
-          records.map(
-            (record) => _decodeSnapshot(
-              _asMap(record),
-            ),
-          ),
-        );
+        final operationIds = <String>{};
+
+        for (final value in records) {
+          final snapshot = _decodeSnapshot(
+            _asMap(value),
+          );
+
+          if (!operationIds.add(
+            snapshot.request.id,
+          )) {
+            throw const FormatException(
+              'Duplicate operation history ID.',
+            );
+          }
+
+          restored.add(snapshot);
+        }
+
+        return List.unmodifiable(restored);
+      } on _UnsupportedHistoryVersion {
+        // Do not silently load an older backup
+        // when the current history uses a newer
+        // unsupported format.
+        rethrow;
       } catch (error) {
         lastError = error;
       }
@@ -121,7 +170,8 @@ class OperationPersistence {
 
     if (lastError != null) {
       throw FormatException(
-        'Unable to restore operation history: $lastError',
+        'Unable to restore operation history: '
+        '$lastError',
       );
     }
 
@@ -142,8 +192,10 @@ class OperationPersistence {
         'backend': request.backend.name,
         'destination': request.destination,
         'newName': request.newName,
-        'conflictPolicy': request.conflictPolicy.name,
-        'createdAt': request.createdAt.toIso8601String(),
+        'conflictPolicy':
+            request.conflictPolicy.name,
+        'createdAt':
+            request.createdAt.toIso8601String(),
         'items': request.items.map((item) {
           return {
             'source': item.source,
@@ -154,8 +206,10 @@ class OperationPersistence {
         }).toList(),
       },
       'status': snapshot.status.name,
-      'startedAt': snapshot.startedAt?.toIso8601String(),
-      'finishedAt': snapshot.finishedAt?.toIso8601String(),
+      'startedAt':
+          snapshot.startedAt?.toIso8601String(),
+      'finishedAt':
+          snapshot.finishedAt?.toIso8601String(),
       'errorMessage': snapshot.errorMessage,
       'progress': {
         'processedBytes': progress.processedBytes,
@@ -163,32 +217,63 @@ class OperationPersistence {
         'completedItems': progress.completedItems,
         'failedItems': progress.failedItems,
         'skippedItems': progress.skippedItems,
+        'recoveryRequiredItems':
+            progress.recoveryRequiredItems,
         'totalItems': progress.totalItems,
         'bytesPerSecond':
-            progress.bytesPerSecond.isFinite ? progress.bytesPerSecond : 0,
+            progress.bytesPerSecond.isFinite
+                ? progress.bytesPerSecond
+                : 0,
         'currentItem': progress.currentItem,
-        'elapsedMilliseconds': progress.elapsed.inMilliseconds,
+        'elapsedMilliseconds':
+            progress.elapsed.inMilliseconds,
       },
       'capabilities': {
-        'supportsByteProgress': snapshot.capabilities.supportsByteProgress,
-        'supportsPause': snapshot.capabilities.supportsPause,
-        'supportsCancellation': snapshot.capabilities.supportsCancellation,
-        'supportsRecovery': snapshot.capabilities.supportsRecovery,
+        'supportsByteProgress':
+            snapshot.capabilities.supportsByteProgress,
+        'supportsPause':
+            snapshot.capabilities.supportsPause,
+        'supportsCancellation':
+            snapshot.capabilities.supportsCancellation,
+        'supportsRecovery':
+            snapshot.capabilities.supportsRecovery,
       },
       if (result != null)
-        'result': {
-          'successfulItems': result.successfulItems,
-          'skippedItems': result.skippedItems,
-          'cancelled': result.cancelled,
-          'failures': result.failures.map((failure) {
-            return {
-              'source': failure.source,
-              'name': failure.name,
-              'message': failure.message,
-              'retryable': failure.retryable,
-            };
-          }).toList(),
-        },
+        'result': _encodeResult(result),
+    };
+  }
+
+  Map<String, dynamic> _encodeResult(
+    OperationResult result,
+  ) {
+    return {
+      'successfulItems': result.successfulItems,
+      'skippedItems': result.skippedItems,
+      'cancelled': result.cancelled,
+      'failures': result.failures.map((failure) {
+        return {
+          'source': failure.source,
+          'name': failure.name,
+          'message': failure.message,
+          'retryable': failure.retryable,
+        };
+      }).toList(),
+      'recoveryItems':
+          result.recoveryItems.map((item) {
+        return {
+          'source': item.source,
+          'name': item.name,
+          'destination': item.destination,
+          'recoveryRecordId':
+              item.recoveryRecordId,
+          'message': item.message,
+          'destinationPublished':
+              item.destinationPublished,
+          'destinationVerified':
+              item.destinationVerified,
+          'sourceRemoved': item.sourceRemoved,
+        };
+      }).toList(),
     };
   }
 
@@ -196,17 +281,22 @@ class OperationPersistence {
     Map<String, dynamic> data,
   ) {
     final requestData = _asMap(data['request']);
-    final progressData = _asMap(data['progress']);
-    final capabilityData = _asMap(data['capabilities']);
 
-    final items = (requestData['items'] as List).map(
+    final progressData = _asMap(data['progress']);
+
+    final capabilityData =
+        _asMap(data['capabilities']);
+
+    final items =
+        (requestData['items'] as List).map(
       (value) {
         final item = _asMap(value);
 
         return OperationItem(
           source: item['source'] as String,
           name: item['name'] as String,
-          isDirectory: item['isDirectory'] as bool,
+          isDirectory:
+              item['isDirectory'] as bool,
           sizeBytes: item['sizeBytes'] as int?,
         );
       },
@@ -221,9 +311,11 @@ class OperationPersistence {
         requestData['backend'] as String,
       ),
       items: items,
-      destination: requestData['destination'] as String?,
+      destination:
+          requestData['destination'] as String?,
       newName: requestData['newName'] as String?,
-      conflictPolicy: OperationConflictPolicy.values.byName(
+      conflictPolicy:
+          OperationConflictPolicy.values.byName(
         requestData['conflictPolicy'] as String,
       ),
       createdAt: DateTime.parse(
@@ -231,72 +323,178 @@ class OperationPersistence {
       ),
     );
 
-    final progress = OperationProgress(
-      processedBytes: progressData['processedBytes'] as int? ?? 0,
-      totalBytes: progressData['totalBytes'] as int?,
-      completedItems: progressData['completedItems'] as int? ?? 0,
-      failedItems: progressData['failedItems'] as int? ?? 0,
-      skippedItems: progressData['skippedItems'] as int? ?? 0,
-      totalItems: progressData['totalItems'] as int? ?? request.totalItems,
-      bytesPerSecond: 0,
-      currentItem: progressData['currentItem'] as String?,
-      elapsed: Duration(
-        milliseconds: progressData['elapsedMilliseconds'] as int? ?? 0,
-      ),
-    );
+    final result = _decodeResult(data['result']);
 
-    final capabilities = OperationCapabilities(
-      supportsByteProgress:
-          capabilityData['supportsByteProgress'] as bool? ?? false,
-      supportsPause: capabilityData['supportsPause'] as bool? ?? false,
-      supportsCancellation:
-          capabilityData['supportsCancellation'] as bool? ?? false,
-      supportsRecovery: capabilityData['supportsRecovery'] as bool? ?? false,
-    );
-
-    final savedStatus = OperationStatus.values.byName(
+    final savedStatus =
+        OperationStatus.values.byName(
       data['status'] as String,
     );
 
     final interrupted = !_isTerminal(savedStatus);
 
+    final restoredStatus = interrupted
+        ? OperationStatus.interrupted
+        : (result?.requiresRecovery ?? false)
+            ? OperationStatus.requiresRecovery
+            : savedStatus;
+
+    final progress = OperationProgress(
+      processedBytes:
+          progressData['processedBytes'] as int? ??
+              0,
+      totalBytes:
+          progressData['totalBytes'] as int?,
+      completedItems:
+          result?.successfulItems ??
+              (progressData['completedItems']
+                      as int? ??
+                  0),
+      failedItems:
+          result?.failedItems ??
+              (progressData['failedItems']
+                      as int? ??
+                  0),
+      skippedItems:
+          result?.skippedItems ??
+              (progressData['skippedItems']
+                      as int? ??
+                  0),
+      recoveryRequiredItems:
+          result?.recoveryRequiredItems ??
+              (progressData['recoveryRequiredItems']
+                      as int? ??
+                  0),
+      totalItems:
+          progressData['totalItems'] as int? ??
+              request.totalItems,
+      bytesPerSecond: 0,
+      currentItem: interrupted
+          ? progressData['currentItem'] as String?
+          : null,
+      elapsed: Duration(
+        milliseconds:
+            progressData['elapsedMilliseconds']
+                    as int? ??
+                0,
+      ),
+    );
+
+    final capabilities = OperationCapabilities(
+      supportsByteProgress:
+          capabilityData['supportsByteProgress']
+                  as bool? ??
+              false,
+      supportsPause:
+          capabilityData['supportsPause']
+                  as bool? ??
+              false,
+      supportsCancellation:
+          capabilityData['supportsCancellation']
+                  as bool? ??
+              false,
+      supportsRecovery:
+          capabilityData['supportsRecovery']
+                  as bool? ??
+              false,
+    );
+
+    final savedError =
+        data['errorMessage'] as String?;
+
+    String? errorMessage = savedError;
+
+    if (interrupted) {
+      errorMessage = [
+        'The application closed before this '
+            'operation finished. Review the source '
+            'and destination before attempting '
+            'recovery.',
+        if (savedError != null &&
+            savedError.isNotEmpty)
+          savedError,
+      ].join('\n');
+    } else if (restoredStatus ==
+            OperationStatus.requiresRecovery &&
+        (savedError == null ||
+            savedError.isEmpty)) {
+      errorMessage =
+          'One or more items require recovery '
+          'or additional finalization.';
+    }
+
     return OperationSnapshot(
       request: request,
-      status: interrupted ? OperationStatus.interrupted : savedStatus,
+      status: restoredStatus,
       progress: progress,
       capabilities: capabilities,
-      result: _decodeResult(data['result']),
+      result: result,
       startedAt: _parseDate(data['startedAt']),
-      finishedAt: interrupted ? DateTime.now() : _parseDate(data['finishedAt']),
-      errorMessage: interrupted
-          ? 'The application closed before this operation '
-              'finished. Review the source and destination '
-              'before attempting recovery.'
-          : data['errorMessage'] as String?,
+      finishedAt: interrupted
+          ? DateTime.now()
+          : _parseDate(data['finishedAt']),
+      errorMessage: errorMessage,
     );
   }
 
-  OperationResult? _decodeResult(dynamic value) {
-    if (value == null) return null;
+  OperationResult? _decodeResult(
+    dynamic value,
+  ) {
+    if (value == null) {
+      return null;
+    }
 
     final data = _asMap(value);
 
-    final failures = (data['failures'] as List? ?? []).map((value) {
+    final failures =
+        (data['failures'] as List? ?? [])
+            .map((value) {
       final failure = _asMap(value);
 
       return OperationFailure(
         source: failure['source'] as String,
         name: failure['name'] as String,
         message: failure['message'] as String,
-        retryable: failure['retryable'] as bool? ?? false,
+        retryable:
+            failure['retryable'] as bool? ?? false,
+      );
+    }).toList();
+
+    final recoveryItems =
+        (data['recoveryItems'] as List? ?? [])
+            .map((value) {
+      final item = _asMap(value);
+
+      return OperationRecoveryItem(
+        source: item['source'] as String,
+        name: item['name'] as String,
+        destination:
+            item['destination'] as String?,
+        recoveryRecordId:
+            item['recoveryRecordId'] as String?,
+        message: item['message'] as String,
+        destinationPublished:
+            item['destinationPublished']
+                    as bool? ??
+                false,
+        destinationVerified:
+            item['destinationVerified']
+                    as bool? ??
+                false,
+        sourceRemoved:
+            item['sourceRemoved'] as bool? ??
+                false,
       );
     }).toList();
 
     return OperationResult(
-      successfulItems: data['successfulItems'] as int? ?? 0,
-      skippedItems: data['skippedItems'] as int? ?? 0,
-      cancelled: data['cancelled'] as bool? ?? false,
+      successfulItems:
+          data['successfulItems'] as int? ?? 0,
+      skippedItems:
+          data['skippedItems'] as int? ?? 0,
+      cancelled:
+          data['cancelled'] as bool? ?? false,
       failures: failures,
+      recoveryItems: recoveryItems,
     );
   }
 
@@ -307,6 +505,7 @@ class OperationPersistence {
       case OperationStatus.failed:
       case OperationStatus.cancelled:
       case OperationStatus.interrupted:
+      case OperationStatus.requiresRecovery:
         return true;
 
       default:
@@ -315,7 +514,9 @@ class OperationPersistence {
   }
 
   DateTime? _parseDate(dynamic value) {
-    if (value is! String) return null;
+    if (value is! String) {
+      return null;
+    }
 
     return DateTime.tryParse(value);
   }
@@ -331,6 +532,19 @@ class OperationPersistence {
   }
 
   Future<void> clear() {
-    return save(const <OperationSnapshot>[]);
+    return save(
+      const <OperationSnapshot>[],
+    );
+  }
+}
+
+class _UnsupportedHistoryVersion
+    implements Exception {
+  const _UnsupportedHistoryVersion();
+
+  @override
+  String toString() {
+    return 'Unsupported operation history version. '
+        'The existing history has been preserved.';
   }
 }
