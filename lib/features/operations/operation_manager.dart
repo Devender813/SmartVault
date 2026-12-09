@@ -94,8 +94,7 @@ class OperationManager extends ChangeNotifier {
 
   String? get importCleanupError => _importCleanupError;
 
-  ImportCleanupResult? get lastImportCleanupResult =>
-      _lastImportCleanupResult;
+  ImportCleanupResult? get lastImportCleanupResult => _lastImportCleanupResult;
 
   List<OperationSnapshot> get operations =>
       List.unmodifiable(_operations.values);
@@ -392,8 +391,7 @@ class OperationManager extends ChangeNotifier {
 
         final operation = _operations[id];
 
-        if (operation == null ||
-            operation.status != OperationStatus.queued) {
+        if (operation == null || operation.status != OperationStatus.queued) {
           continue;
         }
 
@@ -404,9 +402,7 @@ class OperationManager extends ChangeNotifier {
 
       _notify();
 
-      if (!_disposed &&
-          !_persistenceBlocked &&
-          _persistenceError == null) {
+      if (!_disposed && !_persistenceBlocked && _persistenceError == null) {
         if (_queue.isNotEmpty) {
           unawaited(_processQueue());
         } else {
@@ -485,9 +481,7 @@ class OperationManager extends ChangeNotifier {
           );
         },
         onConflict: (conflict) {
-          if (_disposed ||
-              _activeOperationId != id ||
-              controller.isCancelled) {
+          if (_disposed || _activeOperationId != id || controller.isCancelled) {
             return;
           }
 
@@ -523,9 +517,7 @@ class OperationManager extends ChangeNotifier {
         status: executionStarted
             ? OperationStatus.interrupted
             : OperationStatus.cancelled,
-        result: executionStarted
-            ? null
-            : OperationResult(cancelled: true),
+        result: executionStarted ? null : OperationResult(cancelled: true),
         errorMessage: executionStarted
             ? 'Cancellation interrupted execution '
                 'before a complete result was returned. '
@@ -541,7 +533,7 @@ class OperationManager extends ChangeNotifier {
         errorMessage: error.toString(),
       );
     } finally {
-            controller.dispose();
+      controller.dispose();
 
       _activeController = null;
       _activeOperationId = null;
@@ -1041,7 +1033,7 @@ class OperationManager extends ChangeNotifier {
       // aggregate counts returned by older executors.
       //
       // For a later attempt with uncertain source
-            // outcomes, require review instead of blindly
+      // outcomes, require review instead of blindly
       // retrying the earlier operation.
       if (other.retryAttempt > request.retryAttempt) {
         if (otherResult == null) {
@@ -1540,7 +1532,7 @@ class OperationManager extends ChangeNotifier {
       }
 
       await _journal.initialize();
-            if (!_journal.isInitialized || _journal.isWriteBlocked) {
+      if (!_journal.isInitialized || _journal.isWriteBlocked) {
         throw StateError(
           'The recovery journal is unavailable.',
         );
@@ -1708,8 +1700,7 @@ class OperationManager extends ChangeNotifier {
       return;
     }
 
-    final removableIds =
-        _operations.keys.where(canRemoveHistoryItem).toList();
+    final removableIds = _operations.keys.where(canRemoveHistoryItem).toList();
 
     if (removableIds.isEmpty) {
       return;
