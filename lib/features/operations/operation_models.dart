@@ -1,3 +1,4 @@
+
 enum OperationType {
   copy,
   move,
@@ -45,13 +46,15 @@ extension OperationBackendDetails on OperationBackend {
     }
   }
 
-  bool get isImportBackend => this == OperationBackend.fileImport;
+  bool get isImportBackend =>
+      this == OperationBackend.fileImport;
 
   bool get isDirectFilesystemBackend =>
       this == OperationBackend.windows ||
       this == OperationBackend.androidSharedStorage;
 
-  bool get isSafBackend => this == OperationBackend.androidSaf;
+  bool get isSafBackend =>
+      this == OperationBackend.androidSaf;
 }
 
 enum OperationConflictPolicy {
@@ -79,11 +82,25 @@ class OperationRequest {
   final String id;
   final OperationType type;
   final OperationBackend backend;
+
   final List<OperationItem> items;
+
   final String? destination;
   final String? newName;
+
   final OperationConflictPolicy conflictPolicy;
+
   final DateTime createdAt;
+
+  // Persistent retry relationship.
+  final String? retryOfOperationId;
+
+  // Original operation at the beginning
+  // of the retry chain.
+  final String? retryRootOperationId;
+
+  // Original operations use attempt zero.
+  final int retryAttempt;
 
   OperationRequest({
     required this.id,
@@ -94,18 +111,88 @@ class OperationRequest {
     this.newName,
     this.conflictPolicy = OperationConflictPolicy.ask,
     DateTime? createdAt,
+    this.retryOfOperationId,
+    this.retryRootOperationId,
+    this.retryAttempt = 0,
   })  : items = List.unmodifiable(items),
-        createdAt = createdAt ?? DateTime.now();
+        createdAt = createdAt ?? DateTime.now() {
+    _validateRetryRelationship();
+  }
+
+  void _validateRetryRelationship() {
+    final parentId = retryOfOperationId;
+    final rootId = retryRootOperationId;
+
+    if (retryAttempt < 0) {
+      throw ArgumentError(
+        'Retry attempt cannot be negative.',
+      );
+    }
+
+    if (parentId == null) {
+      if (rootId != null || retryAttempt != 0) {
+        throw ArgumentError(
+          'An original operation cannot contain '
+          'retry relationship information.',
+        );
+      }
+
+      return;
+    }
+
+    if (parentId.trim().isEmpty ||
+        rootId == null ||
+        rootId.trim().isEmpty) {
+      throw ArgumentError(
+        'A retry requires valid parent and '
+        'root operation IDs.',
+      );
+    }
+
+    if (parentId == id || rootId == id) {
+      throw ArgumentError(
+        'An operation cannot retry itself.',
+      );
+    }
+
+    if (retryAttempt < 1) {
+      throw ArgumentError(
+        'A retry operation must have a positive '
+        'attempt number.',
+      );
+    }
+
+    if (retryAttempt == 1 && parentId != rootId) {
+      throw ArgumentError(
+        'The first retry must reference the '
+        'original operation.',
+      );
+    }
+
+    if (retryAttempt > 1 && parentId == rootId) {
+      throw ArgumentError(
+        'A subsequent retry must reference '
+        'its preceding retry operation.',
+      );
+    }
+  }
 
   int get totalItems => items.length;
 
   bool get isImport =>
-      backend == OperationBackend.fileImport && type == OperationType.copy;
+      backend == OperationBackend.fileImport &&
+      type == OperationType.copy;
 
   bool get isTransfer =>
-      type == OperationType.copy || type == OperationType.move;
+      type == OperationType.copy ||
+      type == OperationType.move;
 
   bool get isBulk => items.length > 1;
+
+  bool get isRetry => retryOfOperationId != null;
+
+  String get rootOperationId =>
+      retryRootOperationId ?? id;
 
   String get backendLabel => backend.label;
 
@@ -130,6 +217,81 @@ class OperationRequest {
       case OperationType.createFolder:
         return 'Create folder';
     }
+  }
+
+  String get retryLabel {
+    if (!isRetry) {
+      return 'Original operation';
+    }
+
+    return 'Retry attempt $retryAttempt';
+  }
+
+  String get displayTitle {
+    if (!isRetry) {
+      return title;
+    }
+
+    return '$title · Retry $retryAttempt';
+  }
+
+  OperationRequest createRetry({
+    required String newId,
+    required List<OperationItem> retryItems,
+    OperationConflictPolicy retryConflictPolicy =
+        OperationConflictPolicy.ask,
+    DateTime? createdAt,
+  }) {
+    if (newId.trim().isEmpty || newId == id) {
+      throw ArgumentError(
+        'A retry requires a new operation ID.',
+      );
+    }
+
+    if (retryItems.isEmpty) {
+      throw ArgumentError(
+        'No retry items were provided.',
+      );
+    }
+
+    final selectedSources = <String>{};
+
+    for (final item in retryItems) {
+      if (!selectedSources.add(item.source)) {
+        throw ArgumentError(
+          'Duplicate retry source: ${item.source}',
+        );
+      }
+
+      final belongsToOriginal = items.any(
+        (original) =>
+            original.source == item.source &&
+            original.name == item.name &&
+            original.isDirectory == item.isDirectory &&
+            original.sizeBytes == item.sizeBytes,
+      );
+
+      if (!belongsToOriginal) {
+        throw ArgumentError(
+          'Retry item does not belong to the '
+          'preceding operation: ${item.source}',
+        );
+      }
+    }
+
+    return OperationRequest(
+      id: newId,
+      type: type,
+      backend: backend,
+      items: retryItems,
+      destination: destination,
+      newName: newName,
+      conflictPolicy: retryConflictPolicy,
+      createdAt: createdAt,
+      retryOfOperationId: id,
+      retryRootOperationId: rootOperationId,
+      retryAttempt: retryAttempt + 1,
+    );
   }
 }
 
@@ -162,7 +324,10 @@ class OperationProgress {
   });
 
   int get processedItems =>
-      completedItems + failedItems + skippedItems + recoveryRequiredItems;
+      completedItems +
+      failedItems +
+      skippedItems +
+      recoveryRequiredItems;
 
   int get remainingItems {
     final remaining = totalItems - processedItems;
@@ -170,7 +335,8 @@ class OperationProgress {
     return remaining > 0 ? remaining : 0;
   }
 
-  bool get hasRecoveryRequiredItems => recoveryRequiredItems > 0;
+  bool get hasRecoveryRequiredItems =>
+      recoveryRequiredItems > 0;
 
   double? get byteProgress {
     final total = totalBytes;
@@ -179,7 +345,9 @@ class OperationProgress {
       return null;
     }
 
-    return (processedBytes / total).clamp(0.0, 1.0).toDouble();
+    return (processedBytes / total)
+        .clamp(0.0, 1.0)
+        .toDouble();
   }
 
   double? get itemProgress {
@@ -187,13 +355,17 @@ class OperationProgress {
       return null;
     }
 
-    return (processedItems / totalItems).clamp(0.0, 1.0).toDouble();
+    return (processedItems / totalItems)
+        .clamp(0.0, 1.0)
+        .toDouble();
   }
 
   Duration? get estimatedRemaining {
     final total = totalBytes;
 
-    if (total == null || bytesPerSecond <= 0 || !bytesPerSecond.isFinite) {
+    if (total == null ||
+        bytesPerSecond <= 0 ||
+        !bytesPerSecond.isFinite) {
       return null;
     }
 
@@ -303,47 +475,249 @@ class OperationResult {
 
   final bool cancelled;
 
+  // Explicit source-level success information.
+  //
+  // An empty list does not necessarily mean that
+  // no items succeeded. Older executors may only
+  // provide aggregate success counts.
+  final List<String> successfulSources;
+
+  // Historical failures resolved by a subsequent
+  // successful retry.
+  //
+  // Original failure records remain intact.
+  final List<String> resolvedRetrySources;
+
   OperationResult({
     this.successfulItems = 0,
     this.skippedItems = 0,
     List<OperationFailure> failures = const [],
     List<OperationRecoveryItem> recoveryItems = const [],
     this.cancelled = false,
+    Iterable<String> successfulSources = const [],
+    Iterable<String> resolvedRetrySources = const [],
   })  : failures = List.unmodifiable(failures),
-        recoveryItems = List.unmodifiable(recoveryItems);
+        recoveryItems = List.unmodifiable(recoveryItems),
+        successfulSources = List.unmodifiable(
+          successfulSources.toSet(),
+        ),
+        resolvedRetrySources = List.unmodifiable(
+          resolvedRetrySources.toSet(),
+        ) {
+    _validateSourceTracking();
+  }
+
+  void _validateSourceTracking() {
+    if (successfulSources.length > successfulItems) {
+      throw ArgumentError(
+        'Successful source count exceeds the '
+        'successful item count.',
+      );
+    }
+
+    final failedSources = failures
+        .map(
+          (failure) => failure.source,
+        )
+        .toSet();
+
+    final recoverySources = recoveryItems
+        .map(
+          (item) => item.source,
+        )
+        .toSet();
+
+    for (final source in successfulSources) {
+      if (source.trim().isEmpty) {
+        throw ArgumentError(
+          'A successful source cannot be empty.',
+        );
+      }
+
+      if (failedSources.contains(source) ||
+          recoverySources.contains(source)) {
+        throw ArgumentError(
+          'A successful source cannot also be '
+          'failed or require recovery.',
+        );
+      }
+    }
+
+    final retryableSources = failures
+        .where(
+          (failure) => failure.retryable,
+        )
+        .map(
+          (failure) => failure.source,
+        )
+        .toSet();
+
+    for (final source in resolvedRetrySources) {
+      if (source.trim().isEmpty ||
+          !retryableSources.contains(source)) {
+        throw ArgumentError(
+          'A resolved retry source must match '
+          'an existing retryable failure.',
+        );
+      }
+
+      if (recoverySources.contains(source)) {
+        throw ArgumentError(
+          'A source requiring recovery cannot '
+          'be marked as retry-resolved.',
+        );
+      }
+    }
+  }
 
   int get failedItems => failures.length;
 
-  int get recoveryRequiredItems => recoveryItems.length;
+  int get recoveryRequiredItems =>
+      recoveryItems.length;
 
   int get processedItems =>
-      successfulItems + skippedItems + failedItems + recoveryRequiredItems;
+      successfulItems +
+      skippedItems +
+      failedItems +
+      recoveryRequiredItems;
 
   bool get hasErrors => failures.isNotEmpty;
 
   bool get hasSkippedItems => skippedItems > 0;
 
-  bool get requiresRecovery => recoveryItems.isNotEmpty;
+  bool get requiresRecovery =>
+      recoveryItems.isNotEmpty;
 
-  bool get hasSuccessfulItems => successfulItems > 0;
+  bool get hasSuccessfulItems =>
+      successfulItems > 0;
 
-  bool get hasVerifiedDestinations => recoveryItems.any(
+  bool get hasVerifiedDestinations =>
+      recoveryItems.any(
         (item) => item.hasVerifiedDestination,
       );
 
-  bool get isSuccessful => !cancelled && !hasErrors && !requiresRecovery;
+  bool get isSuccessful =>
+      !cancelled &&
+      !hasErrors &&
+      !requiresRecovery;
 
-  bool get isFullySuccessful => isSuccessful && !hasSkippedItems;
+  bool get isFullySuccessful =>
+      isSuccessful && !hasSkippedItems;
 
   bool get isPartiallySuccessful =>
       successfulItems > 0 &&
-      (cancelled || hasErrors || hasSkippedItems || requiresRecovery);
+      (cancelled ||
+          hasErrors ||
+          hasSkippedItems ||
+          requiresRecovery);
 
-  List<OperationFailure> get retryableFailures {
+  bool get hasCompleteSuccessTracking =>
+      successfulSources.length == successfulItems;
+
+  bool get hasResolvedRetries =>
+      resolvedRetrySources.isNotEmpty;
+
+  int get resolvedRetrySourceCount =>
+      resolvedRetrySources.length;
+
+  List<OperationFailure> get originalRetryableFailures {
     return List.unmodifiable(
       failures.where(
         (failure) => failure.retryable,
       ),
+    );
+  }
+
+  List<OperationFailure> get unresolvedRetryableFailures {
+    final resolved = resolvedRetrySources.toSet();
+
+    return List.unmodifiable(
+      failures.where(
+        (failure) =>
+            failure.retryable &&
+            !resolved.contains(failure.source),
+      ),
+    );
+  }
+
+  // Preserve the existing public API while
+  // excluding failures resolved by later retries.
+  List<OperationFailure> get retryableFailures =>
+      unresolvedRetryableFailures;
+
+  bool get hasUnresolvedRetryableFailures =>
+      unresolvedRetryableFailures.isNotEmpty;
+
+  int get unresolvedRetryableFailureCount =>
+      unresolvedRetryableFailures.length;
+
+  bool get allRetryableFailuresResolved =>
+      originalRetryableFailures.isNotEmpty &&
+      unresolvedRetryableFailures.isEmpty;
+
+  bool isRetrySourceResolved(String source) {
+    return resolvedRetrySources.contains(source);
+  }
+
+  bool isSourceSuccessful(String source) {
+    return successfulSources.contains(source);
+  }
+
+  bool canRetrySource(String source) {
+    return unresolvedRetryableFailures.any(
+      (failure) => failure.source == source,
+    );
+  }
+
+  // Only call this method after the manager has
+  // verified a successful related retry.
+  //
+  // This method records the resolution. It does
+  // not independently verify filesystem contents
+  // or retry relationships.
+  OperationResult withResolvedRetrySources(
+    Iterable<String> sources,
+  ) {
+    if (requiresRecovery) {
+      throw StateError(
+        'Retry failures cannot be resolved while '
+        'this operation requires recovery.',
+      );
+    }
+
+    final allowed = originalRetryableFailures
+        .map(
+          (failure) => failure.source,
+        )
+        .toSet();
+
+    final updated = <String>{
+      ...resolvedRetrySources,
+    };
+
+    for (final source in sources) {
+      if (!allowed.contains(source)) {
+        throw ArgumentError(
+          'Source is not an original retryable '
+          'failure: $source',
+        );
+      }
+
+      updated.add(source);
+    }
+
+    if (updated.length == resolvedRetrySources.length) {
+      return this;
+    }
+
+    return OperationResult(
+      successfulItems: successfulItems,
+      skippedItems: skippedItems,
+      failures: failures,
+      recoveryItems: recoveryItems,
+      cancelled: cancelled,
+      successfulSources: successfulSources,
+      resolvedRetrySources: updated,
     );
   }
 
@@ -406,39 +780,112 @@ class OperationSnapshot {
 
   bool get isActive => !isTerminal;
 
+  bool get isRetry => request.isRetry;
+
+  String? get retryOfOperationId =>
+      request.retryOfOperationId;
+
+  String get rootOperationId =>
+      request.rootOperationId;
+
+  int get retryAttempt => request.retryAttempt;
+
   bool get requiresRecovery =>
       status == OperationStatus.requiresRecovery ||
       (result?.requiresRecovery ?? false);
 
-  bool get isInterrupted => status == OperationStatus.interrupted;
+  bool get isInterrupted =>
+      status == OperationStatus.interrupted;
 
-  bool get needsAttention => requiresRecovery || isInterrupted;
+  bool get needsAttention =>
+      requiresRecovery || isInterrupted;
 
-  bool get hasRecoveryRecords => result?.recoveryRecordIds.isNotEmpty ?? false;
+  bool get hasRecoveryRecords =>
+      result?.recoveryRecordIds.isNotEmpty ?? false;
 
-  List<String> get recoveryRecordIds => result?.recoveryRecordIds ?? const [];
+  List<String> get recoveryRecordIds =>
+      result?.recoveryRecordIds ?? const [];
 
   bool get canReviewRecovery =>
-      isTerminal && (needsAttention || hasRecoveryRecords);
+      isTerminal &&
+      (needsAttention || hasRecoveryRecords);
+
+  List<OperationFailure> get unresolvedRetryableFailures =>
+      result?.unresolvedRetryableFailures ?? const [];
+
+  int get unresolvedRetryableFailureCount =>
+      unresolvedRetryableFailures.length;
+
+  bool get hasResolvedRetries =>
+      result?.hasResolvedRetries ?? false;
+
+  int get resolvedRetrySourceCount =>
+      result?.resolvedRetrySourceCount ?? 0;
+
+  bool get allRetryableFailuresResolved =>
+      result?.allRetryableFailuresResolved ?? false;
 
   bool get canRetryFailedItems =>
       isTerminal &&
       !needsAttention &&
-      (result?.retryableFailures.isNotEmpty ?? false);
+      !hasRecoveryRecords &&
+      unresolvedRetryableFailures.isNotEmpty;
 
-  bool get canRemoveFromHistory => isTerminal && !needsAttention;
+  bool get canRemoveFromHistory =>
+      isTerminal && !needsAttention;
 
   bool get canPause =>
-      capabilities.supportsPause && status == OperationStatus.running;
+      capabilities.supportsPause &&
+      status == OperationStatus.running;
 
   bool get canResume =>
-      capabilities.supportsPause && status == OperationStatus.paused;
+      capabilities.supportsPause &&
+      status == OperationStatus.paused;
 
   bool get canCancel =>
       status == OperationStatus.queued ||
       (capabilities.supportsCancellation &&
           !isTerminal &&
           status != OperationStatus.cancelling);
+
+  // Preserve historical operation details while
+  // updating only retry resolution information.
+  OperationSnapshot withResolvedRetrySources(
+    Iterable<String> sources,
+  ) {
+    final currentResult = result;
+
+    if (!isTerminal ||
+        needsAttention ||
+        hasRecoveryRecords ||
+        currentResult == null) {
+      throw StateError(
+        'This operation cannot reconcile '
+        'retry failures.',
+      );
+    }
+
+    final updatedResult =
+        currentResult.withResolvedRetrySources(
+      sources,
+    );
+
+    if (identical(updatedResult, currentResult)) {
+      return this;
+    }
+
+    return OperationSnapshot(
+      request: request,
+      status: status,
+      progress: progress,
+      capabilities: capabilities,
+      result: updatedResult,
+      conflict: conflict,
+      startedAt: startedAt,
+      finishedAt: finishedAt,
+      errorMessage: errorMessage,
+    );
+  }
 
   Duration? get executionDuration {
     final started = startedAt;
@@ -452,7 +899,9 @@ class OperationSnapshot {
     if (finished != null) {
       final duration = finished.difference(started);
 
-      return duration.isNegative ? Duration.zero : duration;
+      return duration.isNegative
+          ? Duration.zero
+          : duration;
     }
 
     return progress.elapsed;
@@ -496,5 +945,18 @@ class OperationSnapshot {
       case OperationStatus.requiresRecovery:
         return 'Recovery required';
     }
+  }
+
+  String? get retryResolutionLabel {
+    if (!hasResolvedRetries) {
+      return null;
+    }
+
+    if (allRetryableFailuresResolved) {
+      return 'All retryable failures resolved';
+    }
+
+    return '$resolvedRetrySourceCount source(s) '
+        'resolved through retries';
   }
 }
