@@ -1,4 +1,3 @@
-
 import 'operation_controller.dart';
 import 'operation_models.dart';
 
@@ -80,13 +79,12 @@ class OperationExecutionContext {
     double bytesPerSecond = 0,
     String? currentItem,
   }) {
-    final safeSpeed =
-        bytesPerSecond.isFinite &&
-                bytesPerSecond > 0 &&
-                !controller.isPaused &&
-                !controller.isCancelled
-            ? bytesPerSecond
-            : 0.0;
+    final safeSpeed = bytesPerSecond.isFinite &&
+            bytesPerSecond > 0 &&
+            !controller.isPaused &&
+            !controller.isCancelled
+        ? bytesPerSecond
+        : 0.0;
 
     onProgress(
       OperationProgress(
@@ -95,8 +93,7 @@ class OperationExecutionContext {
         completedItems: completedItems,
         failedItems: failedItems,
         skippedItems: skippedItems,
-        recoveryRequiredItems:
-            recoveryRequiredItems,
+        recoveryRequiredItems: recoveryRequiredItems,
         totalItems: request.totalItems,
         bytesPerSecond: safeSpeed,
         currentItem: currentItem,
@@ -116,8 +113,7 @@ class OperationExecutionContext {
       completedItems: result.successfulItems,
       failedItems: result.failedItems,
       skippedItems: result.skippedItems,
-      recoveryRequiredItems:
-          result.recoveryRequiredItems,
+      recoveryRequiredItems: result.recoveryRequiredItems,
       bytesPerSecond: 0,
       currentItem: null,
     );
@@ -137,8 +133,7 @@ class OperationExecutionContext {
       return policy;
     }
 
-    final decision =
-        await controller.requestConflictResolution(
+    final decision = await controller.requestConflictResolution(
       conflict: OperationConflict(
         operationId: request.id,
         source: source,
@@ -163,8 +158,7 @@ class OperationExecutionContext {
 }
 
 class OperationExecutorRegistry {
-  final Map<OperationBackend, OperationExecutor>
-      _executors = {};
+  final Map<OperationBackend, OperationExecutor> _executors = {};
 
   void register(OperationExecutor executor) {
     if (_executors.containsKey(executor.backend)) {
@@ -184,8 +178,7 @@ class OperationExecutorRegistry {
   bool supportsRequest(OperationRequest request) {
     final executor = _executors[request.backend];
 
-    return executor != null &&
-        executor.supports(request);
+    return executor != null && executor.supports(request);
   }
 
   OperationExecutor executorFor(
@@ -214,8 +207,7 @@ class OperationExecutorRegistry {
       List.unmodifiable(_executors.keys);
 }
 
-class OperationValidationException
-    implements Exception {
+class OperationValidationException implements Exception {
   final String message;
 
   const OperationValidationException(

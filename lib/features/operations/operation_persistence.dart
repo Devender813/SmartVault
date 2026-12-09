@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,8 +16,7 @@ class OperationPersistence {
   Future<void> _pendingWrite = Future<void>.value();
 
   Future<Directory> _getDirectory() async {
-    final support =
-        await getApplicationSupportDirectory();
+    final support = await getApplicationSupportDirectory();
 
     final directory = Directory(
       '${support.path}${Platform.pathSeparator}'
@@ -45,8 +43,7 @@ class OperationPersistence {
     final data = jsonEncode({
       'schemaVersion': _schemaVersion,
       'savedAt': DateTime.now().toIso8601String(),
-      'operations':
-          operations.map(_encodeSnapshot).toList(),
+      'operations': operations.map(_encodeSnapshot).toList(),
     });
 
     final write = _pendingWrite.then(
@@ -86,8 +83,7 @@ class OperationPersistence {
 
       await temporary.rename(file.path);
     } catch (_) {
-      if (!await file.exists() &&
-          await backup.exists()) {
+      if (!await file.exists() && await backup.exists()) {
         await backup.rename(file.path);
       }
 
@@ -115,8 +111,7 @@ class OperationPersistence {
       }
 
       try {
-        final content =
-            await candidate.readAsString();
+        final content = await candidate.readAsString();
 
         final decoded = _asMap(
           jsonDecode(content),
@@ -124,8 +119,7 @@ class OperationPersistence {
 
         final version = decoded['schemaVersion'];
 
-        if (version is! int ||
-            !_supportedVersions.contains(version)) {
+        if (version is! int || !_supportedVersions.contains(version)) {
           throw const _UnsupportedHistoryVersion();
         }
 
@@ -192,10 +186,8 @@ class OperationPersistence {
         'backend': request.backend.name,
         'destination': request.destination,
         'newName': request.newName,
-        'conflictPolicy':
-            request.conflictPolicy.name,
-        'createdAt':
-            request.createdAt.toIso8601String(),
+        'conflictPolicy': request.conflictPolicy.name,
+        'createdAt': request.createdAt.toIso8601String(),
         'items': request.items.map((item) {
           return {
             'source': item.source,
@@ -206,10 +198,8 @@ class OperationPersistence {
         }).toList(),
       },
       'status': snapshot.status.name,
-      'startedAt':
-          snapshot.startedAt?.toIso8601String(),
-      'finishedAt':
-          snapshot.finishedAt?.toIso8601String(),
+      'startedAt': snapshot.startedAt?.toIso8601String(),
+      'finishedAt': snapshot.finishedAt?.toIso8601String(),
       'errorMessage': snapshot.errorMessage,
       'progress': {
         'processedBytes': progress.processedBytes,
@@ -217,29 +207,20 @@ class OperationPersistence {
         'completedItems': progress.completedItems,
         'failedItems': progress.failedItems,
         'skippedItems': progress.skippedItems,
-        'recoveryRequiredItems':
-            progress.recoveryRequiredItems,
+        'recoveryRequiredItems': progress.recoveryRequiredItems,
         'totalItems': progress.totalItems,
         'bytesPerSecond':
-            progress.bytesPerSecond.isFinite
-                ? progress.bytesPerSecond
-                : 0,
+            progress.bytesPerSecond.isFinite ? progress.bytesPerSecond : 0,
         'currentItem': progress.currentItem,
-        'elapsedMilliseconds':
-            progress.elapsed.inMilliseconds,
+        'elapsedMilliseconds': progress.elapsed.inMilliseconds,
       },
       'capabilities': {
-        'supportsByteProgress':
-            snapshot.capabilities.supportsByteProgress,
-        'supportsPause':
-            snapshot.capabilities.supportsPause,
-        'supportsCancellation':
-            snapshot.capabilities.supportsCancellation,
-        'supportsRecovery':
-            snapshot.capabilities.supportsRecovery,
+        'supportsByteProgress': snapshot.capabilities.supportsByteProgress,
+        'supportsPause': snapshot.capabilities.supportsPause,
+        'supportsCancellation': snapshot.capabilities.supportsCancellation,
+        'supportsRecovery': snapshot.capabilities.supportsRecovery,
       },
-      if (result != null)
-        'result': _encodeResult(result),
+      if (result != null) 'result': _encodeResult(result),
     };
   }
 
@@ -258,19 +239,15 @@ class OperationPersistence {
           'retryable': failure.retryable,
         };
       }).toList(),
-      'recoveryItems':
-          result.recoveryItems.map((item) {
+      'recoveryItems': result.recoveryItems.map((item) {
         return {
           'source': item.source,
           'name': item.name,
           'destination': item.destination,
-          'recoveryRecordId':
-              item.recoveryRecordId,
+          'recoveryRecordId': item.recoveryRecordId,
           'message': item.message,
-          'destinationPublished':
-              item.destinationPublished,
-          'destinationVerified':
-              item.destinationVerified,
+          'destinationPublished': item.destinationPublished,
+          'destinationVerified': item.destinationVerified,
           'sourceRemoved': item.sourceRemoved,
         };
       }).toList(),
@@ -284,19 +261,16 @@ class OperationPersistence {
 
     final progressData = _asMap(data['progress']);
 
-    final capabilityData =
-        _asMap(data['capabilities']);
+    final capabilityData = _asMap(data['capabilities']);
 
-    final items =
-        (requestData['items'] as List).map(
+    final items = (requestData['items'] as List).map(
       (value) {
         final item = _asMap(value);
 
         return OperationItem(
           source: item['source'] as String,
           name: item['name'] as String,
-          isDirectory:
-              item['isDirectory'] as bool,
+          isDirectory: item['isDirectory'] as bool,
           sizeBytes: item['sizeBytes'] as int?,
         );
       },
@@ -311,11 +285,9 @@ class OperationPersistence {
         requestData['backend'] as String,
       ),
       items: items,
-      destination:
-          requestData['destination'] as String?,
+      destination: requestData['destination'] as String?,
       newName: requestData['newName'] as String?,
-      conflictPolicy:
-          OperationConflictPolicy.values.byName(
+      conflictPolicy: OperationConflictPolicy.values.byName(
         requestData['conflictPolicy'] as String,
       ),
       createdAt: DateTime.parse(
@@ -325,8 +297,7 @@ class OperationPersistence {
 
     final result = _decodeResult(data['result']);
 
-    final savedStatus =
-        OperationStatus.values.byName(
+    final savedStatus = OperationStatus.values.byName(
       data['status'] as String,
     );
 
@@ -339,67 +310,34 @@ class OperationPersistence {
             : savedStatus;
 
     final progress = OperationProgress(
-      processedBytes:
-          progressData['processedBytes'] as int? ??
-              0,
-      totalBytes:
-          progressData['totalBytes'] as int?,
-      completedItems:
-          result?.successfulItems ??
-              (progressData['completedItems']
-                      as int? ??
-                  0),
+      processedBytes: progressData['processedBytes'] as int? ?? 0,
+      totalBytes: progressData['totalBytes'] as int?,
+      completedItems: result?.successfulItems ??
+          (progressData['completedItems'] as int? ?? 0),
       failedItems:
-          result?.failedItems ??
-              (progressData['failedItems']
-                      as int? ??
-                  0),
+          result?.failedItems ?? (progressData['failedItems'] as int? ?? 0),
       skippedItems:
-          result?.skippedItems ??
-              (progressData['skippedItems']
-                      as int? ??
-                  0),
-      recoveryRequiredItems:
-          result?.recoveryRequiredItems ??
-              (progressData['recoveryRequiredItems']
-                      as int? ??
-                  0),
-      totalItems:
-          progressData['totalItems'] as int? ??
-              request.totalItems,
+          result?.skippedItems ?? (progressData['skippedItems'] as int? ?? 0),
+      recoveryRequiredItems: result?.recoveryRequiredItems ??
+          (progressData['recoveryRequiredItems'] as int? ?? 0),
+      totalItems: progressData['totalItems'] as int? ?? request.totalItems,
       bytesPerSecond: 0,
-      currentItem: interrupted
-          ? progressData['currentItem'] as String?
-          : null,
+      currentItem: interrupted ? progressData['currentItem'] as String? : null,
       elapsed: Duration(
-        milliseconds:
-            progressData['elapsedMilliseconds']
-                    as int? ??
-                0,
+        milliseconds: progressData['elapsedMilliseconds'] as int? ?? 0,
       ),
     );
 
     final capabilities = OperationCapabilities(
       supportsByteProgress:
-          capabilityData['supportsByteProgress']
-                  as bool? ??
-              false,
-      supportsPause:
-          capabilityData['supportsPause']
-                  as bool? ??
-              false,
+          capabilityData['supportsByteProgress'] as bool? ?? false,
+      supportsPause: capabilityData['supportsPause'] as bool? ?? false,
       supportsCancellation:
-          capabilityData['supportsCancellation']
-                  as bool? ??
-              false,
-      supportsRecovery:
-          capabilityData['supportsRecovery']
-                  as bool? ??
-              false,
+          capabilityData['supportsCancellation'] as bool? ?? false,
+      supportsRecovery: capabilityData['supportsRecovery'] as bool? ?? false,
     );
 
-    final savedError =
-        data['errorMessage'] as String?;
+    final savedError = data['errorMessage'] as String?;
 
     String? errorMessage = savedError;
 
@@ -409,16 +347,11 @@ class OperationPersistence {
             'operation finished. Review the source '
             'and destination before attempting '
             'recovery.',
-        if (savedError != null &&
-            savedError.isNotEmpty)
-          savedError,
+        if (savedError != null && savedError.isNotEmpty) savedError,
       ].join('\n');
-    } else if (restoredStatus ==
-            OperationStatus.requiresRecovery &&
-        (savedError == null ||
-            savedError.isEmpty)) {
-      errorMessage =
-          'One or more items require recovery '
+    } else if (restoredStatus == OperationStatus.requiresRecovery &&
+        (savedError == null || savedError.isEmpty)) {
+      errorMessage = 'One or more items require recovery '
           'or additional finalization.';
     }
 
@@ -429,9 +362,7 @@ class OperationPersistence {
       capabilities: capabilities,
       result: result,
       startedAt: _parseDate(data['startedAt']),
-      finishedAt: interrupted
-          ? DateTime.now()
-          : _parseDate(data['finishedAt']),
+      finishedAt: interrupted ? DateTime.now() : _parseDate(data['finishedAt']),
       errorMessage: errorMessage,
     );
   }
@@ -445,54 +376,36 @@ class OperationPersistence {
 
     final data = _asMap(value);
 
-    final failures =
-        (data['failures'] as List? ?? [])
-            .map((value) {
+    final failures = (data['failures'] as List? ?? []).map((value) {
       final failure = _asMap(value);
 
       return OperationFailure(
         source: failure['source'] as String,
         name: failure['name'] as String,
         message: failure['message'] as String,
-        retryable:
-            failure['retryable'] as bool? ?? false,
+        retryable: failure['retryable'] as bool? ?? false,
       );
     }).toList();
 
-    final recoveryItems =
-        (data['recoveryItems'] as List? ?? [])
-            .map((value) {
+    final recoveryItems = (data['recoveryItems'] as List? ?? []).map((value) {
       final item = _asMap(value);
 
       return OperationRecoveryItem(
         source: item['source'] as String,
         name: item['name'] as String,
-        destination:
-            item['destination'] as String?,
-        recoveryRecordId:
-            item['recoveryRecordId'] as String?,
+        destination: item['destination'] as String?,
+        recoveryRecordId: item['recoveryRecordId'] as String?,
         message: item['message'] as String,
-        destinationPublished:
-            item['destinationPublished']
-                    as bool? ??
-                false,
-        destinationVerified:
-            item['destinationVerified']
-                    as bool? ??
-                false,
-        sourceRemoved:
-            item['sourceRemoved'] as bool? ??
-                false,
+        destinationPublished: item['destinationPublished'] as bool? ?? false,
+        destinationVerified: item['destinationVerified'] as bool? ?? false,
+        sourceRemoved: item['sourceRemoved'] as bool? ?? false,
       );
     }).toList();
 
     return OperationResult(
-      successfulItems:
-          data['successfulItems'] as int? ?? 0,
-      skippedItems:
-          data['skippedItems'] as int? ?? 0,
-      cancelled:
-          data['cancelled'] as bool? ?? false,
+      successfulItems: data['successfulItems'] as int? ?? 0,
+      skippedItems: data['skippedItems'] as int? ?? 0,
+      cancelled: data['cancelled'] as bool? ?? false,
       failures: failures,
       recoveryItems: recoveryItems,
     );
@@ -538,8 +451,7 @@ class OperationPersistence {
   }
 }
 
-class _UnsupportedHistoryVersion
-    implements Exception {
+class _UnsupportedHistoryVersion implements Exception {
   const _UnsupportedHistoryVersion();
 
   @override
