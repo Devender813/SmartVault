@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -356,7 +357,8 @@ class FileImportService {
         );
       }
 
-      if (selectedFile.size >= 0 && selectedFile.size != writtenBytes) {
+      if (selectedFile.size >= 0 &&
+          selectedFile.size != writtenBytes) {
         throw ImportPreparationException(
           'File size changed while preparing '
           '${selectedFile.name}. '
@@ -490,7 +492,8 @@ class FileImportService {
       itemDirectoryName,
     );
 
-    final resolvedItemDirectory = await itemDirectory.resolveSymbolicLinks();
+    final resolvedItemDirectory =
+        await itemDirectory.resolveSymbolicLinks();
 
     if (!OperationPathUtils.samePath(
       resolvedItemDirectory,
@@ -517,7 +520,8 @@ class FileImportService {
 
     final actualSize = await source.length();
 
-    if (item.sizeBytes != null && actualSize != item.sizeBytes) {
+    if (item.sizeBytes != null &&
+        actualSize != item.sizeBytes) {
       throw ImportPreparationException(
         'Prepared file size changed: '
         '${item.name}',
@@ -684,9 +688,7 @@ class FileImportService {
 
           final workspace = itemDirectory.parent;
 
-          await _validateCleanupCandidate(
-            item,
-          );
+          await _validateCleanupCandidate(item);
 
           if (_isCleanupProtected(
             source.path,
@@ -722,9 +724,7 @@ class FileImportService {
               );
             }
 
-            await _validateCleanupCandidate(
-              item,
-            );
+            await _validateCleanupCandidate(item);
 
             await validatePreparedItem(item);
 
@@ -762,7 +762,8 @@ class FileImportService {
           // Remove directories only when empty.
           // Never recursively delete a submitted
           // import workspace.
-          final removedItemDirectory = await _removeEmptyCleanupDirectory(
+          final removedItemDirectory =
+              await _removeEmptyCleanupDirectory(
             directory: itemDirectory,
             workspace: workspace,
             isWorkspace: false,
@@ -773,7 +774,8 @@ class FileImportService {
             removedDirectories++;
           }
 
-          final removedWorkspace = await _removeEmptyCleanupDirectory(
+          final removedWorkspace =
+              await _removeEmptyCleanupDirectory(
             directory: workspace,
             workspace: workspace,
             isWorkspace: true,
@@ -793,7 +795,8 @@ class FileImportService {
 
           // Stop when persistent recovery
           // information cannot be trusted.
-          if (!_journal.isInitialized || _journal.isWriteBlocked) {
+          if (!_journal.isInitialized ||
+              _journal.isWriteBlocked) {
             break;
           }
         }
@@ -916,9 +919,7 @@ class FileImportService {
       );
     }
 
-    if (!workspaceName.startsWith(
-          _workspacePrefix,
-        ) ||
+    if (!workspaceName.startsWith(_workspacePrefix) ||
         workspaceName.length <= _workspacePrefix.length) {
       throw const ImportPreparationException(
         'Invalid cleanup workspace name.',
@@ -1012,7 +1013,8 @@ class FileImportService {
       );
     }
 
-    final resolvedItemDirectory = await itemDirectory.resolveSymbolicLinks();
+    final resolvedItemDirectory =
+        await itemDirectory.resolveSymbolicLinks();
 
     if (!OperationPathUtils.samePath(
       resolvedItemDirectory,
@@ -1154,7 +1156,12 @@ class FileImportService {
       );
     }
 
-    final hasEntries = await directory.list(followLinks: false).isNotEmpty;
+    // Corrected: Stream.isEmpty is the supported
+    // Dart API for checking whether a directory
+    // listing contains any entries.
+    final hasEntries = !(await directory
+        .list(followLinks: false)
+        .isEmpty);
 
     if (hasEntries) {
       return false;
@@ -1351,7 +1358,8 @@ class FileImportService {
           );
         }
 
-        if (selectedFile.size >= 0 && selectedFile.size != writtenBytes) {
+        if (selectedFile.size >= 0 &&
+            selectedFile.size != writtenBytes) {
           throw const ImportPreparationException(
             'Imported file size does not match '
             'the selected file.',
@@ -1401,7 +1409,8 @@ class FileImportService {
     final extensionIndex = originalName.lastIndexOf('.');
 
     final hasExtension =
-        extensionIndex > 0 && extensionIndex < originalName.length - 1;
+        extensionIndex > 0 &&
+        extensionIndex < originalName.length - 1;
 
     final baseName = hasExtension
         ? originalName.substring(
@@ -1411,9 +1420,7 @@ class FileImportService {
         : originalName;
 
     final extension = hasExtension
-        ? originalName.substring(
-            extensionIndex,
-          )
+        ? originalName.substring(extensionIndex)
         : '';
 
     for (var counter = 0; counter <= 10000; counter++) {
