@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import '../files/file_import_service.dart';
@@ -7,16 +8,22 @@ import 'operation_controller.dart';
 import 'operation_executor.dart';
 import 'operation_models.dart';
 import 'operation_path_utils.dart';
+import 'operation_recovery_journal.dart';
 
 class FileImportExecutor extends OperationExecutor {
   static const int _chunkSize = 1024 * 1024;
 
+  final OperationRecoveryJournal _journal =
+      OperationRecoveryJournal.instance;
+
   @override
-  OperationBackend get backend => OperationBackend.fileImport;
+  OperationBackend get backend =>
+      OperationBackend.fileImport;
 
   @override
   bool supports(OperationRequest request) {
-    return request.backend == backend && request.type == OperationType.copy;
+    return request.backend == backend &&
+        request.type == OperationType.copy;
   }
 
   @override
@@ -31,11 +38,61 @@ class FileImportExecutor extends OperationExecutor {
     );
   }
 
+  Future<void> _ensureJournalAvailable() async {
+    await _journal.initialize();
+
+    if (!_journal.isInitialized ||
+        _journal.isWriteBlocked) {
+      throw const OperationValidationException(
+        'The recovery journal is unavailable. '
+        'Imports cannot continue safely.',
+      );
+    }
+  }
+
+  void _ensureRecoverySafePath(String path) {
+    for (final record in _journal.pendingRecords) {
+      if (record.backend ==
+          OperationBackend.androidSaf) {
+        continue;
+      }
+
+      final protectedPaths = <String?>[
+        record.sourcePath,
+        record.destinationPath,
+        record.stagingPath,
+        record.workspacePath,
+        record.backupPath,
+        record.sourceQuarantinePath,
+        record.sourceWorkspacePath,
+      ];
+
+      for (final protectedPath in protectedPaths) {
+        if (protectedPath == null ||
+            protectedPath.trim().isEmpty) {
+          continue;
+        }
+
+        if (OperationPathUtils.pathsOverlap(
+          path,
+          protectedPath,
+        )) {
+          throw const OperationValidationException(
+            'This path is associated with an '
+            'unfinished recovery record. '
+            'Review the existing operation first.',
+          );
+        }
+      }
+    }
+  }
+
   @override
   Future<void> validate(
     OperationRequest request,
   ) async {
-    if (!Platform.isAndroid && !Platform.isWindows) {
+    if (!Platform.isAndroid &&
+        !Platform.isWindows) {
       throw const OperationValidationException(
         'File imports are not supported '
         'on this platform.',
@@ -56,20 +113,25 @@ class FileImportExecutor extends OperationExecutor {
 
     final destination = request.destination;
 
-    if (destination == null || destination.trim().isEmpty) {
+    if (destination == null ||
+        destination.trim().isEmpty) {
       throw const OperationValidationException(
         'Import destination is missing.',
       );
     }
 
-    if (request.conflictPolicy == OperationConflictPolicy.replace) {
+    if (request.conflictPolicy ==
+        OperationConflictPolicy.replace) {
       throw const OperationValidationException(
         'Replacing existing imported files '
         'is not currently supported.',
       );
     }
 
-    await FileImportService.validateImportDestination(destination);
+    await _ensureJournalAvailable();
+
+    await FileImportService
+        .validateImportDestination(destination);
 
     final sources = <String>{};
 
@@ -80,7 +142,8 @@ class FileImportExecutor extends OperationExecutor {
         );
       }
 
-      final normalized = OperationPathUtils.normalize(
+      final normalized =
+          OperationPathUtils.normalize(
         item.source,
       );
 
@@ -90,7 +153,12 @@ class FileImportExecutor extends OperationExecutor {
         );
       }
 
-      await FileImportService.validatePreparedItem(item);
+      OperationPathUtils.validateName(item.name);
+
+      await FileImportService
+          .validatePreparedItem(item);
+
+      _ensureRecoverySafePath(item.source);
     }
   }
 
@@ -124,7 +192,8 @@ class FileImportExecutor extends OperationExecutor {
         completedItems: state.completedItems,
         failedItems: state.failures.length,
         skippedItems: state.skippedItems,
-        recoveryRequiredItems: state.recoveryItems.length,
+        recoveryRequiredItems:
+            state.recoveryItems.length,
         bytesPerSecond: speed,
         currentItem: currentItem,
       );
@@ -145,40 +214,49 @@ class FileImportExecutor extends OperationExecutor {
     try {
       await context.checkpoint();
 
-      final destinationPath = request.destination!;
+      await validate(request);
 
-      await FileImportService.validateImportDestination(
-        destinationPath,
-      );
+      final destinationPath =
+          request.destination!;
 
-      state.totalBytes = await _calculateTotalBytes(
+      state.totalBytes =
+          await _calculateTotalBytes(
         request.items,
         controller,
       );
 
       report();
 
-      for (final item in request.items) {
+      for (var index = 0;
+          index < request.items.length;
+          index++) {
         await context.checkpoint();
 
-        final previousBytes = state.processedBytes;
+        final item = request.items[index];
 
-        report(
-          currentItem: item.name,
-        );
+        final previousBytes =
+            state.processedBytes;
+
+        report(currentItem: item.name);
 
         speedMeter.reset();
-
         speedMeter.resume(previousBytes);
 
         try {
-          await FileImportService.validatePreparedItem(item);
+          await _ensureJournalAvailable();
 
-          await FileImportService.validateImportDestination(
+          await FileImportService
+              .validatePreparedItem(item);
+
+          await FileImportService
+              .validateImportDestination(
             destinationPath,
           );
 
-          final target = await _resolveDestination(
+          _ensureRecoverySafePath(item.source);
+
+          final target =
+              await _resolveDestination(
             item: item,
             destinationPath: destinationPath,
             context: context,
@@ -186,19 +264,22 @@ class FileImportExecutor extends OperationExecutor {
 
           if (target == null) {
             state.skippedItems++;
-
             continue;
           }
+
+          _ensureRecoverySafePath(target.path);
 
           await context.checkpoint();
 
           await _importSingleFile(
+            operationId: request.id,
             item: item,
             target: target,
             destinationPath: destinationPath,
             controller: controller,
             onBytes: (bytes) {
-              state.processedBytes = previousBytes + bytes;
+              state.processedBytes =
+                  previousBytes + bytes;
 
               final speed = speedMeter.update(
                 state.processedBytes,
@@ -206,14 +287,16 @@ class FileImportExecutor extends OperationExecutor {
 
               report(
                 currentItem: item.name,
-                speed: controller.isPaused ? 0 : speed,
+                speed:
+                    controller.isPaused ? 0 : speed,
               );
             },
-            onVerifying: () {
+            onActivity: (activity) {
               speedMeter.pause();
 
               report(
-                currentItem: 'Verifying ${item.name}',
+                currentItem:
+                    '$activity ${item.name}',
               );
             },
           );
@@ -225,16 +308,45 @@ class FileImportExecutor extends OperationExecutor {
               source: item.source,
               name: item.name,
               destination: error.destination,
+              recoveryRecordId:
+                  error.recoveryRecordId,
               message: error.message,
-              destinationPublished: error.destinationPublished,
-              destinationVerified: error.destinationVerified,
+              destinationPublished:
+                  error.destinationPublished,
+              destinationVerified:
+                  error.destinationVerified,
               sourceRemoved: false,
             ),
+          );
+
+          // Stop this batch after an uncertain
+          // filesystem or journal outcome.
+          for (var remaining = index + 1;
+              remaining < request.items.length;
+              remaining++) {
+            final pending =
+                request.items[remaining];
+
+            state.failures.add(
+              OperationFailure(
+                source: pending.source,
+                name: pending.name,
+                message:
+                    'Not attempted because an '
+                    'earlier import requires recovery.',
+                retryable: false,
+              ),
+            );
+          }
+
+          return buildResult(
+            cancelled: controller.isCancelled,
           );
         } on OperationCancelledException {
           rethrow;
         } catch (error) {
-          final retryable = await _canRetrySource(item);
+          final retryable =
+              await _canRetrySource(item);
 
           state.failures.add(
             OperationFailure(
@@ -244,9 +356,30 @@ class FileImportExecutor extends OperationExecutor {
               retryable: retryable,
             ),
           );
+
+          if (_journal.isWriteBlocked) {
+            for (var remaining = index + 1;
+                remaining < request.items.length;
+                remaining++) {
+              final pending =
+                  request.items[remaining];
+
+              state.failures.add(
+                OperationFailure(
+                  source: pending.source,
+                  name: pending.name,
+                  message:
+                      'Not attempted because the '
+                      'recovery journal is unavailable.',
+                  retryable: false,
+                ),
+              );
+            }
+
+            return buildResult();
+          }
         } finally {
           speedMeter.stop();
-
           report();
         }
 
@@ -264,9 +397,7 @@ class FileImportExecutor extends OperationExecutor {
       );
     } finally {
       speedMeter.stop();
-
       context.stop();
-
       report();
     }
   }
@@ -281,7 +412,8 @@ class FileImportExecutor extends OperationExecutor {
       await controller.checkpoint();
 
       try {
-        await FileImportService.validatePreparedItem(item);
+        await FileImportService
+            .validatePreparedItem(item);
 
         total += await File(
           item.source,
@@ -301,9 +433,7 @@ class FileImportExecutor extends OperationExecutor {
     required String destinationPath,
     required OperationExecutionContext context,
   }) async {
-    OperationPathUtils.validateName(
-      item.name,
-    );
+    OperationPathUtils.validateName(item.name);
 
     final originalTarget = File(
       OperationPathUtils.join(
@@ -312,16 +442,23 @@ class FileImportExecutor extends OperationExecutor {
       ),
     );
 
-    final existingType = await FileSystemEntity.type(
+    _ensureRecoverySafePath(
+      originalTarget.path,
+    );
+
+    final existingType =
+        await FileSystemEntity.type(
       originalTarget.path,
       followLinks: false,
     );
 
-    if (existingType == FileSystemEntityType.notFound) {
+    if (existingType ==
+        FileSystemEntityType.notFound) {
       return originalTarget;
     }
 
-    final policy = await context.resolveConflict(
+    final policy =
+        await context.resolveConflict(
       source: item.source,
       destination: originalTarget.path,
       name: item.name,
@@ -335,11 +472,17 @@ class FileImportExecutor extends OperationExecutor {
         return null;
 
       case OperationConflictPolicy.keepBoth:
-        final availablePath = await OperationPathUtils.findAvailableName(
+        final availablePath =
+            await OperationPathUtils
+                .findAvailableName(
           destinationFolder: destinationPath,
           originalName: item.name,
           isDirectory: false,
           forceSuffix: true,
+        );
+
+        _ensureRecoverySafePath(
+          availablePath,
         );
 
         return File(availablePath);
@@ -359,20 +502,29 @@ class FileImportExecutor extends OperationExecutor {
   }
 
   Future<void> _importSingleFile({
+    required String operationId,
     required OperationItem item,
     required File target,
     required String destinationPath,
     required OperationController controller,
     required void Function(int bytes) onBytes,
-    required void Function() onVerifying,
+    required void Function(String activity)
+        onActivity,
   }) async {
     await controller.checkpoint();
 
-    await FileImportService.validatePreparedItem(item);
+    await _ensureJournalAvailable();
 
-    await FileImportService.validateImportDestination(
+    await FileImportService
+        .validatePreparedItem(item);
+
+    await FileImportService
+        .validateImportDestination(
       destinationPath,
     );
+
+    _ensureRecoverySafePath(item.source);
+    _ensureRecoverySafePath(target.path);
 
     if (!OperationPathUtils.samePath(
       target.parent.path,
@@ -384,46 +536,52 @@ class FileImportExecutor extends OperationExecutor {
     }
 
     OperationPathUtils.validateName(
-      OperationPathUtils.basename(
-        target.path,
-      ),
+      OperationPathUtils.basename(target.path),
     );
 
     final source = File(item.source);
 
+    await _ensureRegularFile(source);
+
     final sourceStat = await source.stat();
 
-    if (sourceStat.type != FileSystemEntityType.file) {
+    if (sourceStat.type !=
+        FileSystemEntityType.file) {
       throw const OperationValidationException(
         'Prepared import source is unavailable.',
       );
     }
 
-    final targetType = await FileSystemEntity.type(
-      target.path,
-      followLinks: false,
-    );
-
-    if (targetType != FileSystemEntityType.notFound) {
-      throw FileSystemException(
-        'Import destination already exists.',
-        target.path,
-      );
-    }
+    await _ensureTargetAbsent(target);
 
     Directory? workspace;
     File? stagedFile;
 
-    RandomAccessFile? input;
-    RandomAccessFile? output;
+    String? recoveryRecordId;
 
+    var publicationIntent = false;
     var targetCreated = false;
     var destinationVerified = false;
 
-    var copiedBytes = 0;
-
     try {
-      workspace = await Directory(destinationPath).createTemp(
+      // Record the transaction before writing
+      // any destination data.
+      final record = await _journal.begin(
+        operationId: operationId,
+        type: OperationType.copy,
+        backend: backend,
+        sourcePath: source.path,
+        destinationPath: target.path,
+        isDirectory: false,
+      );
+
+      recoveryRecordId = record.id;
+
+      await controller.checkpoint();
+
+      workspace =
+          await Directory(destinationPath)
+              .createTemp(
         '.smartvault_import_',
       );
 
@@ -434,22 +592,271 @@ class FileImportExecutor extends OperationExecutor {
         ),
       );
 
+      await _journal.update(
+        id: recoveryRecordId,
+        phase: RecoveryPhase.staging,
+        workspacePath: workspace.path,
+        stagingPath: stagedFile.path,
+      );
+
+      await _ensureWorkspace(
+        workspace: workspace,
+        destinationPath: destinationPath,
+      );
+
       await stagedFile.create(
         exclusive: true,
       );
 
+      final copiedBytes = await _copyContents(
+        source: source,
+        destination: stagedFile,
+        controller: controller,
+        onBytes: onBytes,
+      );
+
+      await controller.checkpoint();
+
+      await FileImportService
+          .validatePreparedItem(item);
+
+      _ensureUnchanged(
+        sourceStat,
+        await source.stat(),
+        source.path,
+      );
+
+      if (copiedBytes != sourceStat.size ||
+          await stagedFile.length() !=
+              sourceStat.size) {
+        throw FileSystemException(
+          'Import staging size mismatch.',
+          stagedFile.path,
+        );
+      }
+
+      onActivity('Verifying');
+
+      await _verifyFiles(
+        source: source,
+        destination: stagedFile,
+        controller: controller,
+      );
+
+      await _journal.update(
+        id: recoveryRecordId,
+        phase: RecoveryPhase.staged,
+      );
+
+      await controller.checkpoint();
+
+      await FileImportService
+          .validateImportDestination(
+        destinationPath,
+      );
+
+      await _ensureWorkspace(
+        workspace: workspace,
+        destinationPath: destinationPath,
+      );
+
+      await _ensureRegularFile(stagedFile);
+
+      await _ensureTargetAbsent(target);
+
+      // Once publishing is recorded, an
+      // uncertain outcome requires inspection.
+      await _journal.update(
+        id: recoveryRecordId,
+        phase: RecoveryPhase.publishing,
+      );
+
+      publicationIntent = true;
+
+      await controller.checkpoint();
+
+      onActivity('Publishing');
+
+      // Exclusive creation prevents normal
+      // existing-file overwrite conflicts.
+      await target.create(
+        exclusive: true,
+      );
+
+      targetCreated = true;
+
+      await _journal.markDestinationPublished(
+        recoveryRecordId,
+      );
+
+      final publishedBytes =
+          await _copyContents(
+        source: stagedFile,
+        destination: target,
+        controller: controller,
+      );
+
+      if (publishedBytes != sourceStat.size) {
+        throw FileSystemException(
+          'Published import size mismatch.',
+          target.path,
+        );
+      }
+
+      await _journal.update(
+        id: recoveryRecordId,
+        phase: RecoveryPhase.verifying,
+      );
+
+      onActivity('Verifying destination');
+
+      await _verifyFiles(
+        source: source,
+        destination: target,
+        controller: controller,
+      );
+
+      await FileImportService
+          .validatePreparedItem(item);
+
+      await FileImportService
+          .validateImportDestination(
+        destinationPath,
+      );
+
+      _ensureUnchanged(
+        sourceStat,
+        await source.stat(),
+        source.path,
+      );
+
+      destinationVerified = true;
+
+      await _journal.markDestinationVerified(
+        recoveryRecordId,
+      );
+
+      onActivity('Finalizing');
+
+      await _journal.update(
+        id: recoveryRecordId,
+        phase: RecoveryPhase.cleanupPending,
+      );
+
+      // Only the transaction's temporary
+      // workspace is cleaned here.
+      // Prepared sources remain untouched.
+      await _cleanupWorkspace(
+        workspace: workspace,
+        stagedFile: stagedFile,
+        destinationPath: destinationPath,
+      );
+
+      await _journal.complete(
+        recoveryRecordId,
+      );
+    } catch (error) {
+      if (publicationIntent ||
+          targetCreated ||
+          destinationVerified) {
+        // Do not delete or overwrite an
+        // uncertain destination. Another
+        // process may have modified it.
+        final message =
+            'Import requires recovery: $error\n'
+            'The destination may contain '
+            'incomplete or verified data. '
+            'The prepared source has been '
+            'retained for inspection.';
+
+        await _markNeedsAttention(
+          recoveryRecordId,
+          message,
+        );
+
+        throw _ImportRecoveryException(
+          destination: target.path,
+          recoveryRecordId: recoveryRecordId,
+          message: message,
+          destinationPublished: targetCreated,
+          destinationVerified:
+              destinationVerified,
+        );
+      }
+
+      // Publication has not started.
+      // Clean only the known workspace.
+      try {
+        await _cleanupWorkspace(
+          workspace: workspace,
+          stagedFile: stagedFile,
+          destinationPath: destinationPath,
+        );
+
+        if (recoveryRecordId != null) {
+          await _journal.markRolledBack(
+            recoveryRecordId,
+            message:
+                'Import stopped before publication: '
+                '$error',
+          );
+        }
+      } catch (cleanupError) {
+        final message =
+            'Import stopped before publication: '
+            '$error\n'
+            'Temporary workspace cleanup '
+            'or journal finalization failed: '
+            '$cleanupError';
+
+        await _markNeedsAttention(
+          recoveryRecordId,
+          message,
+        );
+
+        throw _ImportRecoveryException(
+          destination: target.path,
+          recoveryRecordId: recoveryRecordId,
+          message: message,
+          destinationPublished: false,
+          destinationVerified: false,
+        );
+      }
+
+      rethrow;
+    }
+  }
+
+  Future<int> _copyContents({
+    required File source,
+    required File destination,
+    required OperationController controller,
+    void Function(int bytes)? onBytes,
+  }) async {
+    await controller.checkpoint();
+
+    await _ensureRegularFile(source);
+    await _ensureRegularFile(destination);
+
+    RandomAccessFile? input;
+    RandomAccessFile? output;
+
+    var copiedBytes = 0;
+
+    try {
       input = await source.open(
         mode: FileMode.read,
       );
 
-      output = await stagedFile.open(
+      output = await destination.open(
         mode: FileMode.write,
       );
 
       while (true) {
         await controller.checkpoint();
 
-        final chunk = await input.read(_chunkSize);
+        final chunk =
+            await input.read(_chunkSize);
 
         if (chunk.isEmpty) {
           break;
@@ -461,7 +868,7 @@ class FileImportExecutor extends OperationExecutor {
 
         copiedBytes += chunk.length;
 
-        onBytes(copiedBytes);
+        onBytes?.call(copiedBytes);
       }
 
       await output.flush();
@@ -472,163 +879,225 @@ class FileImportExecutor extends OperationExecutor {
       await input.close();
       input = null;
 
-      await controller.checkpoint();
+      return copiedBytes;
+    } finally {
+      await _closeQuietly(input);
+      await _closeQuietly(output);
+    }
+  }
 
-      final sourceAfterCopy = await source.stat();
+  Future<void> _ensureTargetAbsent(
+    File target,
+  ) async {
+    final type = await FileSystemEntity.type(
+      target.path,
+      followLinks: false,
+    );
 
-      _ensureUnchanged(
-        sourceStat,
-        sourceAfterCopy,
-        source.path,
+    if (type !=
+        FileSystemEntityType.notFound) {
+      throw FileSystemException(
+        'Import destination already exists.',
+        target.path,
+      );
+    }
+  }
+
+  Future<void> _ensureRegularFile(
+    File file,
+  ) async {
+    final type = await FileSystemEntity.type(
+      file.path,
+      followLinks: false,
+    );
+
+    if (type != FileSystemEntityType.file) {
+      throw FileSystemException(
+        'Expected a regular file.',
+        file.path,
+      );
+    }
+
+    final resolved =
+        await file.resolveSymbolicLinks();
+
+    if (!OperationPathUtils.samePath(
+      resolved,
+      file.path,
+    )) {
+      throw FileSystemException(
+        'Unexpected symbolic link or '
+        'redirected file path.',
+        file.path,
+      );
+    }
+  }
+
+  Future<void> _ensureWorkspace({
+    required Directory workspace,
+    required String destinationPath,
+  }) async {
+    await FileImportService
+        .validateImportDestination(
+      destinationPath,
+    );
+
+    if (!OperationPathUtils.samePath(
+      workspace.parent.path,
+      destinationPath,
+    )) {
+      throw FileSystemException(
+        'Invalid import workspace location.',
+        workspace.path,
+      );
+    }
+
+    final name = OperationPathUtils.basename(
+      workspace.path,
+    );
+
+    if (!name.startsWith(
+      '.smartvault_import_',
+    )) {
+      throw FileSystemException(
+        'Invalid import workspace name.',
+        workspace.path,
+      );
+    }
+
+    final type = await FileSystemEntity.type(
+      workspace.path,
+      followLinks: false,
+    );
+
+    if (type !=
+        FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Import workspace is not a '
+        'regular directory.',
+        workspace.path,
+      );
+    }
+
+    final resolved =
+        await workspace.resolveSymbolicLinks();
+
+    if (!OperationPathUtils.samePath(
+      resolved,
+      workspace.path,
+    )) {
+      throw FileSystemException(
+        'Import workspace was redirected.',
+        workspace.path,
+      );
+    }
+  }
+
+  Future<void> _cleanupWorkspace({
+    required Directory? workspace,
+    required File? stagedFile,
+    required String destinationPath,
+  }) async {
+    if (workspace == null) {
+      return;
+    }
+
+    await FileImportService
+        .validateImportDestination(
+      destinationPath,
+    );
+
+    final workspaceType =
+        await FileSystemEntity.type(
+      workspace.path,
+      followLinks: false,
+    );
+
+    if (workspaceType ==
+        FileSystemEntityType.notFound) {
+      return;
+    }
+
+    await _ensureWorkspace(
+      workspace: workspace,
+      destinationPath: destinationPath,
+    );
+
+    final entries = await workspace
+        .list(followLinks: false)
+        .toList();
+
+    for (final entry in entries) {
+      if (stagedFile == null ||
+          !OperationPathUtils.samePath(
+            entry.path,
+            stagedFile.path,
+          )) {
+        throw FileSystemException(
+          'Unexpected workspace contents. '
+          'Automatic cleanup was stopped.',
+          workspace.path,
+        );
+      }
+    }
+
+    if (stagedFile != null) {
+      final expectedPath =
+          OperationPathUtils.join(
+        workspace.path,
+        'payload',
       );
 
-      if (copiedBytes != sourceStat.size ||
-          await stagedFile.length() != sourceStat.size) {
+      if (!OperationPathUtils.samePath(
+        stagedFile.path,
+        expectedPath,
+      )) {
         throw FileSystemException(
-          'Import staging size mismatch.',
+          'Invalid staged file location.',
           stagedFile.path,
         );
       }
 
-      onVerifying();
-
-      await _verifyFiles(
-        source: source,
-        destination: stagedFile,
-        controller: controller,
+      final type =
+          await FileSystemEntity.type(
+        stagedFile.path,
+        followLinks: false,
       );
 
-      await controller.checkpoint();
+      if (type == FileSystemEntityType.file) {
+        await _ensureRegularFile(stagedFile);
 
-      await FileImportService.validateImportDestination(
-        destinationPath,
-      );
-
-      // Reserve the final filename exclusively.
-      // Never overwrite an existing destination.
-      await target.create(
-        exclusive: true,
-      );
-
-      targetCreated = true;
-
-      input = await stagedFile.open(
-        mode: FileMode.read,
-      );
-
-      output = await target.open(
-        mode: FileMode.write,
-      );
-
-      while (true) {
-        await controller.checkpoint();
-
-        final chunk = await input.read(_chunkSize);
-
-        if (chunk.isEmpty) {
-          break;
-        }
-
-        await controller.checkpoint();
-
-        await output.writeFrom(chunk);
+        await stagedFile.delete();
+      } else if (type !=
+          FileSystemEntityType.notFound) {
+        throw FileSystemException(
+          'Unexpected staged file type.',
+          stagedFile.path,
+        );
       }
+    }
 
-      await output.flush();
+    // Never recursively delete a workspace.
+    await workspace.delete();
+  }
 
-      await output.close();
-      output = null;
+  Future<void> _markNeedsAttention(
+    String? recoveryRecordId,
+    String message,
+  ) async {
+    if (recoveryRecordId == null) {
+      return;
+    }
 
-      await input.close();
-      input = null;
-
-      await controller.checkpoint();
-
-      await _verifyFiles(
-        source: source,
-        destination: target,
-        controller: controller,
+    try {
+      await _journal.markNeedsAttention(
+        recoveryRecordId,
+        message: message,
       );
-
-      final finalSourceStat = await source.stat();
-
-      _ensureUnchanged(
-        sourceStat,
-        finalSourceStat,
-        source.path,
-      );
-
-      destinationVerified = true;
-    } catch (error) {
-      await _closeQuietly(input);
-      input = null;
-
-      await _closeQuietly(output);
-      output = null;
-
-      if (targetCreated && !destinationVerified) {
-        try {
-          await FileImportService.validateImportDestination(
-            destinationPath,
-          );
-
-          final type = await FileSystemEntity.type(
-            target.path,
-            followLinks: false,
-          );
-
-          if (type == FileSystemEntityType.file) {
-            await target.delete();
-          } else if (type != FileSystemEntityType.notFound) {
-            throw FileSystemException(
-              'Import target changed unexpectedly.',
-              target.path,
-            );
-          }
-        } catch (cleanupError) {
-          throw _ImportRecoveryException(
-            destination: target.path,
-            message: 'Import did not finish safely: '
-                '$error\n'
-                'Incomplete destination cleanup '
-                'failed: $cleanupError\n'
-                'The prepared source has been '
-                'retained.',
-            destinationPublished: true,
-            destinationVerified: false,
-          );
-        }
-      }
-
-      rethrow;
-    } finally {
-      await _closeQuietly(input);
-      await _closeQuietly(output);
-
-      if (stagedFile != null) {
-        try {
-          final type = await FileSystemEntity.type(
-            stagedFile.path,
-            followLinks: false,
-          );
-
-          if (type == FileSystemEntityType.file) {
-            await stagedFile.delete();
-          }
-        } catch (_) {
-          // Retain unexpected temporary data
-          // for later workspace cleanup.
-        }
-      }
-
-      if (workspace != null) {
-        try {
-          await workspace.delete();
-        } catch (_) {
-          // Never recursively delete an
-          // unexpected workspace.
-        }
-      }
+    } catch (_) {
+      // Preserve the existing journal record.
+      // The operation result will still
+      // report that recovery is required.
     }
   }
 
@@ -639,19 +1108,26 @@ class FileImportExecutor extends OperationExecutor {
   }) async {
     await controller.checkpoint();
 
+    await _ensureRegularFile(source);
+    await _ensureRegularFile(destination);
+
     final sourceBefore = await source.stat();
 
-    final destinationBefore = await destination.stat();
+    final destinationBefore =
+        await destination.stat();
 
-    if (sourceBefore.type != FileSystemEntityType.file ||
-        destinationBefore.type != FileSystemEntityType.file) {
+    if (sourceBefore.type !=
+            FileSystemEntityType.file ||
+        destinationBefore.type !=
+            FileSystemEntityType.file) {
       throw const OperationValidationException(
         'Import verification requires '
         'regular files.',
       );
     }
 
-    if (sourceBefore.size != destinationBefore.size) {
+    if (sourceBefore.size !=
+        destinationBefore.size) {
       throw FileSystemException(
         'Imported file size verification failed.',
         destination.path,
@@ -666,7 +1142,8 @@ class FileImportExecutor extends OperationExecutor {
         mode: FileMode.read,
       );
 
-      destinationHandle = await destination.open(
+      destinationHandle =
+          await destination.open(
         mode: FileMode.read,
       );
 
@@ -675,13 +1152,18 @@ class FileImportExecutor extends OperationExecutor {
       while (remaining > 0) {
         await controller.checkpoint();
 
-        final count = remaining < _chunkSize ? remaining : _chunkSize;
+        final count = remaining < _chunkSize
+            ? remaining
+            : _chunkSize;
 
-        final sourceBytes = await sourceHandle.read(count);
+        final sourceBytes =
+            await sourceHandle.read(count);
 
-        final destinationBytes = await destinationHandle.read(count);
+        final destinationBytes =
+            await destinationHandle.read(count);
 
-        if (sourceBytes.length != count || destinationBytes.length != count) {
+        if (sourceBytes.length != count ||
+            destinationBytes.length != count) {
           throw FileSystemException(
             'Unexpected end of file during '
             'import verification.',
@@ -689,8 +1171,11 @@ class FileImportExecutor extends OperationExecutor {
           );
         }
 
-        for (var index = 0; index < count; index++) {
-          if (sourceBytes[index] != destinationBytes[index]) {
+        for (var index = 0;
+            index < count;
+            index++) {
+          if (sourceBytes[index] !=
+              destinationBytes[index]) {
             throw FileSystemException(
               'Imported file content '
               'verification failed.',
@@ -704,38 +1189,37 @@ class FileImportExecutor extends OperationExecutor {
 
       await controller.checkpoint();
 
-      final sourceExtra = await sourceHandle.read(1);
+      final sourceExtra =
+          await sourceHandle.read(1);
 
-      final destinationExtra = await destinationHandle.read(1);
+      final destinationExtra =
+          await destinationHandle.read(1);
 
-      if (sourceExtra.isNotEmpty || destinationExtra.isNotEmpty) {
+      if (sourceExtra.isNotEmpty ||
+          destinationExtra.isNotEmpty) {
         throw FileSystemException(
           'File size changed during verification.',
           destination.path,
         );
       }
 
-      final sourceAfter = await source.stat();
-
-      final destinationAfter = await destination.stat();
+      await _ensureRegularFile(source);
+      await _ensureRegularFile(destination);
 
       _ensureUnchanged(
         sourceBefore,
-        sourceAfter,
+        await source.stat(),
         source.path,
       );
 
       _ensureUnchanged(
         destinationBefore,
-        destinationAfter,
+        await destination.stat(),
         destination.path,
       );
     } finally {
       await _closeQuietly(sourceHandle);
-
-      await _closeQuietly(
-        destinationHandle,
-      );
+      await _closeQuietly(destinationHandle);
     }
   }
 
@@ -759,7 +1243,12 @@ class FileImportExecutor extends OperationExecutor {
     OperationItem item,
   ) async {
     try {
-      await FileImportService.validatePreparedItem(item);
+      await _ensureJournalAvailable();
+
+      await FileImportService
+          .validatePreparedItem(item);
+
+      _ensureRecoverySafePath(item.source);
 
       return true;
     } catch (_) {
@@ -770,7 +1259,9 @@ class FileImportExecutor extends OperationExecutor {
   Future<void> _closeQuietly(
     RandomAccessFile? handle,
   ) async {
-    if (handle == null) return;
+    if (handle == null) {
+      return;
+    }
 
     try {
       await handle.close();
@@ -789,11 +1280,14 @@ class _ImportExecutionState {
 
   final List<OperationFailure> failures = [];
 
-  final List<OperationRecoveryItem> recoveryItems = [];
+  final List<OperationRecoveryItem>
+      recoveryItems = [];
 }
 
-class _ImportRecoveryException implements Exception {
+class _ImportRecoveryException
+    implements Exception {
   final String destination;
+  final String? recoveryRecordId;
   final String message;
 
   final bool destinationPublished;
@@ -804,6 +1298,7 @@ class _ImportRecoveryException implements Exception {
     required this.message,
     required this.destinationPublished,
     required this.destinationVerified,
+    this.recoveryRecordId,
   });
 
   @override
