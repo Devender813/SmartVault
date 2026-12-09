@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:saf/saf.dart';
@@ -9,8 +8,7 @@ class AndroidStorageService {
   static final Saf _saf = Saf();
 
   /// Returns previously approved folders.
-  static Future<List<SafPersistedPermission>>
-      getSavedPermissions() async {
+  static Future<List<SafPersistedPermission>> getSavedPermissions() async {
     _ensureAndroid();
 
     return _saf.persistedPermissions();
@@ -64,14 +62,11 @@ class AndroidStorageService {
 
     final entries = await listFolder(parentUri);
 
-    final expectedName =
-        caseSensitive ? name : name.toLowerCase();
+    final expectedName = caseSensitive ? name : name.toLowerCase();
 
     return List<SafDocumentFile>.unmodifiable(
       entries.where((entry) {
-        final entryName = caseSensitive
-            ? entry.name
-            : entry.name.toLowerCase();
+        final entryName = caseSensitive ? entry.name : entry.name.toLowerCase();
 
         return entryName == expectedName;
       }),
@@ -136,9 +131,8 @@ class AndroidStorageService {
 
     final entries = await listFolder(parentUri);
 
-    final existingNames = entries
-        .map((entry) => entry.name.toLowerCase())
-        .toSet();
+    final existingNames =
+        entries.map((entry) => entry.name.toLowerCase()).toSet();
 
     if (!forceSuffix &&
         !existingNames.contains(
@@ -165,8 +159,7 @@ class AndroidStorageService {
     }
 
     for (int index = 1; index <= 10000; index++) {
-      final candidate =
-          '$baseName ($index)$extension';
+      final candidate = '$baseName ($index)$extension';
 
       _validateName(candidate);
 
@@ -214,8 +207,7 @@ class AndroidStorageService {
   }
 
   static void _validateUri(String value) {
-    if (value.trim().isEmpty ||
-        value.contains('\u0000')) {
+    if (value.trim().isEmpty || value.contains('\u0000')) {
       throw ArgumentError(
         'Invalid document URI.',
       );

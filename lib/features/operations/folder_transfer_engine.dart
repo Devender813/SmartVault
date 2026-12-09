@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
@@ -35,8 +34,7 @@ class FolderTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       source.path,
       backend,
     );
@@ -56,8 +54,7 @@ class FolderTransferEngine {
       backend: backend,
     );
 
-    final destinationParent =
-        await OperationPathUtils.ensureDestination(
+    final destinationParent = await OperationPathUtils.ensureDestination(
       destination.parent.path,
       backend,
     );
@@ -68,8 +65,7 @@ class FolderTransferEngine {
 
     await controller.checkpoint();
 
-    final stagingDirectory =
-        await destinationParent.createTemp(
+    final stagingDirectory = await destinationParent.createTemp(
       '.smartvault_folder_',
     );
 
@@ -160,8 +156,7 @@ class FolderTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final sourceType =
-        await OperationPathUtils.ensureSafeEntity(
+    final sourceType = await OperationPathUtils.ensureSafeEntity(
       source.path,
       backend,
     );
@@ -184,8 +179,7 @@ class FolderTransferEngine {
     )) {
       await controller.checkpoint();
 
-      final type =
-          await OperationPathUtils.ensureSafeEntity(
+      final type = await OperationPathUtils.ensureSafeEntity(
         entity.path,
         backend,
       );
@@ -254,8 +248,7 @@ class FolderTransferEngine {
         entity.path,
       );
 
-      final copiedBytes =
-          await FileTransferEngine.copyFile(
+      final copiedBytes = await FileTransferEngine.copyFile(
         source: File(entity.path),
         destination: File(destinationPath),
         controller: controller,
@@ -372,8 +365,7 @@ class FolderTransferEngine {
       return;
     }
 
-    final safeType =
-        await OperationPathUtils.ensureSafeEntity(
+    final safeType = await OperationPathUtils.ensureSafeEntity(
       path,
       backend,
     );

@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import '../files/android_file_operations_service.dart';
@@ -11,8 +10,7 @@ import 'operation_path_utils.dart';
 
 class AndroidSafExecutor extends OperationExecutor {
   @override
-  OperationBackend get backend =>
-      OperationBackend.androidSaf;
+  OperationBackend get backend => OperationBackend.androidSaf;
 
   @override
   Future<void> validate(
@@ -63,10 +61,8 @@ class AndroidSafExecutor extends OperationExecutor {
 
       _validateUri(destination);
 
-      if (request.conflictPolicy ==
-              OperationConflictPolicy.replace ||
-          request.conflictPolicy ==
-              OperationConflictPolicy.keepBoth) {
+      if (request.conflictPolicy == OperationConflictPolicy.replace ||
+          request.conflictPolicy == OperationConflictPolicy.keepBoth) {
         throw const OperationValidationException(
           'Replace and Keep Both are not currently '
           'supported for SAF transfers.',
@@ -128,8 +124,7 @@ class AndroidSafExecutor extends OperationExecutor {
 
     int completedItems = 0;
 
-    int skippedItems =
-        request.items.length - items.length;
+    int skippedItems = request.items.length - items.length;
 
     bool cancelled = false;
 
@@ -163,8 +158,7 @@ class AndroidSafExecutor extends OperationExecutor {
           _validateUri(item.source);
 
           if (request.isTransfer) {
-            final shouldTransfer =
-                await _prepareTransfer(
+            final shouldTransfer = await _prepareTransfer(
               item: item,
               context: context,
             );
@@ -178,10 +172,8 @@ class AndroidSafExecutor extends OperationExecutor {
             }
           }
 
-          if (request.type ==
-              OperationType.createFolder) {
-            final available =
-                await AndroidStorageService.isNameAvailable(
+          if (request.type == OperationType.createFolder) {
+            final available = await AndroidStorageService.isNameAvailable(
               parentUri: item.source,
               name: request.newName!,
             );
@@ -212,8 +204,7 @@ class AndroidSafExecutor extends OperationExecutor {
                 source: item.source,
                 name: item.name,
                 destination: request.destination,
-                message:
-                    'The document provider returned an '
+                message: 'The document provider returned an '
                     'error after the operation started. '
                     'Inspect the affected documents '
                     'before retrying. $error',
@@ -261,8 +252,7 @@ class AndroidSafExecutor extends OperationExecutor {
     required OperationItem item,
     required OperationExecutionContext context,
   }) async {
-    final destination =
-        context.request.destination!;
+    final destination = context.request.destination!;
 
     await context.checkpoint();
 
@@ -276,8 +266,7 @@ class AndroidSafExecutor extends OperationExecutor {
       item.name,
     );
 
-    final matches =
-        await AndroidStorageService.findChildrenByName(
+    final matches = await AndroidStorageService.findChildrenByName(
       parentUri: destination,
       name: item.name,
     );
@@ -319,8 +308,7 @@ class AndroidSafExecutor extends OperationExecutor {
 
     // Inspect the destination again immediately
     // before invoking the native operation.
-    final available =
-        await AndroidStorageService.isNameAvailable(
+    final available = await AndroidStorageService.isNameAvailable(
       parentUri: destination,
       name: item.name,
     );
@@ -356,14 +344,12 @@ class AndroidSafExecutor extends OperationExecutor {
         return;
 
       case OperationType.createFolder:
-        final created =
-            await AndroidFileOperationsService.createFolder(
+        final created = await AndroidFileOperationsService.createFolder(
           parentUri: item.source,
           folderName: request.newName!,
         );
 
-        if (!created.isDir ||
-            created.name != request.newName) {
+        if (!created.isDir || created.name != request.newName) {
           throw StateError(
             'The provider returned an unexpected '
             'folder name or type.',
@@ -373,14 +359,12 @@ class AndroidSafExecutor extends OperationExecutor {
         return;
 
       case OperationType.copy:
-        final copied =
-            await AndroidFileOperationsService.copy(
+        final copied = await AndroidFileOperationsService.copy(
           sourceUri: item.source,
           destinationFolderUri: request.destination!,
         );
 
-        if (copied.isDir != item.isDirectory ||
-            copied.name != item.name) {
+        if (copied.isDir != item.isDirectory || copied.name != item.name) {
           throw StateError(
             'The provider returned an unexpected '
             'document name or type after copying.',
@@ -390,14 +374,12 @@ class AndroidSafExecutor extends OperationExecutor {
         return;
 
       case OperationType.move:
-        final moved =
-            await AndroidFileOperationsService.move(
+        final moved = await AndroidFileOperationsService.move(
           sourceUri: item.source,
           destinationFolderUri: request.destination!,
         );
 
-        if (moved.isDir != item.isDirectory ||
-            moved.name != item.name) {
+        if (moved.isDir != item.isDirectory || moved.name != item.name) {
           throw StateError(
             'The provider returned an unexpected '
             'document name or type after moving.',
@@ -416,13 +398,11 @@ class AndroidSafExecutor extends OperationExecutor {
     for (final item in items) {
       final uri = Uri.tryParse(item.source);
 
-      final documentId =
-          uri == null ? null : _documentId(uri);
+      final documentId = uri == null ? null : _documentId(uri);
 
-      final key =
-          uri != null && documentId != null
-              ? '${uri.authority}|$documentId'
-              : item.source;
+      final key = uri != null && documentId != null
+          ? '${uri.authority}|$documentId'
+          : item.source;
 
       unique.putIfAbsent(
         key,
@@ -434,8 +414,7 @@ class AndroidSafExecutor extends OperationExecutor {
 
     return candidates.where((item) {
       for (final parent in candidates) {
-        if (identical(parent, item) ||
-            !parent.isDirectory) {
+        if (identical(parent, item) || !parent.isDirectory) {
           continue;
         }
 
@@ -463,11 +442,9 @@ class AndroidSafExecutor extends OperationExecutor {
       return false;
     }
 
-    const authority =
-        'com.android.externalstorage.documents';
+    const authority = 'com.android.externalstorage.documents';
 
-    if (child.authority != authority ||
-        parent.authority != authority) {
+    if (child.authority != authority || parent.authority != authority) {
       return false;
     }
 
@@ -475,24 +452,19 @@ class AndroidSafExecutor extends OperationExecutor {
 
     final parentId = _documentId(parent);
 
-    if (childId == null ||
-        parentId == null ||
-        childId == parentId) {
+    if (childId == null || parentId == null || childId == parentId) {
       return false;
     }
 
-    final prefix =
-        parentId.endsWith('/') ||
-                parentId.endsWith(':')
-            ? parentId
-            : '$parentId/';
+    final prefix = parentId.endsWith('/') || parentId.endsWith(':')
+        ? parentId
+        : '$parentId/';
 
     return childId.startsWith(prefix);
   }
 
   void _validateUri(String value) {
-    if (value.trim().isEmpty ||
-        value.contains('\u0000')) {
+    if (value.trim().isEmpty || value.contains('\u0000')) {
       throw const OperationValidationException(
         'Invalid document URI.',
       );
@@ -537,8 +509,7 @@ class AndroidSafExecutor extends OperationExecutor {
 
     final destinationId = _documentId(destination);
 
-    if (sourceId == null ||
-        destinationId == null) {
+    if (sourceId == null || destinationId == null) {
       if (isDirectory) {
         throw const OperationValidationException(
           'Unable to verify the folder relationship.',
@@ -556,8 +527,7 @@ class AndroidSafExecutor extends OperationExecutor {
     }
 
     if (isDirectory) {
-      if (source.authority !=
-          'com.android.externalstorage.documents') {
+      if (source.authority != 'com.android.externalstorage.documents') {
         throw const OperationValidationException(
           'Folder ancestry cannot be verified '
           'for this document provider.',
@@ -579,17 +549,13 @@ class AndroidSafExecutor extends OperationExecutor {
   String? _documentId(Uri uri) {
     final segments = uri.pathSegments;
 
-    for (int index = segments.length - 2;
-        index >= 0;
-        index--) {
+    for (int index = segments.length - 2; index >= 0; index--) {
       if (segments[index] == 'document') {
         return segments[index + 1];
       }
     }
 
-    for (int index = segments.length - 2;
-        index >= 0;
-        index--) {
+    for (int index = segments.length - 2; index >= 0; index--) {
       if (segments[index] == 'tree') {
         return segments[index + 1];
       }
