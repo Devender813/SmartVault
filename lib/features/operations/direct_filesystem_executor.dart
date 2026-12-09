@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'file_transfer_engine.dart';
@@ -137,6 +138,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
         completedItems: state.completedItems,
         failedItems: state.failures.length,
         skippedItems: state.skippedItems,
+        recoveryRequiredItems: state.recoveryItems.length,
         bytesPerSecond: transferring && !controller.isPaused
             ? speedMeter.update(
                 state.processedBytes,
@@ -204,27 +206,42 @@ class DirectFilesystemExecutor extends OperationExecutor {
               break;
 
             case _ItemStatus.requiresRecovery:
-              state.failures.add(
-                OperationFailure(
-                  source: item.source,
-                  name: item.name,
-                  message: outcome.message ?? 'Operation requires recovery.',
-                  retryable: false,
-                ),
+              state.recoveryItems.add(
+                outcome.recoveryItem!,
               );
               break;
           }
         } on OperationCancelledException {
+          final recovery = _pendingRecovery(
+            item,
+            request,
+            'Transfer cancelled.',
+          );
+
+          if (recovery != null) {
+            state.recoveryItems.add(recovery);
+          }
+
           rethrow;
         } catch (error) {
-          state.failures.add(
-            OperationFailure(
-              source: item.source,
-              name: item.name,
-              message: error.toString(),
-              retryable: false,
-            ),
+          final recovery = _pendingRecovery(
+            item,
+            request,
+            error.toString(),
           );
+
+          if (recovery != null) {
+            state.recoveryItems.add(recovery);
+          } else {
+            state.failures.add(
+              OperationFailure(
+                source: item.source,
+                name: item.name,
+                message: error.toString(),
+                retryable: false,
+              ),
+            );
+          }
         } finally {
           speedMeter.stop();
         }
@@ -235,6 +252,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
           return OperationResult(
             successfulItems: state.completedItems,
             skippedItems: state.skippedItems,
+            recoveryItems: state.recoveryItems,
             failures: state.failures,
             cancelled: true,
           );
@@ -244,12 +262,14 @@ class DirectFilesystemExecutor extends OperationExecutor {
       return OperationResult(
         successfulItems: state.completedItems,
         skippedItems: state.skippedItems,
+        recoveryItems: state.recoveryItems,
         failures: state.failures,
       );
     } on OperationCancelledException {
       return OperationResult(
         successfulItems: state.completedItems,
         skippedItems: state.skippedItems,
+        recoveryItems: state.recoveryItems,
         failures: state.failures,
         cancelled: true,
       );
@@ -263,8 +283,39 @@ class DirectFilesystemExecutor extends OperationExecutor {
         completedItems: state.completedItems,
         failedItems: state.failures.length,
         skippedItems: state.skippedItems,
+        recoveryRequiredItems: state.recoveryItems.length,
       );
     }
+  }
+
+  OperationRecoveryItem? _pendingRecovery(
+    OperationItem item,
+    OperationRequest request,
+    String message,
+  ) {
+    if (!request.isTransfer) {
+      return null;
+    }
+
+    for (final record
+        in OperationRecoveryJournal.instance.pendingRecords) {
+      if (record.operationId == request.id &&
+          record.backend == backend &&
+          OperationPathUtils.samePath(
+            record.sourcePath,
+            item.source,
+          )) {
+        return OperationRecoveryItem(
+          source: item.source,
+          name: item.name,
+          destination: record.destinationPath,
+          recoveryRecordId: record.id,
+          message: message,
+        );
+      }
+    }
+
+    return null;
   }
 
   Future<int?> _calculateTotalSize(
@@ -371,7 +422,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
       backend,
     );
 
-    final isDirectory = sourceType == FileSystemEntityType.directory;
+    final isDirectory =
+        sourceType == FileSystemEntityType.directory;
 
     if (item.isDirectory != isDirectory) {
       throw const OperationValidationException(
@@ -466,23 +518,22 @@ class DirectFilesystemExecutor extends OperationExecutor {
       onPhase: onPhase,
     );
 
-    if (result.requiresRecovery) {
-      final recordId = result.recoveryRecordId;
-
-      final message = [
-        result.warning ?? 'Transfer requires recovery.',
-        if (recordId != null) 'Recovery record: $recordId',
-      ].join('\n');
-
+    if (result.requiresRecovery ||
+        (context.request.type == OperationType.move &&
+            !result.sourceRemoved)) {
       return _ItemOutcome.requiresRecovery(
-        message,
-      );
-    }
-
-    if (context.request.type == OperationType.move && !result.sourceRemoved) {
-      return const _ItemOutcome.requiresRecovery(
-        'Destination created, but the original '
-        'source has not been removed.',
+        OperationRecoveryItem(
+          source: item.source,
+          name: item.name,
+          destination: result.destinationPath,
+          recoveryRecordId: result.recoveryRecordId,
+          message: result.warning ??
+              'Transfer requires additional finalization.',
+          // Do not infer destination verification
+          // from an incomplete transaction result.
+          destinationPublished: result.replacementPublished,
+          sourceRemoved: result.sourceRemoved,
+        ),
       );
     }
 
@@ -519,7 +570,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
       );
     }
 
-    await controllerCheckpoint(context);
+    await context.checkpoint();
 
     final existing = await FileSystemEntity.type(
       destination,
@@ -541,12 +592,6 @@ class DirectFilesystemExecutor extends OperationExecutor {
         destination,
       );
     }
-  }
-
-  Future<void> controllerCheckpoint(
-    OperationExecutionContext context,
-  ) async {
-    await context.checkpoint();
   }
 
   Future<void> _createFolder(
@@ -638,19 +683,20 @@ enum _ItemStatus {
 class _ItemOutcome {
   final _ItemStatus status;
 
-  final String? message;
+  final OperationRecoveryItem? recoveryItem;
 
   const _ItemOutcome.completed()
       : status = _ItemStatus.completed,
-        message = null;
+        recoveryItem = null;
 
   const _ItemOutcome.skipped()
       : status = _ItemStatus.skipped,
-        message = null;
+        recoveryItem = null;
 
   const _ItemOutcome.requiresRecovery(
-    this.message,
-  ) : status = _ItemStatus.requiresRecovery;
+    OperationRecoveryItem item,
+  )   : status = _ItemStatus.requiresRecovery,
+        recoveryItem = item;
 }
 
 class _ExecutionState {
@@ -662,4 +708,6 @@ class _ExecutionState {
   int skippedItems = 0;
 
   final List<OperationFailure> failures = [];
+
+  final List<OperationRecoveryItem> recoveryItems = [];
 }
