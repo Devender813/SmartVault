@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -23,12 +22,10 @@ class WindowsFileActionMenu extends StatefulWidget {
   });
 
   @override
-  State<WindowsFileActionMenu> createState() =>
-      _WindowsFileActionMenuState();
+  State<WindowsFileActionMenu> createState() => _WindowsFileActionMenuState();
 }
 
-class _WindowsFileActionMenuState
-    extends State<WindowsFileActionMenu> {
+class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
   static const _surface = Color(0xFF1B1C24);
   static const _primary = Color(0xFF927CFF);
   static const _accent = Color(0xFFAA96FF);
@@ -39,11 +36,9 @@ class _WindowsFileActionMenuState
 
   FileSystemEntity get entity => widget.entity;
 
-  String get _name =>
-      OperationPathUtils.basename(entity.path);
+  String get _name => OperationPathUtils.basename(entity.path);
 
-  bool get _isSupported =>
-      entity is File || entity is Directory;
+  bool get _isSupported => entity is File || entity is Directory;
 
   String? _validateName(String? name) {
     final value = name?.trim() ?? '';
@@ -97,15 +92,13 @@ class _WindowsFileActionMenuState
   Future<OperationItem> _prepareItem(
     FileSystemEntity selectedEntity,
   ) async {
-    if (selectedEntity is! File &&
-        selectedEntity is! Directory) {
+    if (selectedEntity is! File && selectedEntity is! Directory) {
       throw StateError(
         'This item type is not supported.',
       );
     }
 
-    final type =
-        await OperationPathUtils.ensureSafeEntity(
+    final type = await OperationPathUtils.ensureSafeEntity(
       selectedEntity.path,
       OperationBackend.windows,
     );
@@ -120,12 +113,9 @@ class _WindowsFileActionMenuState
       );
     }
 
-    final isDirectory =
-        type == FileSystemEntityType.directory;
+    final isDirectory = type == FileSystemEntityType.directory;
 
-    final size = isDirectory
-        ? null
-        : await File(selectedEntity.path).length();
+    final size = isDirectory ? null : await File(selectedEntity.path).length();
 
     return OperationItem(
       source: selectedEntity.path,
@@ -140,11 +130,9 @@ class _WindowsFileActionMenuState
   bool _managerAvailable() {
     if (!mounted) return false;
 
-    final manager =
-        OperationManagerScope.maybeOf(context);
+    final manager = OperationManagerScope.maybeOf(context);
 
-    if (manager == null ||
-        !manager.isInitialized) {
+    if (manager == null || !manager.isInitialized) {
       _showMessage(
         'Operation Manager is not ready.',
       );
@@ -167,8 +155,7 @@ class _WindowsFileActionMenuState
   Future<void> _openOperationCenter() async {
     if (!mounted) return;
 
-    final manager =
-        OperationManagerScope.maybeOf(context);
+    final manager = OperationManagerScope.maybeOf(context);
 
     if (manager == null) {
       _showMessage(
@@ -181,8 +168,7 @@ class _WindowsFileActionMenuState
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            const OperationCenterScreen(),
+        builder: (_) => const OperationCenterScreen(),
       ),
     );
 
@@ -201,8 +187,7 @@ class _WindowsFileActionMenuState
       return false;
     }
 
-    final manager =
-        OperationManagerScope.read(context);
+    final manager = OperationManagerScope.read(context);
 
     try {
       final request = OperationRequest(
@@ -212,8 +197,7 @@ class _WindowsFileActionMenuState
         items: [item],
         destination: destination,
         newName: newName,
-        conflictPolicy:
-            OperationConflictPolicy.ask,
+        conflictPolicy: OperationConflictPolicy.ask,
       );
 
       manager.enqueue(request);
@@ -277,9 +261,7 @@ class _WindowsFileActionMenuState
 
       if (result.type != ResultType.done) {
         _showMessage(
-          result.message.isEmpty
-              ? 'Unable to open this file.'
-              : result.message,
+          result.message.isEmpty ? 'Unable to open this file.' : result.message,
         );
       }
     });
@@ -308,8 +290,7 @@ class _WindowsFileActionMenuState
   String _formatDate(DateTime date) {
     final local = date.toLocal();
 
-    String twoDigits(int value) =>
-        value.toString().padLeft(2, '0');
+    String twoDigits(int value) => value.toString().padLeft(2, '0');
 
     return '${twoDigits(local.day)}/'
         '${twoDigits(local.month)}/'
@@ -322,29 +303,24 @@ class _WindowsFileActionMenuState
   Future<void> _showProperties() async {
     final selectedEntity = entity;
 
-    final selectedName =
-        OperationPathUtils.basename(
+    final selectedName = OperationPathUtils.basename(
       selectedEntity.path,
     );
 
     await _runAction(() async {
-      String size = selectedEntity is Directory
-          ? 'Not calculated'
-          : 'Unavailable';
+      String size =
+          selectedEntity is Directory ? 'Not calculated' : 'Unavailable';
 
       String modified = 'Unavailable';
       String accessed = 'Unavailable';
       String changed = 'Unavailable';
 
-      String type = selectedEntity is Directory
-          ? 'Folder'
-          : 'File';
+      String type = selectedEntity is Directory ? 'Folder' : 'File';
 
       try {
         final stat = await selectedEntity.stat();
 
-        if (stat.type ==
-            FileSystemEntityType.notFound) {
+        if (stat.type == FileSystemEntityType.notFound) {
           throw StateError(
             'The selected item no longer exists.',
           );
@@ -355,18 +331,13 @@ class _WindowsFileActionMenuState
         changed = _formatDate(stat.changed);
 
         if (selectedEntity is File) {
-          size =
-              '${_formatBytes(stat.size)} '
+          size = '${_formatBytes(stat.size)} '
               '(${stat.size} bytes)';
 
-          final dot =
-              selectedName.lastIndexOf('.');
+          final dot = selectedName.lastIndexOf('.');
 
-          if (dot > 0 &&
-              dot < selectedName.length - 1) {
-            final extension = selectedName
-                .substring(dot + 1)
-                .toUpperCase();
+          if (dot > 0 && dot < selectedName.length - 1) {
+            final extension = selectedName.substring(dot + 1).toUpperCase();
 
             type = '$extension file';
           }
@@ -384,8 +355,7 @@ class _WindowsFileActionMenuState
           return AlertDialog(
             backgroundColor: _surface,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(18),
             ),
             title: const Row(
               children: [
@@ -401,19 +371,15 @@ class _WindowsFileActionMenuState
               width: 440,
               child: SingleChildScrollView(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       width: double.infinity,
-                      padding:
-                          const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color:
-                            const Color(0xFF242033),
-                        borderRadius:
-                            BorderRadius.circular(14),
+                        color: const Color(0xFF242033),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         children: [
@@ -427,14 +393,12 @@ class _WindowsFileActionMenuState
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   selectedName,
                                   style: const TextStyle(
-                                    fontWeight:
-                                        FontWeight.w600,
+                                    fontWeight: FontWeight.w600,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -491,8 +455,7 @@ class _WindowsFileActionMenuState
             ),
             actions: [
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext),
+                onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Close'),
               ),
             ],
@@ -507,11 +470,9 @@ class _WindowsFileActionMenuState
     String value,
   ) {
     return Padding(
-      padding:
-          const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
@@ -549,8 +510,7 @@ class _WindowsFileActionMenuState
         context: context,
         builder: (dialogContext) {
           void submit() {
-            if (formKey.currentState?.validate() !=
-                true) {
+            if (formKey.currentState?.validate() != true) {
               return;
             }
 
@@ -563,8 +523,7 @@ class _WindowsFileActionMenuState
           return AlertDialog(
             backgroundColor: _surface,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(18),
             ),
             title: const Row(
               children: [
@@ -582,8 +541,7 @@ class _WindowsFileActionMenuState
                 key: formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       'Enter a new name for this item.',
@@ -599,19 +557,16 @@ class _WindowsFileActionMenuState
                       decoration: InputDecoration(
                         labelText: 'New name',
                         filled: true,
-                        fillColor:
-                            const Color(0xFF24252E),
+                        fillColor: const Color(0xFF24252E),
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       validator: _validateName,
                       onChanged: (value) {
                         enteredName = value;
                       },
-                      onFieldSubmitted: (_) =>
-                          submit(),
+                      onFieldSubmitted: (_) => submit(),
                     ),
                   ],
                 ),
@@ -619,8 +574,7 @@ class _WindowsFileActionMenuState
             ),
             actions: [
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext),
+                onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Cancel'),
               ),
               FilledButton(
@@ -636,14 +590,11 @@ class _WindowsFileActionMenuState
         },
       );
 
-      if (!mounted ||
-          newName == null ||
-          newName == originalName) {
+      if (!mounted || newName == null || newName == originalName) {
         return;
       }
 
-      if (newName.toLowerCase() ==
-          originalName.toLowerCase()) {
+      if (newName.toLowerCase() == originalName.toLowerCase()) {
         _showMessage(
           'Changing only the letter case '
           'is not supported yet.',
@@ -652,8 +603,7 @@ class _WindowsFileActionMenuState
         return;
       }
 
-      final item =
-          await _prepareItem(selectedEntity);
+      final item = await _prepareItem(selectedEntity);
 
       if (!mounted) return;
 
@@ -681,22 +631,17 @@ class _WindowsFileActionMenuState
     final selectedEntity = entity;
 
     await _runAction(() async {
-      final item =
-          await _prepareItem(selectedEntity);
+      final item = await _prepareItem(selectedEntity);
 
       if (!mounted) return;
 
-      final destination =
-          await FilePickerService.pickDirectory();
+      final destination = await FilePickerService.pickDirectory();
 
-      if (!mounted ||
-          destination == null ||
-          destination.trim().isEmpty) {
+      if (!mounted || destination == null || destination.trim().isEmpty) {
         return;
       }
 
-      await OperationPathUtils
-          .validateTransferFolder(
+      await OperationPathUtils.validateTransferFolder(
         source: item.source,
         destinationFolder: destination,
         backend: OperationBackend.windows,
@@ -705,9 +650,7 @@ class _WindowsFileActionMenuState
       if (!mounted) return;
 
       _enqueueOperation(
-        type: move
-            ? OperationType.move
-            : OperationType.copy,
+        type: move ? OperationType.move : OperationType.copy,
         item: item,
         destination: destination,
       );
@@ -727,8 +670,7 @@ class _WindowsFileActionMenuState
           return AlertDialog(
             backgroundColor: _surface,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(18),
             ),
             title: const Row(
               children: [
@@ -746,8 +688,7 @@ class _WindowsFileActionMenuState
               width: 420,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
                     'The following item will be '
@@ -756,13 +697,10 @@ class _WindowsFileActionMenuState
                   const SizedBox(height: 14),
                   Container(
                     width: double.infinity,
-                    padding:
-                        const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color:
-                          const Color(0xFF29232B),
-                      borderRadius:
-                          BorderRadius.circular(12),
+                      color: const Color(0xFF29232B),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _danger.withValues(
                           alpha: 0.15,
@@ -783,8 +721,7 @@ class _WindowsFileActionMenuState
                           child: Text(
                             selectedName,
                             maxLines: 3,
-                            overflow:
-                                TextOverflow.ellipsis,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -793,8 +730,7 @@ class _WindowsFileActionMenuState
                   const SizedBox(height: 16),
                   if (selectedEntity is Directory)
                     const Padding(
-                      padding:
-                          EdgeInsets.only(bottom: 8),
+                      padding: EdgeInsets.only(bottom: 8),
                       child: Text(
                         'All files and subfolders '
                         'inside this folder will '
@@ -818,8 +754,7 @@ class _WindowsFileActionMenuState
             ),
             actions: [
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(
+                onPressed: () => Navigator.pop(
                   dialogContext,
                   false,
                 ),
@@ -830,8 +765,7 @@ class _WindowsFileActionMenuState
                   backgroundColor: _danger,
                   foregroundColor: Colors.black,
                 ),
-                onPressed: () =>
-                    Navigator.pop(
+                onPressed: () => Navigator.pop(
                   dialogContext,
                   true,
                 ),
@@ -846,8 +780,7 @@ class _WindowsFileActionMenuState
         return;
       }
 
-      final item =
-          await _prepareItem(selectedEntity);
+      final item = await _prepareItem(selectedEntity);
 
       if (!mounted) return;
 
@@ -884,9 +817,7 @@ class _WindowsFileActionMenuState
             child: Text(
               label,
               style: TextStyle(
-                color: enabled
-                    ? color
-                    : Colors.white30,
+                color: enabled ? color : Colors.white30,
                 fontSize: 13,
               ),
             ),
@@ -898,25 +829,20 @@ class _WindowsFileActionMenuState
 
   @override
   Widget build(BuildContext context) {
-    final manager =
-        OperationManagerScope.maybeOf(context);
+    final manager = OperationManagerScope.maybeOf(context);
 
-    final canModify =
-        _isSupported &&
+    final canModify = _isSupported &&
         manager != null &&
         manager.isInitialized &&
         !manager.isPersistenceBlocked;
 
     return PopupMenuButton<String>(
-      tooltip: _busy
-          ? 'Preparing action...'
-          : 'File actions',
+      tooltip: _busy ? 'Preparing action...' : 'File actions',
       enabled: !_busy,
       color: _surface,
       elevation: 8,
       shape: RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(
           color: Colors.white.withValues(
             alpha: 0.07,
