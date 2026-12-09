@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import '../files/file_import_service.dart';
@@ -13,13 +12,11 @@ class FileImportExecutor extends OperationExecutor {
   static const int _chunkSize = 1024 * 1024;
 
   @override
-  OperationBackend get backend =>
-      OperationBackend.fileImport;
+  OperationBackend get backend => OperationBackend.fileImport;
 
   @override
   bool supports(OperationRequest request) {
-    return request.backend == backend &&
-        request.type == OperationType.copy;
+    return request.backend == backend && request.type == OperationType.copy;
   }
 
   @override
@@ -38,8 +35,7 @@ class FileImportExecutor extends OperationExecutor {
   Future<void> validate(
     OperationRequest request,
   ) async {
-    if (!Platform.isAndroid &&
-        !Platform.isWindows) {
+    if (!Platform.isAndroid && !Platform.isWindows) {
       throw const OperationValidationException(
         'File imports are not supported '
         'on this platform.',
@@ -60,23 +56,20 @@ class FileImportExecutor extends OperationExecutor {
 
     final destination = request.destination;
 
-    if (destination == null ||
-        destination.trim().isEmpty) {
+    if (destination == null || destination.trim().isEmpty) {
       throw const OperationValidationException(
         'Import destination is missing.',
       );
     }
 
-    if (request.conflictPolicy ==
-        OperationConflictPolicy.replace) {
+    if (request.conflictPolicy == OperationConflictPolicy.replace) {
       throw const OperationValidationException(
         'Replacing existing imported files '
         'is not currently supported.',
       );
     }
 
-    await FileImportService
-        .validateImportDestination(destination);
+    await FileImportService.validateImportDestination(destination);
 
     final sources = <String>{};
 
@@ -87,8 +80,7 @@ class FileImportExecutor extends OperationExecutor {
         );
       }
 
-      final normalized =
-          OperationPathUtils.normalize(
+      final normalized = OperationPathUtils.normalize(
         item.source,
       );
 
@@ -98,8 +90,7 @@ class FileImportExecutor extends OperationExecutor {
         );
       }
 
-      await FileImportService
-          .validatePreparedItem(item);
+      await FileImportService.validatePreparedItem(item);
     }
   }
 
@@ -133,8 +124,7 @@ class FileImportExecutor extends OperationExecutor {
         completedItems: state.completedItems,
         failedItems: state.failures.length,
         skippedItems: state.skippedItems,
-        recoveryRequiredItems:
-            state.recoveryItems.length,
+        recoveryRequiredItems: state.recoveryItems.length,
         bytesPerSecond: speed,
         currentItem: currentItem,
       );
@@ -155,16 +145,13 @@ class FileImportExecutor extends OperationExecutor {
     try {
       await context.checkpoint();
 
-      final destinationPath =
-          request.destination!;
+      final destinationPath = request.destination!;
 
-      await FileImportService
-          .validateImportDestination(
+      await FileImportService.validateImportDestination(
         destinationPath,
       );
 
-      state.totalBytes =
-          await _calculateTotalBytes(
+      state.totalBytes = await _calculateTotalBytes(
         request.items,
         controller,
       );
@@ -174,8 +161,7 @@ class FileImportExecutor extends OperationExecutor {
       for (final item in request.items) {
         await context.checkpoint();
 
-        final previousBytes =
-            state.processedBytes;
+        final previousBytes = state.processedBytes;
 
         report(
           currentItem: item.name,
@@ -186,16 +172,13 @@ class FileImportExecutor extends OperationExecutor {
         speedMeter.resume(previousBytes);
 
         try {
-          await FileImportService
-              .validatePreparedItem(item);
+          await FileImportService.validatePreparedItem(item);
 
-          await FileImportService
-              .validateImportDestination(
+          await FileImportService.validateImportDestination(
             destinationPath,
           );
 
-          final target =
-              await _resolveDestination(
+          final target = await _resolveDestination(
             item: item,
             destinationPath: destinationPath,
             context: context,
@@ -215,27 +198,22 @@ class FileImportExecutor extends OperationExecutor {
             destinationPath: destinationPath,
             controller: controller,
             onBytes: (bytes) {
-              state.processedBytes =
-                  previousBytes + bytes;
+              state.processedBytes = previousBytes + bytes;
 
-              final speed =
-                  speedMeter.update(
+              final speed = speedMeter.update(
                 state.processedBytes,
               );
 
               report(
                 currentItem: item.name,
-                speed: controller.isPaused
-                    ? 0
-                    : speed,
+                speed: controller.isPaused ? 0 : speed,
               );
             },
             onVerifying: () {
               speedMeter.pause();
 
               report(
-                currentItem:
-                    'Verifying ${item.name}',
+                currentItem: 'Verifying ${item.name}',
               );
             },
           );
@@ -248,18 +226,15 @@ class FileImportExecutor extends OperationExecutor {
               name: item.name,
               destination: error.destination,
               message: error.message,
-              destinationPublished:
-                  error.destinationPublished,
-              destinationVerified:
-                  error.destinationVerified,
+              destinationPublished: error.destinationPublished,
+              destinationVerified: error.destinationVerified,
               sourceRemoved: false,
             ),
           );
         } on OperationCancelledException {
           rethrow;
         } catch (error) {
-          final retryable =
-              await _canRetrySource(item);
+          final retryable = await _canRetrySource(item);
 
           state.failures.add(
             OperationFailure(
@@ -306,8 +281,7 @@ class FileImportExecutor extends OperationExecutor {
       await controller.checkpoint();
 
       try {
-        await FileImportService
-            .validatePreparedItem(item);
+        await FileImportService.validatePreparedItem(item);
 
         total += await File(
           item.source,
@@ -338,19 +312,16 @@ class FileImportExecutor extends OperationExecutor {
       ),
     );
 
-    final existingType =
-        await FileSystemEntity.type(
+    final existingType = await FileSystemEntity.type(
       originalTarget.path,
       followLinks: false,
     );
 
-    if (existingType ==
-        FileSystemEntityType.notFound) {
+    if (existingType == FileSystemEntityType.notFound) {
       return originalTarget;
     }
 
-    final policy =
-        await context.resolveConflict(
+    final policy = await context.resolveConflict(
       source: item.source,
       destination: originalTarget.path,
       name: item.name,
@@ -364,9 +335,7 @@ class FileImportExecutor extends OperationExecutor {
         return null;
 
       case OperationConflictPolicy.keepBoth:
-        final availablePath =
-            await OperationPathUtils
-                .findAvailableName(
+        final availablePath = await OperationPathUtils.findAvailableName(
           destinationFolder: destinationPath,
           originalName: item.name,
           isDirectory: false,
@@ -399,11 +368,9 @@ class FileImportExecutor extends OperationExecutor {
   }) async {
     await controller.checkpoint();
 
-    await FileImportService
-        .validatePreparedItem(item);
+    await FileImportService.validatePreparedItem(item);
 
-    await FileImportService
-        .validateImportDestination(
+    await FileImportService.validateImportDestination(
       destinationPath,
     );
 
@@ -426,21 +393,18 @@ class FileImportExecutor extends OperationExecutor {
 
     final sourceStat = await source.stat();
 
-    if (sourceStat.type !=
-        FileSystemEntityType.file) {
+    if (sourceStat.type != FileSystemEntityType.file) {
       throw const OperationValidationException(
         'Prepared import source is unavailable.',
       );
     }
 
-    final targetType =
-        await FileSystemEntity.type(
+    final targetType = await FileSystemEntity.type(
       target.path,
       followLinks: false,
     );
 
-    if (targetType !=
-        FileSystemEntityType.notFound) {
+    if (targetType != FileSystemEntityType.notFound) {
       throw FileSystemException(
         'Import destination already exists.',
         target.path,
@@ -459,9 +423,7 @@ class FileImportExecutor extends OperationExecutor {
     var copiedBytes = 0;
 
     try {
-      workspace =
-          await Directory(destinationPath)
-              .createTemp(
+      workspace = await Directory(destinationPath).createTemp(
         '.smartvault_import_',
       );
 
@@ -487,8 +449,7 @@ class FileImportExecutor extends OperationExecutor {
       while (true) {
         await controller.checkpoint();
 
-        final chunk =
-            await input.read(_chunkSize);
+        final chunk = await input.read(_chunkSize);
 
         if (chunk.isEmpty) {
           break;
@@ -513,8 +474,7 @@ class FileImportExecutor extends OperationExecutor {
 
       await controller.checkpoint();
 
-      final sourceAfterCopy =
-          await source.stat();
+      final sourceAfterCopy = await source.stat();
 
       _ensureUnchanged(
         sourceStat,
@@ -523,8 +483,7 @@ class FileImportExecutor extends OperationExecutor {
       );
 
       if (copiedBytes != sourceStat.size ||
-          await stagedFile.length() !=
-              sourceStat.size) {
+          await stagedFile.length() != sourceStat.size) {
         throw FileSystemException(
           'Import staging size mismatch.',
           stagedFile.path,
@@ -541,8 +500,7 @@ class FileImportExecutor extends OperationExecutor {
 
       await controller.checkpoint();
 
-      await FileImportService
-          .validateImportDestination(
+      await FileImportService.validateImportDestination(
         destinationPath,
       );
 
@@ -565,8 +523,7 @@ class FileImportExecutor extends OperationExecutor {
       while (true) {
         await controller.checkpoint();
 
-        final chunk =
-            await input.read(_chunkSize);
+        final chunk = await input.read(_chunkSize);
 
         if (chunk.isEmpty) {
           break;
@@ -593,8 +550,7 @@ class FileImportExecutor extends OperationExecutor {
         controller: controller,
       );
 
-      final finalSourceStat =
-          await source.stat();
+      final finalSourceStat = await source.stat();
 
       _ensureUnchanged(
         sourceStat,
@@ -610,25 +566,20 @@ class FileImportExecutor extends OperationExecutor {
       await _closeQuietly(output);
       output = null;
 
-      if (targetCreated &&
-          !destinationVerified) {
+      if (targetCreated && !destinationVerified) {
         try {
-          await FileImportService
-              .validateImportDestination(
+          await FileImportService.validateImportDestination(
             destinationPath,
           );
 
-          final type =
-              await FileSystemEntity.type(
+          final type = await FileSystemEntity.type(
             target.path,
             followLinks: false,
           );
 
-          if (type ==
-              FileSystemEntityType.file) {
+          if (type == FileSystemEntityType.file) {
             await target.delete();
-          } else if (type !=
-              FileSystemEntityType.notFound) {
+          } else if (type != FileSystemEntityType.notFound) {
             throw FileSystemException(
               'Import target changed unexpectedly.',
               target.path,
@@ -637,8 +588,7 @@ class FileImportExecutor extends OperationExecutor {
         } catch (cleanupError) {
           throw _ImportRecoveryException(
             destination: target.path,
-            message:
-                'Import did not finish safely: '
+            message: 'Import did not finish safely: '
                 '$error\n'
                 'Incomplete destination cleanup '
                 'failed: $cleanupError\n'
@@ -657,14 +607,12 @@ class FileImportExecutor extends OperationExecutor {
 
       if (stagedFile != null) {
         try {
-          final type =
-              await FileSystemEntity.type(
+          final type = await FileSystemEntity.type(
             stagedFile.path,
             followLinks: false,
           );
 
-          if (type ==
-              FileSystemEntityType.file) {
+          if (type == FileSystemEntityType.file) {
             await stagedFile.delete();
           }
         } catch (_) {
@@ -691,24 +639,19 @@ class FileImportExecutor extends OperationExecutor {
   }) async {
     await controller.checkpoint();
 
-    final sourceBefore =
-        await source.stat();
+    final sourceBefore = await source.stat();
 
-    final destinationBefore =
-        await destination.stat();
+    final destinationBefore = await destination.stat();
 
-    if (sourceBefore.type !=
-            FileSystemEntityType.file ||
-        destinationBefore.type !=
-            FileSystemEntityType.file) {
+    if (sourceBefore.type != FileSystemEntityType.file ||
+        destinationBefore.type != FileSystemEntityType.file) {
       throw const OperationValidationException(
         'Import verification requires '
         'regular files.',
       );
     }
 
-    if (sourceBefore.size !=
-        destinationBefore.size) {
+    if (sourceBefore.size != destinationBefore.size) {
       throw FileSystemException(
         'Imported file size verification failed.',
         destination.path,
@@ -723,8 +666,7 @@ class FileImportExecutor extends OperationExecutor {
         mode: FileMode.read,
       );
 
-      destinationHandle =
-          await destination.open(
+      destinationHandle = await destination.open(
         mode: FileMode.read,
       );
 
@@ -733,18 +675,13 @@ class FileImportExecutor extends OperationExecutor {
       while (remaining > 0) {
         await controller.checkpoint();
 
-        final count = remaining < _chunkSize
-            ? remaining
-            : _chunkSize;
+        final count = remaining < _chunkSize ? remaining : _chunkSize;
 
-        final sourceBytes =
-            await sourceHandle.read(count);
+        final sourceBytes = await sourceHandle.read(count);
 
-        final destinationBytes =
-            await destinationHandle.read(count);
+        final destinationBytes = await destinationHandle.read(count);
 
-        if (sourceBytes.length != count ||
-            destinationBytes.length != count) {
+        if (sourceBytes.length != count || destinationBytes.length != count) {
           throw FileSystemException(
             'Unexpected end of file during '
             'import verification.',
@@ -752,11 +689,8 @@ class FileImportExecutor extends OperationExecutor {
           );
         }
 
-        for (var index = 0;
-            index < count;
-            index++) {
-          if (sourceBytes[index] !=
-              destinationBytes[index]) {
+        for (var index = 0; index < count; index++) {
+          if (sourceBytes[index] != destinationBytes[index]) {
             throw FileSystemException(
               'Imported file content '
               'verification failed.',
@@ -770,25 +704,20 @@ class FileImportExecutor extends OperationExecutor {
 
       await controller.checkpoint();
 
-      final sourceExtra =
-          await sourceHandle.read(1);
+      final sourceExtra = await sourceHandle.read(1);
 
-      final destinationExtra =
-          await destinationHandle.read(1);
+      final destinationExtra = await destinationHandle.read(1);
 
-      if (sourceExtra.isNotEmpty ||
-          destinationExtra.isNotEmpty) {
+      if (sourceExtra.isNotEmpty || destinationExtra.isNotEmpty) {
         throw FileSystemException(
           'File size changed during verification.',
           destination.path,
         );
       }
 
-      final sourceAfter =
-          await source.stat();
+      final sourceAfter = await source.stat();
 
-      final destinationAfter =
-          await destination.stat();
+      final destinationAfter = await destination.stat();
 
       _ensureUnchanged(
         sourceBefore,
@@ -830,8 +759,7 @@ class FileImportExecutor extends OperationExecutor {
     OperationItem item,
   ) async {
     try {
-      await FileImportService
-          .validatePreparedItem(item);
+      await FileImportService.validatePreparedItem(item);
 
       return true;
     } catch (_) {
@@ -861,12 +789,10 @@ class _ImportExecutionState {
 
   final List<OperationFailure> failures = [];
 
-  final List<OperationRecoveryItem>
-      recoveryItems = [];
+  final List<OperationRecoveryItem> recoveryItems = [];
 }
 
-class _ImportRecoveryException
-    implements Exception {
+class _ImportRecoveryException implements Exception {
   final String destination;
   final String message;
 

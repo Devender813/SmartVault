@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -22,8 +21,7 @@ class PreparedImportBatch {
 
   int get totalBytes => items.fold<int>(
         0,
-        (total, item) =>
-            total + (item.sizeBytes ?? 0),
+        (total, item) => total + (item.sizeBytes ?? 0),
       );
 
   bool get isEmpty => items.isEmpty;
@@ -49,18 +47,14 @@ typedef ImportPreparationProgress = void Function(
 class FileImportService {
   FileImportService._();
 
-  static const String _importFolderName =
-      'Imported Files';
+  static const String _importFolderName = 'Imported Files';
 
-  static const String _stagingFolderName =
-      'import_staging';
+  static const String _stagingFolderName = 'import_staging';
 
-  static const String _workspacePrefix =
-      'batch_';
+  static const String _workspacePrefix = 'batch_';
 
   static Future<Directory> getImportDirectory() async {
-    final appDirectory =
-        await getApplicationDocumentsDirectory();
+    final appDirectory = await getApplicationDocumentsDirectory();
 
     final importDirectory = Directory(
       OperationPathUtils.join(
@@ -73,8 +67,7 @@ class FileImportService {
   }
 
   static Future<Directory> getStagingDirectory() async {
-    final supportDirectory =
-        await getApplicationSupportDirectory();
+    final supportDirectory = await getApplicationSupportDirectory();
 
     final stagingDirectory = Directory(
       OperationPathUtils.join(
@@ -96,21 +89,18 @@ class FileImportService {
 
     if (type == FileSystemEntityType.notFound) {
       await directory.create(recursive: true);
-    } else if (type !=
-        FileSystemEntityType.directory) {
+    } else if (type != FileSystemEntityType.directory) {
       throw ImportPreparationException(
         'Invalid directory: ${directory.path}',
       );
     }
 
-    final verifiedType =
-        await FileSystemEntity.type(
+    final verifiedType = await FileSystemEntity.type(
       directory.path,
       followLinks: false,
     );
 
-    if (verifiedType !=
-        FileSystemEntityType.directory) {
+    if (verifiedType != FileSystemEntityType.directory) {
       throw ImportPreparationException(
         'Unable to access directory: '
         '${directory.path}',
@@ -131,8 +121,7 @@ class FileImportService {
       );
     }
 
-    final files =
-        List<PlatformFile>.of(selectedFiles);
+    final files = List<PlatformFile>.of(selectedFiles);
 
     for (final file in files) {
       OperationPathUtils.validateName(
@@ -140,23 +129,18 @@ class FileImportService {
       );
     }
 
-    final destination =
-        await getImportDirectory();
+    final destination = await getImportDirectory();
 
-    final stagingDirectory =
-        await getStagingDirectory();
+    final stagingDirectory = await getStagingDirectory();
 
-    final workspace =
-        await stagingDirectory.createTemp(
+    final workspace = await stagingDirectory.createTemp(
       _workspacePrefix,
     );
 
     final items = <OperationItem>[];
 
     try {
-      for (var index = 0;
-          index < files.length;
-          index++) {
+      for (var index = 0; index < files.length; index++) {
         _checkCancellation(isCancelled);
 
         final selectedFile = files[index];
@@ -185,8 +169,7 @@ class FileImportService {
           ),
         );
 
-        final writtenBytes =
-            await _prepareSingleFile(
+        final writtenBytes = await _prepareSingleFile(
           selectedFile: selectedFile,
           destination: stagedFile,
           isCancelled: isCancelled,
@@ -248,20 +231,16 @@ class FileImportService {
     File? localSource;
     FileStat? initialSourceStat;
 
-    if (sourcePath != null &&
-        sourcePath.isNotEmpty) {
-      final sourceType =
-          await FileSystemEntity.type(
+    if (sourcePath != null && sourcePath.isNotEmpty) {
+      final sourceType = await FileSystemEntity.type(
         sourcePath,
         followLinks: false,
       );
 
-      if (sourceType ==
-          FileSystemEntityType.file) {
+      if (sourceType == FileSystemEntityType.file) {
         localSource = File(sourcePath);
 
-        initialSourceStat =
-            await localSource.stat();
+        initialSourceStat = await localSource.stat();
 
         sourceStream = localSource.openRead();
       }
@@ -284,14 +263,12 @@ class FileImportService {
       );
     }
 
-    final existingType =
-        await FileSystemEntity.type(
+    final existingType = await FileSystemEntity.type(
       destination.path,
       followLinks: false,
     );
 
-    if (existingType !=
-        FileSystemEntityType.notFound) {
+    if (existingType != FileSystemEntityType.notFound) {
       throw const ImportPreparationException(
         'Import staging destination already exists.',
       );
@@ -327,8 +304,7 @@ class FileImportService {
 
       output = null;
 
-      final stagedLength =
-          await destination.length();
+      final stagedLength = await destination.length();
 
       if (stagedLength != writtenBytes) {
         throw ImportPreparationException(
@@ -337,8 +313,7 @@ class FileImportService {
         );
       }
 
-      if (selectedFile.size >= 0 &&
-          selectedFile.size != writtenBytes) {
+      if (selectedFile.size >= 0 && selectedFile.size != writtenBytes) {
         throw ImportPreparationException(
           'File size changed while preparing '
           '${selectedFile.name}. '
@@ -346,21 +321,14 @@ class FileImportService {
         );
       }
 
-      if (localSource != null &&
-          initialSourceStat != null) {
-        final finalSourceStat =
-            await localSource.stat();
+      if (localSource != null && initialSourceStat != null) {
+        final finalSourceStat = await localSource.stat();
 
-        if (finalSourceStat.type !=
-                FileSystemEntityType.file ||
-            finalSourceStat.size !=
-                initialSourceStat.size ||
-            finalSourceStat.modified !=
-                initialSourceStat.modified ||
-            finalSourceStat.changed !=
-                initialSourceStat.changed ||
-            initialSourceStat.size !=
-                writtenBytes) {
+        if (finalSourceStat.type != FileSystemEntityType.file ||
+            finalSourceStat.size != initialSourceStat.size ||
+            finalSourceStat.modified != initialSourceStat.modified ||
+            finalSourceStat.changed != initialSourceStat.changed ||
+            initialSourceStat.size != writtenBytes) {
           throw ImportPreparationException(
             '${selectedFile.name} changed '
             'during import preparation.',
@@ -403,12 +371,9 @@ class FileImportService {
       item.name,
     );
 
-    final stagingDirectory =
-        await getStagingDirectory();
+    final stagingDirectory = await getStagingDirectory();
 
-    final stagingRoot =
-        await stagingDirectory
-            .resolveSymbolicLinks();
+    final stagingRoot = await stagingDirectory.resolveSymbolicLinks();
 
     final source = File(item.source);
 
@@ -424,8 +389,7 @@ class FileImportService {
       );
     }
 
-    final resolvedSource =
-        await source.resolveSymbolicLinks();
+    final resolvedSource = await source.resolveSymbolicLinks();
 
     if (!OperationPathUtils.isInside(
       resolvedSource,
@@ -442,21 +406,18 @@ class FileImportService {
 
     await _validateWorkspace(workspace.path);
 
-    final directoryType =
-        await FileSystemEntity.type(
+    final directoryType = await FileSystemEntity.type(
       itemDirectory.path,
       followLinks: false,
     );
 
-    if (directoryType !=
-        FileSystemEntityType.directory) {
+    if (directoryType != FileSystemEntityType.directory) {
       throw const ImportPreparationException(
         'Invalid import item directory.',
       );
     }
 
-    final expectedPath =
-        OperationPathUtils.join(
+    final expectedPath = OperationPathUtils.join(
       itemDirectory.path,
       item.name,
     );
@@ -472,8 +433,7 @@ class FileImportService {
 
     final actualSize = await source.length();
 
-    if (item.sizeBytes != null &&
-        actualSize != item.sizeBytes) {
+    if (item.sizeBytes != null && actualSize != item.sizeBytes) {
       throw ImportPreparationException(
         'Prepared file size changed: '
         '${item.name}',
@@ -484,8 +444,7 @@ class FileImportService {
   static Future<void> validateImportDestination(
     String destinationPath,
   ) async {
-    final expected =
-        await getImportDirectory();
+    final expected = await getImportDirectory();
 
     if (!OperationPathUtils.samePath(
       expected.path,
@@ -505,18 +464,15 @@ class FileImportService {
       followLinks: false,
     );
 
-    if (type !=
-        FileSystemEntityType.directory) {
+    if (type != FileSystemEntityType.directory) {
       throw const ImportPreparationException(
         'Import destination is unavailable.',
       );
     }
 
-    final expectedResolved =
-        await expected.resolveSymbolicLinks();
+    final expectedResolved = await expected.resolveSymbolicLinks();
 
-    final actualResolved =
-        await directory.resolveSymbolicLinks();
+    final actualResolved = await directory.resolveSymbolicLinks();
 
     if (!OperationPathUtils.samePath(
       expectedResolved,
@@ -531,8 +487,7 @@ class FileImportService {
   static Future<Directory> _validateWorkspace(
     String workspacePath,
   ) async {
-    final stagingDirectory =
-        await getStagingDirectory();
+    final stagingDirectory = await getStagingDirectory();
 
     final workspace = Directory(
       workspacePath,
@@ -562,22 +517,17 @@ class FileImportService {
       followLinks: false,
     );
 
-    if (type !=
-        FileSystemEntityType.directory) {
+    if (type != FileSystemEntityType.directory) {
       throw const ImportPreparationException(
         'Import workspace is unavailable.',
       );
     }
 
-    final resolvedRoot =
-        await stagingDirectory
-            .resolveSymbolicLinks();
+    final resolvedRoot = await stagingDirectory.resolveSymbolicLinks();
 
-    final resolvedWorkspace =
-        await workspace.resolveSymbolicLinks();
+    final resolvedWorkspace = await workspace.resolveSymbolicLinks();
 
-    final expectedWorkspace =
-        OperationPathUtils.join(
+    final expectedWorkspace = OperationPathUtils.join(
       resolvedRoot,
       name,
     );
@@ -597,8 +547,7 @@ class FileImportService {
   static Future<void> discardPreparedBatch(
     String workspacePath,
   ) async {
-    final workspace =
-        await _validateWorkspace(
+    final workspace = await _validateWorkspace(
       workspacePath,
     );
 
@@ -615,19 +564,16 @@ class FileImportService {
     await for (final entity in directory.list(
       followLinks: false,
     )) {
-      final type =
-          await FileSystemEntity.type(
+      final type = await FileSystemEntity.type(
         entity.path,
         followLinks: false,
       );
 
-      if (type ==
-          FileSystemEntityType.directory) {
+      if (type == FileSystemEntityType.directory) {
         await _validateCleanupTree(
           Directory(entity.path),
         );
-      } else if (type !=
-          FileSystemEntityType.file) {
+      } else if (type != FileSystemEntityType.file) {
         throw ImportPreparationException(
           'Unexpected item in import workspace: '
           '${entity.path}',
@@ -639,14 +585,12 @@ class FileImportService {
   static Future<void> _deleteWorkspaceTree(
     Directory directory,
   ) async {
-    final directoryType =
-        await FileSystemEntity.type(
+    final directoryType = await FileSystemEntity.type(
       directory.path,
       followLinks: false,
     );
 
-    if (directoryType !=
-        FileSystemEntityType.directory) {
+    if (directoryType != FileSystemEntityType.directory) {
       throw const ImportPreparationException(
         'Import workspace changed during cleanup.',
       );
@@ -655,19 +599,16 @@ class FileImportService {
     await for (final entity in directory.list(
       followLinks: false,
     )) {
-      final type =
-          await FileSystemEntity.type(
+      final type = await FileSystemEntity.type(
         entity.path,
         followLinks: false,
       );
 
-      if (type ==
-          FileSystemEntityType.directory) {
+      if (type == FileSystemEntityType.directory) {
         await _deleteWorkspaceTree(
           Directory(entity.path),
         );
-      } else if (type ==
-          FileSystemEntityType.file) {
+      } else if (type == FileSystemEntityType.file) {
         await File(entity.path).delete();
       } else {
         throw ImportPreparationException(
@@ -690,8 +631,7 @@ class FileImportService {
       return [];
     }
 
-    final destination =
-        await getImportDirectory();
+    final destination = await getImportDirectory();
 
     final importedFiles = <File>[];
 
@@ -700,8 +640,7 @@ class FileImportService {
         selectedFile.name,
       );
 
-      final target =
-          await _createUniqueTarget(
+      final target = await _createUniqueTarget(
         destination,
         selectedFile.name,
       );
@@ -713,16 +652,13 @@ class FileImportService {
 
         Stream<List<int>>? stream;
 
-        if (sourcePath != null &&
-            sourcePath.isNotEmpty) {
-          final sourceType =
-              await FileSystemEntity.type(
+        if (sourcePath != null && sourcePath.isNotEmpty) {
+          final sourceType = await FileSystemEntity.type(
             sourcePath,
             followLinks: false,
           );
 
-          if (sourceType ==
-              FileSystemEntityType.file) {
+          if (sourceType == FileSystemEntityType.file) {
             stream = File(sourcePath).openRead();
           }
         }
@@ -768,15 +704,13 @@ class FileImportService {
           await output.close();
         }
 
-        if (await target.length() !=
-            writtenBytes) {
+        if (await target.length() != writtenBytes) {
           throw const ImportPreparationException(
             'Imported file size verification failed.',
           );
         }
 
-        if (selectedFile.size >= 0 &&
-            selectedFile.size != writtenBytes) {
+        if (selectedFile.size >= 0 && selectedFile.size != writtenBytes) {
           throw const ImportPreparationException(
             'Imported file size does not match '
             'the selected file.',
@@ -787,14 +721,12 @@ class FileImportService {
       } catch (error) {
         if (targetCreated) {
           try {
-            final type =
-                await FileSystemEntity.type(
+            final type = await FileSystemEntity.type(
               target.path,
               followLinks: false,
             );
 
-            if (type ==
-                FileSystemEntityType.file) {
+            if (type == FileSystemEntityType.file) {
               await target.delete();
             }
           } catch (cleanupError) {
@@ -825,13 +757,10 @@ class FileImportService {
       originalName,
     );
 
-    final extensionIndex =
-        originalName.lastIndexOf('.');
+    final extensionIndex = originalName.lastIndexOf('.');
 
     final hasExtension =
-        extensionIndex > 0 &&
-        extensionIndex <
-            originalName.length - 1;
+        extensionIndex > 0 && extensionIndex < originalName.length - 1;
 
     final baseName = hasExtension
         ? originalName.substring(
@@ -846,12 +775,9 @@ class FileImportService {
           )
         : '';
 
-    for (var counter = 0;
-        counter <= 10000;
-        counter++) {
-      final targetName = counter == 0
-          ? originalName
-          : '$baseName ($counter)$extension';
+    for (var counter = 0; counter <= 10000; counter++) {
+      final targetName =
+          counter == 0 ? originalName : '$baseName ($counter)$extension';
 
       final target = File(
         OperationPathUtils.join(
@@ -860,14 +786,12 @@ class FileImportService {
         ),
       );
 
-      final type =
-          await FileSystemEntity.type(
+      final type = await FileSystemEntity.type(
         target.path,
         followLinks: false,
       );
 
-      if (type ==
-          FileSystemEntityType.notFound) {
+      if (type == FileSystemEntityType.notFound) {
         return target;
       }
     }
