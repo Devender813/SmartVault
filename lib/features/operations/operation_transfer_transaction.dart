@@ -125,6 +125,8 @@ class OperationTransferTransaction {
     final hasExistingDestination =
         existingType != FileSystemEntityType.notFound;
 
+    FileStat? originalDestinationStat;
+
     if (hasExistingDestination) {
       if (!replaceExisting) {
         throw const OperationSafetyException(
@@ -143,6 +145,9 @@ class OperationTransferTransaction {
         backend: backend,
         controller: controller,
       );
+
+      originalDestinationStat =
+          await FileStat.stat(destinationPath);
     }
 
     await controller.checkpoint();
@@ -180,12 +185,14 @@ class OperationTransferTransaction {
       );
     } catch (_) {
       await _removeEmptyWorkspace(workspace);
-
       rethrow;
     }
 
     bool backupCreated = false;
     bool published = false;
+    bool sourceRemoved = false;
+    bool sourceRemovalStarted = false;
+    bool destinationVerified = false;
 
     int transferredBytes = 0;
 
@@ -200,6 +207,21 @@ class OperationTransferTransaction {
       );
 
       onPhase?.call(phase);
+    }
+
+    TransferTransactionResult recoveryResult(
+      String warning,
+    ) {
+      return TransferTransactionResult(
+        destinationPath: destinationPath,
+        transferredBytes: transferredBytes,
+        sourceRemoved: sourceRemoved,
+        replacementPublished:
+            published && hasExistingDestination,
+        requiresRecovery: true,
+        recoveryRecordId: record.id,
+        warning: warning,
+      );
     }
 
     try {
@@ -270,6 +292,18 @@ class OperationTransferTransaction {
 
         if (currentType != existingType) {
           throw const OperationSafetyException(
+            'Destination type changed during transfer.',
+          );
+        }
+
+        final currentStat =
+            await FileStat.stat(destinationPath);
+
+        if (!_sameStat(
+          originalDestinationStat!,
+          currentStat,
+        )) {
+          throw const OperationSafetyException(
             'Destination changed during transfer.',
           );
         }
@@ -314,57 +348,113 @@ class OperationTransferTransaction {
         controller: controller,
       );
 
+      destinationVerified = true;
+
       await setPhase(RecoveryPhase.verified);
 
-      // A successful content comparison does not
-      // prevent external changes after verification.
-      //
-      // Preserve the original source and replacement
-      // backup until stronger finalization safeguards
-      // are available.
+      await controller.checkpoint();
 
-      final requiresRecovery =
-          type == OperationType.move ||
-              backupCreated;
+      if (type == OperationType.move) {
+        // Directory contents can change independently
+        // of the root directory metadata. Do not
+        // automatically remove a copied directory.
+        if (isDirectory) {
+          const warning =
+              'Folder transfer verified. Original '
+              'folder retained for safe finalization.';
 
-      if (requiresRecovery) {
-        final warnings = <String>[];
+          await setPhase(
+            RecoveryPhase.needsAttention,
+            message: warning,
+          );
 
-        if (type == OperationType.move) {
-          warnings.add(
-            'Verified destination created. '
-            'Original source retained.',
+          return recoveryResult(warning);
+        }
+
+        final sourceBefore =
+            await FileStat.stat(sourcePath);
+
+        final destinationBefore =
+            await FileStat.stat(destinationPath);
+
+        await setPhase(
+          RecoveryPhase.sourceRemovalPending,
+        );
+
+        await OperationVerificationService.verify(
+          sourcePath: sourcePath,
+          destinationPath: destinationPath,
+          backend: backend,
+          controller: controller,
+        );
+
+        await controller.checkpoint();
+
+        await OperationPathUtils.ensureSafeEntity(
+          sourcePath,
+          backend,
+        );
+
+        await OperationPathUtils.ensureSafeEntity(
+          destinationPath,
+          backend,
+        );
+
+        final sourceAfter =
+            await FileStat.stat(sourcePath);
+
+        final destinationAfter =
+            await FileStat.stat(destinationPath);
+
+        if (!_sameStat(
+              sourceBefore,
+              sourceAfter,
+            ) ||
+            !_sameStat(
+              destinationBefore,
+              destinationAfter,
+            )) {
+          throw const OperationSafetyException(
+            'Source or destination changed before '
+            'move finalization.',
           );
         }
 
-        if (backupCreated) {
-          warnings.add(
-            'Original destination backup retained '
-            'at $backupPath.',
-          );
-        }
-
-        final warning = warnings.join(' ');
+        // Dart IO cannot atomically verify file
+        // identity and delete a path.
+        // Preserve the source until a platform-safe
+        // finalization primitive is available.
+        const warning =
+            'File transfer verified. Original source '
+            'retained for safe finalization.';
 
         await setPhase(
           RecoveryPhase.needsAttention,
           message: warning,
         );
 
-        return TransferTransactionResult(
-          destinationPath: destinationPath,
-          transferredBytes: transferredBytes,
-          sourceRemoved: false,
-          replacementPublished: backupCreated,
-          requiresRecovery: true,
-          recoveryRecordId: record.id,
-          warning: warning,
-        );
+        return recoveryResult(warning);
       }
 
       await setPhase(
         RecoveryPhase.cleanupPending,
       );
+
+      if (backupCreated) {
+        // Do not automatically destroy the original
+        // destination while publication safety is
+        // still dependent on Dart rename semantics.
+        final warning =
+            'Replacement verified. Original destination '
+            'backup retained at $backupPath.';
+
+        await setPhase(
+          RecoveryPhase.needsAttention,
+          message: warning,
+        );
+
+        return recoveryResult(warning);
+      }
 
       final workspaceRemoved =
           await _removeEmptyWorkspace(workspace);
@@ -379,15 +469,7 @@ class OperationTransferTransaction {
           message: warning,
         );
 
-        return TransferTransactionResult(
-          destinationPath: destinationPath,
-          transferredBytes: transferredBytes,
-          sourceRemoved: false,
-          replacementPublished: false,
-          requiresRecovery: true,
-          recoveryRecordId: record.id,
-          warning: warning,
-        );
+        return recoveryResult(warning);
       }
 
       await journal.complete(record.id);
@@ -397,14 +479,17 @@ class OperationTransferTransaction {
       return TransferTransactionResult(
         destinationPath: destinationPath,
         transferredBytes: transferredBytes,
-        sourceRemoved: false,
-        replacementPublished: false,
+        sourceRemoved: sourceRemoved,
+        replacementPublished:
+            hasExistingDestination,
         requiresRecovery: false,
       );
     } catch (error) {
       String recoveryMessage = error.toString();
 
-      if (!published && backupCreated) {
+      if (!published &&
+          backupCreated &&
+          !sourceRemovalStarted) {
         try {
           await _restoreBackup(
             backupPath: backupPath,
@@ -424,8 +509,20 @@ class OperationTransferTransaction {
         }
       }
 
-      // Preserve uncertain filesystem states instead
-      // of deleting potentially recoverable data.
+      if (published) {
+        recoveryMessage +=
+            ' Published destination retained.';
+      }
+
+      if (sourceRemovalStarted && !sourceRemoved) {
+        recoveryMessage +=
+            ' Source removal state requires inspection.';
+      }
+
+      if (backupCreated) {
+        recoveryMessage +=
+            ' Original backup retained at $backupPath.';
+      }
 
       try {
         await journal.markNeedsAttention(
@@ -438,9 +535,14 @@ class OperationTransferTransaction {
             '$journalError';
       }
 
+      if (published && destinationVerified) {
+        return recoveryResult(recoveryMessage);
+      }
+
       if (error is OperationCancelledException &&
           !published &&
-          !backupCreated) {
+          !backupCreated &&
+          !sourceRemovalStarted) {
         rethrow;
       }
 
@@ -449,6 +551,16 @@ class OperationTransferTransaction {
         recoveryPath: workspace.path,
       );
     }
+  }
+
+  bool _sameStat(
+    FileStat first,
+    FileStat second,
+  ) {
+    return first.type == second.type &&
+        first.size == second.size &&
+        first.modified == second.modified &&
+        first.changed == second.changed;
   }
 
   Future<void> _restoreBackup({
