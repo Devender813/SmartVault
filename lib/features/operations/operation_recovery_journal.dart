@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -113,8 +112,7 @@ class OperationRecoveryRecord {
     return path != null && path.trim().isNotEmpty;
   }
 
-  bool get hasPendingSourceRemoval =>
-      isMove && !sourceRemoved && !isTerminal;
+  bool get hasPendingSourceRemoval => isMove && !sourceRemoved && !isTerminal;
 
   bool get hasPendingBackupCleanup =>
       hasBackup && !backupRemoved && !isTerminal;
@@ -130,8 +128,7 @@ class OperationRecoveryRecord {
   // A completed record must contain sufficient
   // evidence of successful transfer finalization.
   bool get hasVerifiedCompletion {
-    if (phase != RecoveryPhase.completed ||
-        !hasVerifiedDestination) {
+    if (phase != RecoveryPhase.completed || !hasVerifiedDestination) {
       return false;
     }
 
@@ -185,21 +182,14 @@ class OperationRecoveryRecord {
       stagingPath: stagingPath ?? this.stagingPath,
       backupPath: backupPath ?? this.backupPath,
       workspacePath: workspacePath ?? this.workspacePath,
-      sourceQuarantinePath:
-          sourceQuarantinePath ?? this.sourceQuarantinePath,
-      sourceWorkspacePath:
-          sourceWorkspacePath ?? this.sourceWorkspacePath,
-      destinationPublished:
-          destinationPublished ?? this.destinationPublished,
-      destinationVerified:
-          destinationVerified ?? this.destinationVerified,
-      sourceQuarantined:
-          sourceQuarantined ?? this.sourceQuarantined,
-      sourceRemovalStarted:
-          sourceRemovalStarted ?? this.sourceRemovalStarted,
+      sourceQuarantinePath: sourceQuarantinePath ?? this.sourceQuarantinePath,
+      sourceWorkspacePath: sourceWorkspacePath ?? this.sourceWorkspacePath,
+      destinationPublished: destinationPublished ?? this.destinationPublished,
+      destinationVerified: destinationVerified ?? this.destinationVerified,
+      sourceQuarantined: sourceQuarantined ?? this.sourceQuarantined,
+      sourceRemovalStarted: sourceRemovalStarted ?? this.sourceRemovalStarted,
       sourceRemoved: sourceRemoved ?? this.sourceRemoved,
-      backupCleanupStarted:
-          backupCleanupStarted ?? this.backupCleanupStarted,
+      backupCleanupStarted: backupCleanupStarted ?? this.backupCleanupStarted,
       backupRemoved: backupRemoved ?? this.backupRemoved,
       message: message ?? this.message,
     );
@@ -237,8 +227,7 @@ class OperationRecoveryRecord {
   factory OperationRecoveryRecord.fromJson(
     Map<String, dynamic> data,
   ) {
-    final previousPhaseName =
-        data['previousPhase'] as String?;
+    final previousPhaseName = data['previousPhase'] as String?;
 
     return OperationRecoveryRecord(
       id: data['id'] as String,
@@ -254,25 +243,16 @@ class OperationRecoveryRecord {
       stagingPath: data['stagingPath'] as String?,
       backupPath: data['backupPath'] as String?,
       workspacePath: data['workspacePath'] as String?,
-      sourceQuarantinePath:
-          data['sourceQuarantinePath'] as String?,
-      sourceWorkspacePath:
-          data['sourceWorkspacePath'] as String?,
+      sourceQuarantinePath: data['sourceQuarantinePath'] as String?,
+      sourceWorkspacePath: data['sourceWorkspacePath'] as String?,
       isDirectory: data['isDirectory'] as bool,
-      destinationPublished:
-          data['destinationPublished'] as bool? ?? false,
-      destinationVerified:
-          data['destinationVerified'] as bool? ?? false,
-      sourceQuarantined:
-          data['sourceQuarantined'] as bool? ?? false,
-      sourceRemovalStarted:
-          data['sourceRemovalStarted'] as bool? ?? false,
-      sourceRemoved:
-          data['sourceRemoved'] as bool? ?? false,
-      backupCleanupStarted:
-          data['backupCleanupStarted'] as bool? ?? false,
-      backupRemoved:
-          data['backupRemoved'] as bool? ?? false,
+      destinationPublished: data['destinationPublished'] as bool? ?? false,
+      destinationVerified: data['destinationVerified'] as bool? ?? false,
+      sourceQuarantined: data['sourceQuarantined'] as bool? ?? false,
+      sourceRemovalStarted: data['sourceRemovalStarted'] as bool? ?? false,
+      sourceRemoved: data['sourceRemoved'] as bool? ?? false,
+      backupCleanupStarted: data['backupCleanupStarted'] as bool? ?? false,
+      backupRemoved: data['backupRemoved'] as bool? ?? false,
       phase: RecoveryPhase.values.byName(
         data['phase'] as String,
       ),
@@ -302,8 +282,7 @@ class OperationRecoveryJournal {
 
   static final Random _random = Random.secure();
 
-  static final OperationRecoveryJournal instance =
-      OperationRecoveryJournal._();
+  static final OperationRecoveryJournal instance = OperationRecoveryJournal._();
 
   OperationRecoveryJournal._();
 
@@ -352,8 +331,7 @@ class OperationRecoveryJournal {
   List<OperationRecoveryRecord> get rolledBackRecords {
     return List.unmodifiable(
       records.where(
-        (record) =>
-            record.phase == RecoveryPhase.rolledBack,
+        (record) => record.phase == RecoveryPhase.rolledBack,
       ),
     );
   }
@@ -411,8 +389,7 @@ class OperationRecoveryJournal {
   }
 
   Future<Directory> _getDirectory() async {
-    final support =
-        await getApplicationSupportDirectory();
+    final support = await getApplicationSupportDirectory();
 
     final directory = Directory(
       '${support.path}${Platform.pathSeparator}'
@@ -470,11 +447,9 @@ class OperationRecoveryJournal {
     String id;
 
     do {
-      final timestamp =
-          DateTime.now().microsecondsSinceEpoch;
+      final timestamp = DateTime.now().microsecondsSinceEpoch;
 
-      final randomValue =
-          _random.nextInt(0x7FFFFFFF);
+      final randomValue = _random.nextInt(0x7FFFFFFF);
 
       id = '${timestamp}_$randomValue';
     } while (_records.containsKey(id));
@@ -532,8 +507,7 @@ class OperationRecoveryJournal {
 
       _validateRecord(record);
 
-      final updated =
-          Map<String, OperationRecoveryRecord>.from(
+      final updated = Map<String, OperationRecoveryRecord>.from(
         _records,
       );
 
@@ -605,8 +579,7 @@ class OperationRecoveryJournal {
 
       _validateRecord(record);
 
-      final updated =
-          Map<String, OperationRecoveryRecord>.from(
+      final updated = Map<String, OperationRecoveryRecord>.from(
         _records,
       );
 
@@ -643,8 +616,7 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord>
-      markSourceRemovalStarted(
+  Future<OperationRecoveryRecord> markSourceRemovalStarted(
     String id,
   ) {
     return update(
@@ -755,8 +727,7 @@ class OperationRecoveryJournal {
       );
     }
 
-    if (record.destinationVerified &&
-        !record.destinationPublished) {
+    if (record.destinationVerified && !record.destinationPublished) {
       throw StateError(
         'An unpublished destination cannot be verified.',
       );
@@ -782,8 +753,7 @@ class OperationRecoveryJournal {
       );
     }
 
-    if (record.sourceRemoved &&
-        !record.sourceRemovalStarted) {
+    if (record.sourceRemoved && !record.sourceRemovalStarted) {
       throw StateError(
         'Source removal was not recorded before completion.',
       );
@@ -799,8 +769,7 @@ class OperationRecoveryJournal {
       );
     }
 
-    if (record.backupRemoved &&
-        !record.backupCleanupStarted) {
+    if (record.backupRemoved && !record.backupCleanupStarted) {
       throw StateError(
         'Backup cleanup was not recorded before completion.',
       );
@@ -832,8 +801,7 @@ class OperationRecoveryJournal {
     }
 
     if (record.phase == RecoveryPhase.rolledBack &&
-        (record.sourceRemovalStarted ||
-            record.backupCleanupStarted)) {
+        (record.sourceRemovalStarted || record.backupCleanupStarted)) {
       throw StateError(
         'An operation with destructive finalization '
         'cannot be marked as rolled back automatically.',
@@ -900,9 +868,7 @@ class OperationRecoveryJournal {
     final data = jsonEncode({
       'schemaVersion': _schemaVersion,
       'savedAt': DateTime.now().toIso8601String(),
-      'records': records.values
-          .map((record) => record.toJson())
-          .toList(),
+      'records': records.values.map((record) => record.toJson()).toList(),
     });
 
     await temporary.writeAsString(
@@ -921,8 +887,7 @@ class OperationRecoveryJournal {
 
       await temporary.rename(file.path);
     } catch (_) {
-      if (!await file.exists() &&
-          await backup.exists()) {
+      if (!await file.exists() && await backup.exists()) {
         await backup.rename(file.path);
       }
 
@@ -966,8 +931,7 @@ class OperationRecoveryJournal {
 
     final version = decoded['schemaVersion'];
 
-    if (version is! int ||
-        !_supportedVersions.contains(version)) {
+    if (version is! int || !_supportedVersions.contains(version)) {
       throw const FormatException(
         'Unsupported recovery journal version.',
       );
@@ -981,8 +945,7 @@ class OperationRecoveryJournal {
       );
     }
 
-    final restored =
-        <String, OperationRecoveryRecord>{};
+    final restored = <String, OperationRecoveryRecord>{};
 
     for (final value in values) {
       if (value is! Map) {
