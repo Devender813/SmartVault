@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -36,14 +35,12 @@ class AndroidFolderPickerDialog extends StatefulWidget {
       _AndroidFolderPickerDialogState();
 }
 
-class _AndroidFolderPickerDialogState
-    extends State<AndroidFolderPickerDialog> {
+class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
   static const _accent = Color(0xFFAA96FF);
 
   static const _muted = Color(0xFF9B9CA8);
 
-  String get _root =>
-      AndroidSharedStorageService.storageRoot;
+  String get _root => AndroidSharedStorageService.storageRoot;
 
   late String _currentPath;
 
@@ -57,11 +54,9 @@ class _AndroidFolderPickerDialogState
 
   int _loadRequest = 0;
 
-  bool get _atRoot =>
-      _normalize(_currentPath) == _normalize(_root);
+  bool get _atRoot => _normalize(_currentPath) == _normalize(_root);
 
-  bool get _busy =>
-      _loading || _creatingFolder;
+  bool get _busy => _loading || _creatingFolder;
 
   @override
   void initState() {
@@ -77,9 +72,7 @@ class _AndroidFolderPickerDialogState
   }
 
   bool _isInsideStorage(String path) {
-    if (path.trim().isEmpty ||
-        path.contains('\u0000') ||
-        path.contains('\\')) {
+    if (path.trim().isEmpty || path.contains('\u0000') || path.contains('\\')) {
       return false;
     }
 
@@ -87,8 +80,7 @@ class _AndroidFolderPickerDialogState
 
     final root = _normalize(_root);
 
-    if (normalized != root &&
-        !normalized.startsWith('$root/')) {
+    if (normalized != root && !normalized.startsWith('$root/')) {
       return false;
     }
 
@@ -96,22 +88,17 @@ class _AndroidFolderPickerDialogState
       return true;
     }
 
-    final relativePath =
-        normalized.substring(root.length + 1);
+    final relativePath = normalized.substring(root.length + 1);
 
     return relativePath.split('/').every(
-      (segment) =>
-          segment.isNotEmpty &&
-          segment != '.' &&
-          segment != '..',
-    );
+          (segment) => segment.isNotEmpty && segment != '.' && segment != '..',
+        );
   }
 
   String _normalize(String path) {
     var normalized = path;
 
-    while (normalized.length > 1 &&
-        normalized.endsWith('/')) {
+    while (normalized.length > 1 && normalized.endsWith('/')) {
       normalized = normalized.substring(
         0,
         normalized.length - 1,
@@ -126,14 +113,10 @@ class _AndroidFolderPickerDialogState
       return 'Internal storage';
     }
 
-    final parts = _currentPath
-        .split('/')
-        .where((part) => part.isNotEmpty)
-        .toList();
+    final parts =
+        _currentPath.split('/').where((part) => part.isNotEmpty).toList();
 
-    return parts.isEmpty
-        ? 'Folder'
-        : parts.last;
+    return parts.isEmpty ? 'Folder' : parts.last;
   }
 
   Future<void> _loadFolders() async {
@@ -160,24 +143,18 @@ class _AndroidFolderPickerDialogState
     });
 
     try {
-      final entries =
-          await AndroidSharedStorageService.listFolder(
+      final entries = await AndroidSharedStorageService.listFolder(
         path,
       );
 
-      if (!mounted ||
-          request != _loadRequest) {
+      if (!mounted || request != _loadRequest) {
         return;
       }
 
-      final folders = entries
-          .where((entry) => entry.isDirectory)
-          .toList();
+      final folders = entries.where((entry) => entry.isDirectory).toList();
 
       folders.sort(
-        (a, b) => a.name
-            .toLowerCase()
-            .compareTo(b.name.toLowerCase()),
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
 
       setState(() {
@@ -185,8 +162,7 @@ class _AndroidFolderPickerDialogState
         _loading = false;
       });
     } catch (error) {
-      if (!mounted ||
-          request != _loadRequest) {
+      if (!mounted || request != _loadRequest) {
         return;
       }
 
@@ -219,8 +195,7 @@ class _AndroidFolderPickerDialogState
   Future<void> _openFolder(
     AndroidStorageEntry folder,
   ) async {
-    if (_busy ||
-        !folder.isDirectory) {
+    if (_busy || !folder.isDirectory) {
       return;
     }
 
@@ -284,8 +259,7 @@ class _AndroidFolderPickerDialogState
       context: context,
       builder: (dialogContext) {
         void submit() {
-          if (formKey.currentState?.validate() !=
-              true) {
+          if (formKey.currentState?.validate() != true) {
             return;
           }
 
@@ -296,8 +270,7 @@ class _AndroidFolderPickerDialogState
         }
 
         return AlertDialog(
-          backgroundColor:
-              const Color(0xFF1B1C24),
+          backgroundColor: const Color(0xFF1B1C24),
           title: const Row(
             children: [
               Icon(
@@ -314,17 +287,14 @@ class _AndroidFolderPickerDialogState
             key: formKey,
             child: TextFormField(
               autofocus: true,
-              textInputAction:
-                  TextInputAction.done,
+              textInputAction: TextInputAction.done,
               decoration: InputDecoration(
                 labelText: 'Folder name',
                 hintText: 'Enter folder name',
                 filled: true,
-                fillColor:
-                    const Color(0xFF24252E),
+                fillColor: const Color(0xFF24252E),
                 border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
               validator: _validateFolderName,
@@ -336,8 +306,7 @@ class _AndroidFolderPickerDialogState
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
             FilledButton(
@@ -349,9 +318,7 @@ class _AndroidFolderPickerDialogState
       },
     );
 
-    if (!mounted ||
-        name == null ||
-        name.isEmpty) {
+    if (!mounted || name == null || name.isEmpty) {
       return;
     }
 
@@ -403,8 +370,7 @@ class _AndroidFolderPickerDialogState
             ),
             actions: [
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(dialogContext),
+                onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Close'),
               ),
             ],
@@ -415,9 +381,7 @@ class _AndroidFolderPickerDialogState
   }
 
   void _selectFolder() {
-    if (_busy ||
-        _error != null ||
-        !_isInsideStorage(_currentPath)) {
+    if (_busy || _error != null || !_isInsideStorage(_currentPath)) {
       return;
     }
 
@@ -429,51 +393,39 @@ class _AndroidFolderPickerDialogState
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.sizeOf(context).height;
+    final screenHeight = MediaQuery.sizeOf(context).height;
 
-    final dialogHeight =
-        (screenHeight * 0.46)
-            .clamp(140.0, 420.0)
-            .toDouble();
+    final dialogHeight = (screenHeight * 0.46).clamp(140.0, 420.0).toDouble();
 
     return PopScope<String>(
       canPop: _atRoot && !_creatingFolder,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop &&
-            !_atRoot &&
-            !_creatingFolder) {
+        if (!didPop && !_atRoot && !_creatingFolder) {
           _goUp();
         }
       },
       child: AlertDialog(
-        backgroundColor:
-            const Color(0xFF1B1C24),
+        backgroundColor: const Color(0xFF1B1C24),
         shape: RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(22),
         ),
-        insetPadding:
-            const EdgeInsets.symmetric(
+        insetPadding: const EdgeInsets.symmetric(
           horizontal: 20,
           vertical: 20,
         ),
-        titlePadding:
-            const EdgeInsets.fromLTRB(
+        titlePadding: const EdgeInsets.fromLTRB(
           18,
           18,
           12,
           8,
         ),
-        contentPadding:
-            const EdgeInsets.fromLTRB(
+        contentPadding: const EdgeInsets.fromLTRB(
           14,
           8,
           14,
           8,
         ),
-        actionsPadding:
-            const EdgeInsets.fromLTRB(
+        actionsPadding: const EdgeInsets.fromLTRB(
           14,
           8,
           14,
@@ -484,17 +436,12 @@ class _AndroidFolderPickerDialogState
           width: 480,
           height: dialogHeight,
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildBreadcrumbs(),
-
               const SizedBox(height: 12),
-
               _buildFolderToolbar(),
-
               const SizedBox(height: 8),
-
               Expanded(
                 child: _buildFolderList(),
               ),
@@ -503,16 +450,11 @@ class _AndroidFolderPickerDialogState
         ),
         actions: [
           TextButton(
-            onPressed: _creatingFolder
-                ? null
-                : () => Navigator.pop(context),
+            onPressed: _creatingFolder ? null : () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
-
           FilledButton.icon(
-            onPressed: _busy || _error != null
-                ? null
-                : _selectFolder,
+            onPressed: _busy || _error != null ? null : _selectFolder,
             icon: const Icon(
               Icons.check_rounded,
               size: 19,
@@ -521,11 +463,9 @@ class _AndroidFolderPickerDialogState
               'Select folder',
             ),
             style: FilledButton.styleFrom(
-              backgroundColor:
-                  const Color(0xFF927CFF),
+              backgroundColor: const Color(0xFF927CFF),
               foregroundColor: Colors.white,
-              padding:
-                  const EdgeInsets.symmetric(
+              padding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 12,
               ),
@@ -546,8 +486,7 @@ class _AndroidFolderPickerDialogState
             color: _accent.withValues(
               alpha: 0.13,
             ),
-            borderRadius:
-                BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: const Icon(
             Icons.folder_open_rounded,
@@ -555,13 +494,10 @@ class _AndroidFolderPickerDialogState
             size: 24,
           ),
         ),
-
         const SizedBox(width: 12),
-
         const Expanded(
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Choose destination',
@@ -570,9 +506,7 @@ class _AndroidFolderPickerDialogState
                   fontWeight: FontWeight.w700,
                 ),
               ),
-
               SizedBox(height: 4),
-
               Text(
                 'Select where to place your files',
                 style: TextStyle(
@@ -596,10 +530,8 @@ class _AndroidFolderPickerDialogState
             root.length + 1,
           );
 
-    final segments = relativePath
-        .split('/')
-        .where((segment) => segment.isNotEmpty)
-        .toList();
+    final segments =
+        relativePath.split('/').where((segment) => segment.isNotEmpty).toList();
 
     final breadcrumbs = <Widget>[
       _buildBreadcrumb(
@@ -612,9 +544,7 @@ class _AndroidFolderPickerDialogState
 
     String path = root;
 
-    for (int index = 0;
-        index < segments.length;
-        index++) {
+    for (int index = 0; index < segments.length; index++) {
       path = '$path/${segments[index]}';
 
       breadcrumbs.add(
@@ -629,8 +559,7 @@ class _AndroidFolderPickerDialogState
         _buildBreadcrumb(
           label: segments[index],
           path: path,
-          isCurrent:
-              index == segments.length - 1,
+          isCurrent: index == segments.length - 1,
         ),
       );
     }
@@ -640,8 +569,7 @@ class _AndroidFolderPickerDialogState
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: const Color(0xFF24252E),
-        borderRadius:
-            BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(11),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -659,20 +587,13 @@ class _AndroidFolderPickerDialogState
     IconData? icon,
   }) {
     return Material(
-      color: isCurrent
-          ? _accent.withValues(alpha: 0.12)
-          : Colors.transparent,
-      borderRadius:
-          BorderRadius.circular(8),
+      color: isCurrent ? _accent.withValues(alpha: 0.12) : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        borderRadius:
-            BorderRadius.circular(8),
-        onTap: _creatingFolder || isCurrent
-            ? null
-            : () => _navigateTo(path),
+        borderRadius: BorderRadius.circular(8),
+        onTap: _creatingFolder || isCurrent ? null : () => _navigateTo(path),
         child: Padding(
-          padding:
-              const EdgeInsets.symmetric(
+          padding: const EdgeInsets.symmetric(
             horizontal: 8,
             vertical: 8,
           ),
@@ -683,24 +604,16 @@ class _AndroidFolderPickerDialogState
                 Icon(
                   icon,
                   size: 15,
-                  color: isCurrent
-                      ? _accent
-                      : _muted,
+                  color: isCurrent ? _accent : _muted,
                 ),
-
                 const SizedBox(width: 6),
               ],
-
               Text(
                 label,
                 style: TextStyle(
-                  color: isCurrent
-                      ? _accent
-                      : _muted,
+                  color: isCurrent ? _accent : _muted,
                   fontSize: 11,
-                  fontWeight: isCurrent
-                      ? FontWeight.w600
-                      : FontWeight.normal,
+                  fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
                 ),
               ),
             ],
@@ -715,28 +628,20 @@ class _AndroidFolderPickerDialogState
       children: [
         IconButton(
           tooltip: 'Internal storage',
-          onPressed:
-              _atRoot || _creatingFolder
-                  ? null
-                  : _goHome,
+          onPressed: _atRoot || _creatingFolder ? null : _goHome,
           icon: const Icon(
             Icons.home_outlined,
             size: 21,
           ),
         ),
-
         IconButton(
           tooltip: 'Parent folder',
-          onPressed:
-              _atRoot || _creatingFolder
-                  ? null
-                  : _goUp,
+          onPressed: _atRoot || _creatingFolder ? null : _goUp,
           icon: const Icon(
             Icons.arrow_upward_rounded,
             size: 21,
           ),
         ),
-
         Expanded(
           child: Text(
             _folderName,
@@ -748,22 +653,17 @@ class _AndroidFolderPickerDialogState
             ),
           ),
         ),
-
         IconButton(
           tooltip: 'Refresh folders',
-          onPressed:
-              _busy ? null : _loadFolders,
+          onPressed: _busy ? null : _loadFolders,
           icon: const Icon(
             Icons.refresh_rounded,
             size: 20,
           ),
         ),
-
         IconButton(
           tooltip: 'Create new folder',
-          onPressed: _busy || _error != null
-              ? null
-              : _createFolder,
+          onPressed: _busy || _error != null ? null : _createFolder,
           icon: const Icon(
             Icons.create_new_folder_outlined,
             color: _accent,
@@ -784,13 +684,9 @@ class _AndroidFolderPickerDialogState
               color: _accent,
               strokeWidth: 3,
             ),
-
             const SizedBox(height: 14),
-
             Text(
-              _creatingFolder
-                  ? 'Creating folder...'
-                  : 'Loading folders...',
+              _creatingFolder ? 'Creating folder...' : 'Loading folders...',
               style: const TextStyle(
                 color: _muted,
                 fontSize: 12,
@@ -813,8 +709,7 @@ class _AndroidFolderPickerDialogState
       child: ListView.separated(
         key: ValueKey(_currentPath),
         itemCount: _folders.length,
-        separatorBuilder: (_, __) =>
-            const SizedBox(height: 5),
+        separatorBuilder: (_, __) => const SizedBox(height: 5),
         itemBuilder: (context, index) {
           return _buildFolderTile(
             _folders[index],
@@ -829,16 +724,13 @@ class _AndroidFolderPickerDialogState
   ) {
     return Material(
       color: const Color(0xFF24252E),
-      borderRadius:
-          BorderRadius.circular(11),
+      borderRadius: BorderRadius.circular(11),
       child: ListTile(
         dense: true,
         shape: RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(11),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(
+        contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 3,
         ),
@@ -849,8 +741,7 @@ class _AndroidFolderPickerDialogState
             color: _accent.withValues(
               alpha: 0.10,
             ),
-            borderRadius:
-                BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: const Icon(
             Icons.folder_rounded,
@@ -893,8 +784,7 @@ class _AndroidFolderPickerDialogState
                   color: _accent.withValues(
                     alpha: 0.10,
                   ),
-                  borderRadius:
-                      BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(18),
                 ),
                 child: const Icon(
                   Icons.folder_open_rounded,
@@ -902,9 +792,7 @@ class _AndroidFolderPickerDialogState
                   size: 32,
                 ),
               ),
-
               const SizedBox(height: 14),
-
               const Text(
                 'No subfolders',
                 style: TextStyle(
@@ -912,9 +800,7 @@ class _AndroidFolderPickerDialogState
                   fontWeight: FontWeight.w600,
                 ),
               ),
-
               const SizedBox(height: 6),
-
               const Text(
                 'Select this folder or create '
                 'a new destination.',
@@ -924,9 +810,7 @@ class _AndroidFolderPickerDialogState
                   fontSize: 12,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               OutlinedButton.icon(
                 onPressed: _createFolder,
                 icon: const Icon(
@@ -955,9 +839,7 @@ class _AndroidFolderPickerDialogState
                 color: Color(0xFFFFC078),
                 size: 38,
               ),
-
               const SizedBox(height: 12),
-
               const Text(
                 'Unable to access folder',
                 textAlign: TextAlign.center,
@@ -966,9 +848,7 @@ class _AndroidFolderPickerDialogState
                   fontSize: 14,
                 ),
               ),
-
               const SizedBox(height: 8),
-
               Text(
                 _error!,
                 maxLines: 5,
@@ -979,9 +859,7 @@ class _AndroidFolderPickerDialogState
                   fontSize: 11,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -995,7 +873,6 @@ class _AndroidFolderPickerDialogState
                     ),
                     label: const Text('Retry'),
                   ),
-
                   if (!_atRoot)
                     TextButton.icon(
                       onPressed: _goHome,
