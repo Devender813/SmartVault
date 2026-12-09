@@ -1,4 +1,3 @@
-
 enum OperationType {
   copy,
   move,
@@ -46,15 +45,13 @@ extension OperationBackendDetails on OperationBackend {
     }
   }
 
-  bool get isImportBackend =>
-      this == OperationBackend.fileImport;
+  bool get isImportBackend => this == OperationBackend.fileImport;
 
   bool get isDirectFilesystemBackend =>
       this == OperationBackend.windows ||
       this == OperationBackend.androidSharedStorage;
 
-  bool get isSafBackend =>
-      this == OperationBackend.androidSaf;
+  bool get isSafBackend => this == OperationBackend.androidSaf;
 }
 
 enum OperationConflictPolicy {
@@ -140,9 +137,7 @@ class OperationRequest {
       return;
     }
 
-    if (parentId.trim().isEmpty ||
-        rootId == null ||
-        rootId.trim().isEmpty) {
+    if (parentId.trim().isEmpty || rootId == null || rootId.trim().isEmpty) {
       throw ArgumentError(
         'A retry requires valid parent and '
         'root operation IDs.',
@@ -180,19 +175,16 @@ class OperationRequest {
   int get totalItems => items.length;
 
   bool get isImport =>
-      backend == OperationBackend.fileImport &&
-      type == OperationType.copy;
+      backend == OperationBackend.fileImport && type == OperationType.copy;
 
   bool get isTransfer =>
-      type == OperationType.copy ||
-      type == OperationType.move;
+      type == OperationType.copy || type == OperationType.move;
 
   bool get isBulk => items.length > 1;
 
   bool get isRetry => retryOfOperationId != null;
 
-  String get rootOperationId =>
-      retryRootOperationId ?? id;
+  String get rootOperationId => retryRootOperationId ?? id;
 
   String get backendLabel => backend.label;
 
@@ -238,8 +230,7 @@ class OperationRequest {
   OperationRequest createRetry({
     required String newId,
     required List<OperationItem> retryItems,
-    OperationConflictPolicy retryConflictPolicy =
-        OperationConflictPolicy.ask,
+    OperationConflictPolicy retryConflictPolicy = OperationConflictPolicy.ask,
     DateTime? createdAt,
   }) {
     if (newId.trim().isEmpty || newId == id) {
@@ -324,10 +315,7 @@ class OperationProgress {
   });
 
   int get processedItems =>
-      completedItems +
-      failedItems +
-      skippedItems +
-      recoveryRequiredItems;
+      completedItems + failedItems + skippedItems + recoveryRequiredItems;
 
   int get remainingItems {
     final remaining = totalItems - processedItems;
@@ -335,8 +323,7 @@ class OperationProgress {
     return remaining > 0 ? remaining : 0;
   }
 
-  bool get hasRecoveryRequiredItems =>
-      recoveryRequiredItems > 0;
+  bool get hasRecoveryRequiredItems => recoveryRequiredItems > 0;
 
   double? get byteProgress {
     final total = totalBytes;
@@ -345,9 +332,7 @@ class OperationProgress {
       return null;
     }
 
-    return (processedBytes / total)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    return (processedBytes / total).clamp(0.0, 1.0).toDouble();
   }
 
   double? get itemProgress {
@@ -355,17 +340,13 @@ class OperationProgress {
       return null;
     }
 
-    return (processedItems / totalItems)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    return (processedItems / totalItems).clamp(0.0, 1.0).toDouble();
   }
 
   Duration? get estimatedRemaining {
     final total = totalBytes;
 
-    if (total == null ||
-        bytesPerSecond <= 0 ||
-        !bytesPerSecond.isFinite) {
+    if (total == null || bytesPerSecond <= 0 || !bytesPerSecond.isFinite) {
       return null;
     }
 
@@ -534,8 +515,7 @@ class OperationResult {
         );
       }
 
-      if (failedSources.contains(source) ||
-          recoverySources.contains(source)) {
+      if (failedSources.contains(source) || recoverySources.contains(source)) {
         throw ArgumentError(
           'A successful source cannot also be '
           'failed or require recovery.',
@@ -553,8 +533,7 @@ class OperationResult {
         .toSet();
 
     for (final source in resolvedRetrySources) {
-      if (source.trim().isEmpty ||
-          !retryableSources.contains(source)) {
+      if (source.trim().isEmpty || !retryableSources.contains(source)) {
         throw ArgumentError(
           'A resolved retry source must match '
           'an existing retryable failure.',
@@ -572,53 +551,37 @@ class OperationResult {
 
   int get failedItems => failures.length;
 
-  int get recoveryRequiredItems =>
-      recoveryItems.length;
+  int get recoveryRequiredItems => recoveryItems.length;
 
   int get processedItems =>
-      successfulItems +
-      skippedItems +
-      failedItems +
-      recoveryRequiredItems;
+      successfulItems + skippedItems + failedItems + recoveryRequiredItems;
 
   bool get hasErrors => failures.isNotEmpty;
 
   bool get hasSkippedItems => skippedItems > 0;
 
-  bool get requiresRecovery =>
-      recoveryItems.isNotEmpty;
+  bool get requiresRecovery => recoveryItems.isNotEmpty;
 
-  bool get hasSuccessfulItems =>
-      successfulItems > 0;
+  bool get hasSuccessfulItems => successfulItems > 0;
 
-  bool get hasVerifiedDestinations =>
-      recoveryItems.any(
+  bool get hasVerifiedDestinations => recoveryItems.any(
         (item) => item.hasVerifiedDestination,
       );
 
-  bool get isSuccessful =>
-      !cancelled &&
-      !hasErrors &&
-      !requiresRecovery;
+  bool get isSuccessful => !cancelled && !hasErrors && !requiresRecovery;
 
-  bool get isFullySuccessful =>
-      isSuccessful && !hasSkippedItems;
+  bool get isFullySuccessful => isSuccessful && !hasSkippedItems;
 
   bool get isPartiallySuccessful =>
       successfulItems > 0 &&
-      (cancelled ||
-          hasErrors ||
-          hasSkippedItems ||
-          requiresRecovery);
+      (cancelled || hasErrors || hasSkippedItems || requiresRecovery);
 
   bool get hasCompleteSuccessTracking =>
       successfulSources.length == successfulItems;
 
-  bool get hasResolvedRetries =>
-      resolvedRetrySources.isNotEmpty;
+  bool get hasResolvedRetries => resolvedRetrySources.isNotEmpty;
 
-  int get resolvedRetrySourceCount =>
-      resolvedRetrySources.length;
+  int get resolvedRetrySourceCount => resolvedRetrySources.length;
 
   List<OperationFailure> get originalRetryableFailures {
     return List.unmodifiable(
@@ -633,23 +596,19 @@ class OperationResult {
 
     return List.unmodifiable(
       failures.where(
-        (failure) =>
-            failure.retryable &&
-            !resolved.contains(failure.source),
+        (failure) => failure.retryable && !resolved.contains(failure.source),
       ),
     );
   }
 
   // Preserve the existing public API while
   // excluding failures resolved by later retries.
-  List<OperationFailure> get retryableFailures =>
-      unresolvedRetryableFailures;
+  List<OperationFailure> get retryableFailures => unresolvedRetryableFailures;
 
   bool get hasUnresolvedRetryableFailures =>
       unresolvedRetryableFailures.isNotEmpty;
 
-  int get unresolvedRetryableFailureCount =>
-      unresolvedRetryableFailures.length;
+  int get unresolvedRetryableFailureCount => unresolvedRetryableFailures.length;
 
   bool get allRetryableFailuresResolved =>
       originalRetryableFailures.isNotEmpty &&
@@ -782,11 +741,9 @@ class OperationSnapshot {
 
   bool get isRetry => request.isRetry;
 
-  String? get retryOfOperationId =>
-      request.retryOfOperationId;
+  String? get retryOfOperationId => request.retryOfOperationId;
 
-  String get rootOperationId =>
-      request.rootOperationId;
+  String get rootOperationId => request.rootOperationId;
 
   int get retryAttempt => request.retryAttempt;
 
@@ -794,33 +751,25 @@ class OperationSnapshot {
       status == OperationStatus.requiresRecovery ||
       (result?.requiresRecovery ?? false);
 
-  bool get isInterrupted =>
-      status == OperationStatus.interrupted;
+  bool get isInterrupted => status == OperationStatus.interrupted;
 
-  bool get needsAttention =>
-      requiresRecovery || isInterrupted;
+  bool get needsAttention => requiresRecovery || isInterrupted;
 
-  bool get hasRecoveryRecords =>
-      result?.recoveryRecordIds.isNotEmpty ?? false;
+  bool get hasRecoveryRecords => result?.recoveryRecordIds.isNotEmpty ?? false;
 
-  List<String> get recoveryRecordIds =>
-      result?.recoveryRecordIds ?? const [];
+  List<String> get recoveryRecordIds => result?.recoveryRecordIds ?? const [];
 
   bool get canReviewRecovery =>
-      isTerminal &&
-      (needsAttention || hasRecoveryRecords);
+      isTerminal && (needsAttention || hasRecoveryRecords);
 
   List<OperationFailure> get unresolvedRetryableFailures =>
       result?.unresolvedRetryableFailures ?? const [];
 
-  int get unresolvedRetryableFailureCount =>
-      unresolvedRetryableFailures.length;
+  int get unresolvedRetryableFailureCount => unresolvedRetryableFailures.length;
 
-  bool get hasResolvedRetries =>
-      result?.hasResolvedRetries ?? false;
+  bool get hasResolvedRetries => result?.hasResolvedRetries ?? false;
 
-  int get resolvedRetrySourceCount =>
-      result?.resolvedRetrySourceCount ?? 0;
+  int get resolvedRetrySourceCount => result?.resolvedRetrySourceCount ?? 0;
 
   bool get allRetryableFailuresResolved =>
       result?.allRetryableFailuresResolved ?? false;
@@ -831,16 +780,13 @@ class OperationSnapshot {
       !hasRecoveryRecords &&
       unresolvedRetryableFailures.isNotEmpty;
 
-  bool get canRemoveFromHistory =>
-      isTerminal && !needsAttention;
+  bool get canRemoveFromHistory => isTerminal && !needsAttention;
 
   bool get canPause =>
-      capabilities.supportsPause &&
-      status == OperationStatus.running;
+      capabilities.supportsPause && status == OperationStatus.running;
 
   bool get canResume =>
-      capabilities.supportsPause &&
-      status == OperationStatus.paused;
+      capabilities.supportsPause && status == OperationStatus.paused;
 
   bool get canCancel =>
       status == OperationStatus.queued ||
@@ -865,8 +811,7 @@ class OperationSnapshot {
       );
     }
 
-    final updatedResult =
-        currentResult.withResolvedRetrySources(
+    final updatedResult = currentResult.withResolvedRetrySources(
       sources,
     );
 
@@ -899,9 +844,7 @@ class OperationSnapshot {
     if (finished != null) {
       final duration = finished.difference(started);
 
-      return duration.isNegative
-          ? Duration.zero
-          : duration;
+      return duration.isNegative ? Duration.zero : duration;
     }
 
     return progress.elapsed;
