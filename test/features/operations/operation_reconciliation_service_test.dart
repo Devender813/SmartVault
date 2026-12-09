@@ -7,16 +7,36 @@ import 'package:smartvault/features/operations/operation_recovery_journal.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('uninitialized recovery journal cannot authorize cleanup', () {
-    final journal = OperationRecoveryJournal.instance;
+  group('Startup reconciliation safety', () {
+    test(
+      'rejects reconciliation with an uninitialized recovery journal',
+      () {
+        final journal = OperationRecoveryJournal.instance;
 
-    expect(journal.isInitialized, isFalse);
+        expect(
+          journal.isInitialized,
+          isFalse,
+        );
 
-    final result = OperationReconciliationService.reconcile(
-      operations: <OperationSnapshot>[],
-      journal: journal,
+        expect(
+          () => OperationReconciliationService.reconcile(
+            operations: <OperationSnapshot>[],
+            journal: journal,
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              contains('recovery journal'),
+            ),
+          ),
+        );
+
+        expect(
+          journal.isInitialized,
+          isFalse,
+        );
+      },
     );
-
-    expect(result.requiresInspection, isTrue);
   });
 }
