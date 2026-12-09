@@ -1,10 +1,17 @@
+
 import 'package:flutter/material.dart';
 import 'package:saf/saf.dart';
 
-import 'android_file_details.dart';
-import 'android_file_operations_service.dart';
+import '../../main.dart';
 
-class AndroidFileActionMenu extends StatelessWidget {
+import '../operations/operation_center_screen.dart';
+import '../operations/operation_models.dart';
+import '../operations/operation_path_utils.dart';
+
+import 'android_file_details.dart';
+import 'android_storage_service.dart';
+
+class AndroidFileActionMenu extends StatefulWidget {
   final SafDocumentFile entry;
   final VoidCallback onChanged;
 
@@ -14,213 +21,646 @@ class AndroidFileActionMenu extends StatelessWidget {
     required this.onChanged,
   });
 
-  Future<void> _rename(BuildContext context) async {
-    final controller = TextEditingController(text: entry.name);
+  @override
+  State<AndroidFileActionMenu> createState() =>
+      _AndroidFileActionMenuState();
+}
 
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
-        title: const Text('Rename'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Enter new name',
-          ),
+class _AndroidFileActionMenuState
+    extends State<AndroidFileActionMenu> {
+  static const _surface = Color(0xFF1B1C24);
+  static const _primary = Color(0xFF927CFF);
+  static const _accent = Color(0xFFAA96FF);
+  static const _muted = Color(0xFFAAA8B8);
+  static const _danger = Color(0xFFFF7474);
+
+  final Saf _saf = Saf();
+
+  bool _busy = false;
+
+  SafDocumentFile get entry => widget.entry;
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor:
+              const Color(0xFF292A35),
+          content: Text(message),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, controller.text.trim());
-            },
-            child: const Text('Rename'),
-          ),
-        ],
-      ),
+      );
+  }
+
+  bool _managerAvailable() {
+    if (!mounted) return false;
+
+    final manager =
+        OperationManagerScope.read(context);
+
+    if (!manager.isInitialized) {
+      _showMessage(
+        'Operation Manager is not ready.',
+      );
+
+      return false;
+    }
+
+    if (manager.isPersistenceBlocked) {
+      _showMessage(
+        'Operation history requires attention. '
+        'New operations are unavailable.',
+      );
+
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> _runPreparation(
+    Future<void> Function() action,
+  ) async {
+    if (!mounted || _busy) return;
+
+    setState(() {
+      _busy = true;
+    });
+
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        _showMessage(
+          'Unable to prepare operation: $error',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  OperationItem _toOperationItem(
+    SafDocumentFile selectedEntry,
+  ) {
+    final uri = Uri.tryParse(
+      selectedEntry.uri,
     );
 
-    controller.dispose();
+    if (uri == null ||
+        uri.scheme != 'content' ||
+        uri.authority.isEmpty) {
+      throw ArgumentError(
+        'Invalid Android document URI.',
+      );
+    }
 
-    if (!context.mounted ||
-        newName == null ||
-        newName.isEmpty ||
-        newName == entry.name) {
+    return OperationItem(
+      source: selectedEntry.uri,
+      name: selectedEntry.name,
+      isDirectory: selectedEntry.isDir,
+      sizeBytes: selectedEntry.isDir ||
+              selectedEntry.length < 0
+          ? null
+          : selectedEntry.length,
+    );
+  }
+
+  bool _enqueueOperation({
+    required OperationType type,
+    required OperationItem item,
+    String? destination,
+    String? newName,
+  }) {
+    if (!mounted || !_managerAvailable()) {
+      return false;
+    }
+
+    final manager =
+        OperationManagerScope.read(context);
+
+    final navigator = Navigator.of(context);
+    final messenger =
+        ScaffoldMessenger.of(context);
+
+    try {
+      final request = OperationRequest(
+        id: manager.generateId(),
+        type: type,
+        backend: OperationBackend.androidSaf,
+        items: [item],
+        destination: destination,
+        newName: newName,
+        conflictPolicy:
+            OperationConflictPolicy.ask,
+      );
+
+      manager.enqueue(request);
+
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            backgroundColor:
+                const Color(0xFF292A35),
+            content: Text(
+              '${request.title} added '
+              'to Operation Center.',
+            ),
+            action: SnackBarAction(
+              label: 'View',
+              textColor: _accent,
+              onPressed: () {
+                if (!navigator.mounted) return;
+
+                navigator.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const OperationCenterScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+      return true;
+    } catch (error) {
+      _showMessage(
+        'Could not queue operation: $error',
+      );
+
+      return false;
+    }
+  }
+
+  String? _validateName(String? value) {
+    final name = value?.trim() ?? '';
+
+    try {
+      OperationPathUtils.validateName(name);
+
+      return null;
+    } catch (_) {
+      return 'Enter a valid file or folder name.';
+    }
+  }
+
+  Future<void> _rename() async {
+    if (_busy || !_managerAvailable()) {
       return;
     }
 
-    try {
-      await AndroidFileOperationsService.rename(
-        uri: entry.uri,
-        newName: newName,
+    final selectedEntry = entry;
+
+    await _runPreparation(() async {
+      final formKey = GlobalKey<FormState>();
+
+      String enteredName = selectedEntry.name;
+
+      final newName = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          void submit() {
+            if (formKey.currentState?.validate() !=
+                true) {
+              return;
+            }
+
+            Navigator.pop(
+              dialogContext,
+              enteredName.trim(),
+            );
+          }
+
+          return AlertDialog(
+            backgroundColor: _surface,
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(20),
+            ),
+            title: const Row(
+              children: [
+                Icon(
+                  Icons.edit_rounded,
+                  color: _accent,
+                ),
+                SizedBox(width: 10),
+                Text('Rename item'),
+              ],
+            ),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Enter a new name for this item.',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    initialValue: selectedEntry.name,
+                    autofocus: true,
+                    validator: _validateName,
+                    onChanged: (value) {
+                      enteredName = value;
+                    },
+                    onFieldSubmitted: (_) =>
+                        submit(),
+                    decoration: InputDecoration(
+                      labelText: 'New name',
+                      filled: true,
+                      fillColor:
+                          const Color(0xFF24252E),
+                      border: OutlineInputBorder(
+                        borderRadius:
+                            BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: submit,
+                child: const Text('Rename'),
+              ),
+            ],
+          );
+        },
       );
 
-      if (!context.mounted) return;
-      onChanged();
-    } catch (error) {
-      if (context.mounted) {
-        _showError(context, error);
+      if (!mounted ||
+          newName == null ||
+          newName.isEmpty ||
+          newName == selectedEntry.name) {
+        return;
       }
-    }
+
+      _enqueueOperation(
+        type: OperationType.rename,
+        item: _toOperationItem(selectedEntry),
+        newName: newName,
+      );
+    });
   }
 
-  Future<void> _delete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
-        title: const Text('Delete item?'),
-        content: Text(
-          'Are you sure you want to delete "${entry.name}"? '
-          'This action cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.redAccent,
+  Future<void> _delete() async {
+    if (_busy || !_managerAvailable()) {
+      return;
+    }
+
+    final selectedEntry = entry;
+
+    await _runPreparation(() async {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: _surface,
+            shape: RoundedRectangleBorder(
+              borderRadius:
+                  BorderRadius.circular(20),
             ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
+            title: const Row(
+              children: [
+                Icon(
+                  Icons.delete_outline_rounded,
+                  color: _danger,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text('Delete item?'),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'The following item will be '
+                    'permanently deleted:',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color:
+                          const Color(0xFF29232B),
+                      borderRadius:
+                          BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _danger.withValues(
+                          alpha: 0.15,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          selectedEntry.isDir
+                              ? Icons.folder_rounded
+                              : Icons.insert_drive_file_rounded,
+                          color: _danger,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            selectedEntry.name,
+                            maxLines: 3,
+                            overflow:
+                                TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight:
+                                  FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (selectedEntry.isDir) ...[
+                    const SizedBox(height: 14),
+                    const Text(
+                      'All files and subfolders '
+                      'inside this folder will '
+                      'also be deleted.',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  const Text(
+                    'This action cannot be undone.',
+                    style: TextStyle(
+                      color: _danger,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  false,
+                ),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _danger,
+                  foregroundColor: Colors.black,
+                ),
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  true,
+                ),
+                child: const Text('Delete'),
+              ),
+            ],
+          );
+        },
+      );
 
-    if (confirmed != true || !context.mounted) return;
-
-    try {
-      await AndroidFileOperationsService.delete(uri: entry.uri);
-
-      if (!context.mounted) return;
-      onChanged();
-    } catch (error) {
-      if (context.mounted) {
-        _showError(context, error);
+      if (!mounted || confirmed != true) {
+        return;
       }
-    }
+
+      _enqueueOperation(
+        type: OperationType.delete,
+        item: _toOperationItem(selectedEntry),
+      );
+    });
   }
 
-  Future<void> _copyOrMove(
-    BuildContext context, {
+  Future<void> _copyOrMove({
     required bool move,
   }) async {
-    try {
-      final saf = Saf();
+    if (_busy || !_managerAvailable()) {
+      return;
+    }
 
-      final destination = await saf.pickDirectory(
+    final selectedEntry = entry;
+
+    await _runPreparation(() async {
+      final item =
+          _toOperationItem(selectedEntry);
+
+      final destination =
+          await _saf.pickDirectory(
         writePermission: true,
         persistablePermission: true,
       );
 
-      if (destination == null || !context.mounted) return;
-
-      if (move) {
-        await AndroidFileOperationsService.move(
-          sourceUri: entry.uri,
-          destinationFolderUri: destination.uri,
-        );
-      } else {
-        await AndroidFileOperationsService.copy(
-          sourceUri: entry.uri,
-          destinationFolderUri: destination.uri,
-        );
+      if (!mounted || destination == null) {
+        return;
       }
 
-      if (!context.mounted) return;
+      final destinationUri = destination.uri;
 
-      onChanged();
+      final parsedUri =
+          Uri.tryParse(destinationUri);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(move ? 'Item moved.' : 'Item copied.'),
-        ),
+      if (parsedUri == null ||
+          parsedUri.scheme != 'content' ||
+          parsedUri.authority.isEmpty) {
+        _showMessage(
+          'Invalid destination folder.',
+        );
+
+        return;
+      }
+
+      if (destinationUri == item.source) {
+        _showMessage(
+          'An item cannot be transferred '
+          'into itself.',
+        );
+
+        return;
+      }
+
+      await AndroidStorageService
+          .ensureAccessibleFolder(
+        destinationUri,
       );
-    } catch (error) {
-      if (context.mounted) {
-        _showError(context, error);
-      }
-    }
+
+      if (!mounted) return;
+
+      _enqueueOperation(
+        type: move
+            ? OperationType.move
+            : OperationType.copy,
+        item: item,
+        destination: destinationUri,
+      );
+    });
   }
 
-  void _showError(BuildContext context, Object error) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Operation failed: $error'),
+  void _showProperties() {
+    if (!mounted || _busy) return;
+
+    AndroidFileDetails.show(
+      context,
+      entry,
+    );
+  }
+
+  PopupMenuItem<String> _buildMenuItem({
+    required String value,
+    required IconData icon,
+    required String label,
+    bool enabled = true,
+    bool isDestructive = false,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      enabled: enabled,
+      child: _MenuItem(
+        icon: icon,
+        label: label,
+        enabled: enabled,
+        isDestructive: isDestructive,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final manager =
+        OperationManagerScope.maybeOf(context);
+
+    final canModify =
+        !_busy &&
+        manager != null &&
+        manager.isInitialized &&
+        !manager.isPersistenceBlocked;
+
     return PopupMenuButton<String>(
-      icon: const Icon(
-        Icons.more_vert_rounded,
-        color: Colors.white54,
-      ),
+      tooltip: _busy
+          ? 'Preparing operation...'
+          : 'File actions',
+      enabled: !_busy,
       color: const Color(0xFF242530),
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.circular(14),
+        side: BorderSide(
+          color: Colors.white.withValues(
+            alpha: 0.06,
+          ),
+        ),
+      ),
+      icon: _busy
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: _accent,
+              ),
+            )
+          : const Icon(
+              Icons.more_vert_rounded,
+              color: Colors.white54,
+            ),
       onSelected: (value) {
+        if (_busy) return;
+
         switch (value) {
           case 'properties':
-            AndroidFileDetails.show(context, entry);
+            _showProperties();
             break;
+
           case 'rename':
-            _rename(context);
+            _rename();
             break;
-          case 'delete':
-            _delete(context);
-            break;
+
           case 'copy':
-            _copyOrMove(context, move: false);
+            _copyOrMove(move: false);
             break;
+
           case 'move':
-            _copyOrMove(context, move: true);
+            _copyOrMove(move: true);
+            break;
+
+          case 'delete':
+            _delete();
             break;
         }
       },
       itemBuilder: (context) => [
-        const PopupMenuItem(
+        _buildMenuItem(
           value: 'properties',
-          child: _MenuItem(
-            icon: Icons.info_outline_rounded,
-            label: 'Properties',
-          ),
+          icon: Icons.info_outline_rounded,
+          label: 'Properties',
         ),
-        const PopupMenuItem(
+        const PopupMenuDivider(),
+        _buildMenuItem(
           value: 'rename',
-          child: _MenuItem(
-            icon: Icons.edit_rounded,
-            label: 'Rename',
-          ),
+          icon: Icons.edit_rounded,
+          label: 'Rename',
+          enabled: canModify,
         ),
-        const PopupMenuItem(
+        _buildMenuItem(
           value: 'copy',
-          child: _MenuItem(
-            icon: Icons.copy_rounded,
-            label: 'Copy to',
-          ),
+          icon: Icons.copy_rounded,
+          label: 'Copy to',
+          enabled: canModify,
         ),
-        PopupMenuItem(
+        _buildMenuItem(
           value: 'move',
-          child: _MenuItem(
-            icon: Icons.drive_file_move,
-            label: 'Move to',
-          ),
+          icon: Icons.drive_file_move,
+          label: 'Move to',
+          enabled: canModify,
         ),
-        const PopupMenuItem(
+        const PopupMenuDivider(),
+        _buildMenuItem(
           value: 'delete',
-          child: _MenuItem(
-            icon: Icons.delete_outline_rounded,
-            label: 'Delete',
-            isDestructive: true,
-          ),
+          icon: Icons.delete_outline_rounded,
+          label: 'Delete',
+          enabled: canModify,
+          isDestructive: true,
         ),
       ],
     );
@@ -230,25 +670,46 @@ class AndroidFileActionMenu extends StatelessWidget {
 class _MenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
+  final bool enabled;
   final bool isDestructive;
 
   const _MenuItem({
     required this.icon,
     required this.label,
+    this.enabled = true,
     this.isDestructive = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = isDestructive ? Colors.redAccent : Colors.white70;
+    final Color color;
+
+    if (!enabled) {
+      color = Colors.white30;
+    } else if (isDestructive) {
+      color = const Color(0xFFFF7474);
+    } else {
+      color = const Color(0xFFAA96FF);
+    }
 
     return Row(
       children: [
-        Icon(icon, size: 19, color: color),
+        Icon(
+          icon,
+          size: 19,
+          color: color,
+        ),
         const SizedBox(width: 12),
-        Text(
-          label,
-          style: TextStyle(color: color, fontSize: 13),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: !enabled || isDestructive
+                  ? color
+                  : Colors.white70,
+              fontSize: 13,
+            ),
+          ),
         ),
       ],
     );
