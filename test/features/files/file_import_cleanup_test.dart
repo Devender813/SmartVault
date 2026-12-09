@@ -1,70 +1,126 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'package:smartvault/features/files/file_import_service.dart';
 import 'package:smartvault/features/operations/operation_models.dart';
 import 'package:smartvault/features/operations/operation_path_utils.dart';
 import 'package:smartvault/features/operations/operation_recovery_journal.dart';
 
+class _TestPathProvider extends PathProviderPlatform {
+  final String supportPath;
+  final String documentsPath;
+
+  _TestPathProvider({
+    required this.supportPath,
+    required this.documentsPath,
+  });
+
+  @override
+  Future<String?> getApplicationSupportPath() async {
+    return supportPath;
+  }
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async {
+    return documentsPath;
+  }
+
+  @override
+  Future<String?> getTemporaryPath() async {
+    return supportPath;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  const pathProviderChannel = MethodChannel(
-    'plugins.flutter.io/path_provider',
-  );
 
   late Directory testRoot;
   late Directory supportDirectory;
   late Directory documentsDirectory;
   late Directory stagingDirectory;
 
-  var batchCounter = 0;
+  late PathProviderPlatform originalPathProvider;
+
+  final journal = OperationRecoveryJournal.instance;
+
+  String join(String parent, String name) {
+    return OperationPathUtils.join(parent, name);
+  }
 
   setUpAll(() async {
-    testRoot = await Directory.systemTemp.createTemp(
-      'smartvault_cleanup_test_',
+    originalPathProvider = PathProviderPlatform.instance;
+
+    final temporaryRoot =
+        await Directory.systemTemp.createTemp(
+      'smartvault_import_cleanup_test_',
+    );
+
+    testRoot = Directory(
+      await temporaryRoot.resolveSymbolicLinks(),
     );
 
     supportDirectory = await Directory(
-      OperationPathUtils.join(testRoot.path, 'support'),
+      join(testRoot.path, 'support'),
     ).create();
 
     documentsDirectory = await Directory(
-      OperationPathUtils.join(testRoot.path, 'documents'),
+      join(testRoot.path, 'documents'),
     ).create();
 
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      pathProviderChannel,
-      (call) async {
-        switch (call.method) {
-          case 'getApplicationSupportDirectory':
-            return supportDirectory.path;
-
-          case 'getApplicationDocumentsDirectory':
-            return documentsDirectory.path;
-
-          default:
-            throw MissingPluginException(
-              'Unsupported method: ${call.method}',
-            );
-        }
-      },
+    PathProviderPlatform.instance = _TestPathProvider(
+      supportPath: supportDirectory.path,
+      documentsPath: documentsDirectory.path,
     );
 
-    stagingDirectory = await FileImportService.getStagingDirectory();
+    stagingDirectory =
+        await FileImportService.getStagingDirectory();
 
-    await OperationRecoveryJournal.instance.initialize();
+    final importDirectory =
+        await FileImportService.getImportDirectory();
+
+    expect(
+      OperationPathUtils.samePath(
+        stagingDirectory.path,
+        join(
+          supportDirectory.path,
+          'import_staging',
+        ),
+      ),
+      isTrue,
+      reason: 'Tests must use isolated staging storage.',
+    );
+
+    expect(
+      OperationPathUtils.samePath(
+        importDirectory.path,
+        join(
+          documentsDirectory.path,
+          'Imported Files',
+        ),
+      ),
+      isTrue,
+      reason: 'Tests must use isolated import storage.',
+    );
+
+    await journal.initialize();
+
+    expect(
+      journal.isInitialized,
+      isTrue,
+    );
+
+    expect(
+      journal.isWriteBlocked,
+      isFalse,
+    );
   });
 
   tearDownAll(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      pathProviderChannel,
-      null,
-    );
+    PathProviderPlatform.instance = originalPathProvider;
 
     if (await testRoot.exists()) {
       await testRoot.delete(recursive: true);
@@ -73,261 +129,498 @@ void main() {
 
   Future<OperationItem> createPreparedItem({
     String name = 'sample.txt',
-    String content = 'SmartVault test data',
+    List<int> bytes = const [1, 2, 3, 4, 5],
+    Directory? workspace,
+    int index = 0,
   }) async {
-    batchCounter++;
+    final targetWorkspace = workspace ??
+        await stagingDirectory.createTemp(
+          'batch_test_',
+        );
 
-    final workspace = await Directory(
-      OperationPathUtils.join(
-        stagingDirectory.path,
-        'batch_test_$batchCounter',
+    final itemDirectory = Directory(
+      join(
+        targetWorkspace.path,
+        'item_$index',
       ),
-    ).create();
+    );
 
-    final itemDirectory = await Directory(
-      OperationPathUtils.join(
-        workspace.path,
-        'item_0',
-      ),
-    ).create();
+    await itemDirectory.create(
+      recursive: true,
+    );
 
     final file = File(
-      OperationPathUtils.join(
+      join(
         itemDirectory.path,
         name,
       ),
     );
 
-    await file.writeAsString(content);
+    await file.writeAsBytes(
+      bytes,
+      flush: true,
+    );
+
+    final resolvedPath =
+        await file.resolveSymbolicLinks();
 
     return OperationItem(
-      source: file.path,
+      source: resolvedPath,
       name: name,
       isDirectory: false,
-      sizeBytes: await file.length(),
+      sizeBytes: bytes.length,
     );
   }
 
   Future<ImportCleanupResult> cleanup(
-    Iterable<OperationItem> items, {
+    Iterable<OperationItem> candidates, {
     Iterable<String> protectedPaths = const [],
   }) {
     return FileImportService.cleanupPreparedItems(
-      candidates: items,
+      candidates: candidates,
       protectedPathsProvider: () => protectedPaths,
     );
   }
 
+  String describeFailures(
+    ImportCleanupResult result,
+  ) {
+    if (result.failures.isEmpty) {
+      return 'No cleanup failures reported.';
+    }
+
+    return result.failures
+        .map(
+          (failure) =>
+              '${failure.path}: ${failure.message}',
+        )
+        .join('\n');
+  }
+
+  void expectSuccessfulCleanup(
+    ImportCleanupResult result,
+  ) {
+    expect(
+      result.hasErrors,
+      isFalse,
+      reason: describeFailures(result),
+    );
+  }
+
   group('SmartVault import cleanup safety', () {
-    test('removes an explicitly selected prepared file', () async {
-      final item = await createPreparedItem();
+    test(
+      'removes an explicitly selected prepared file',
+      () async {
+        final item = await createPreparedItem();
 
-      final result = await cleanup([item]);
+        final source = File(item.source);
+        final itemDirectory = source.parent;
+        final workspace = itemDirectory.parent;
 
-      expect(result.hasErrors, isFalse);
-      expect(result.removedFiles, 1);
-      expect(result.releasedBytes, item.sizeBytes);
-      expect(await File(item.source).exists(), isFalse);
-    });
+        expect(await source.exists(), isTrue);
 
-    test('preserves a protected prepared file', () async {
-      final item = await createPreparedItem();
+        final result = await cleanup([item]);
 
-      final result = await cleanup(
-        [item],
-        protectedPaths: [item.source],
-      );
+        expectSuccessfulCleanup(result);
 
-      expect(result.hasErrors, isFalse);
-      expect(result.protectedFiles, 1);
-      expect(result.removedFiles, 0);
-      expect(await File(item.source).exists(), isTrue);
-    });
+        expect(result.removedFiles, 1);
+        expect(result.releasedBytes, item.sizeBytes);
+        expect(result.protectedFiles, 0);
+        expect(result.missingFiles, 0);
 
-    test('preserves files inside a protected workspace', () async {
-      final item = await createPreparedItem();
+        expect(await source.exists(), isFalse);
+        expect(
+          await itemDirectory.exists(),
+          isFalse,
+        );
+        expect(await workspace.exists(), isFalse);
+      },
+    );
 
-      final workspace = File(item.source).parent.parent;
+    test(
+      'preserves a protected prepared file',
+      () async {
+        final item = await createPreparedItem();
 
-      final result = await cleanup(
-        [item],
-        protectedPaths: [workspace.path],
-      );
+        final result = await cleanup(
+          [item],
+          protectedPaths: [item.source],
+        );
 
-      expect(result.protectedFiles, 1);
-      expect(result.removedFiles, 0);
-      expect(await File(item.source).exists(), isTrue);
-    });
+        expectSuccessfulCleanup(result);
 
-    test('handles an already missing prepared file', () async {
-      final item = await createPreparedItem();
+        expect(result.removedFiles, 0);
+        expect(result.protectedFiles, 1);
 
-      await File(item.source).delete();
+        expect(
+          await File(item.source).exists(),
+          isTrue,
+        );
 
-      final result = await cleanup([item]);
+        expect(
+          await File(item.source).readAsBytes(),
+          orderedEquals([1, 2, 3, 4, 5]),
+        );
+      },
+    );
 
-      expect(result.hasErrors, isFalse);
-      expect(result.missingFiles, 1);
-      expect(result.removedFiles, 0);
-    });
+    test(
+      'preserves files inside a protected workspace',
+      () async {
+        final item = await createPreparedItem();
 
-    test('does not process duplicate candidates twice', () async {
-      final item = await createPreparedItem();
+        final workspace =
+            File(item.source).parent.parent;
 
-      final result = await cleanup([
-        item,
-        item,
-        item,
-      ]);
+        final result = await cleanup(
+          [item],
+          protectedPaths: [workspace.path],
+        );
 
-      expect(result.hasErrors, isFalse);
-      expect(result.removedFiles, 1);
-      expect(result.missingFiles, 0);
-    });
+        expectSuccessfulCleanup(result);
 
-    test('rejects files outside import staging', () async {
-      final file = File(
-        OperationPathUtils.join(
-          documentsDirectory.path,
-          'important.txt',
-        ),
-      );
+        expect(result.removedFiles, 0);
+        expect(result.protectedFiles, 1);
 
-      await file.writeAsString('Important user data');
+        expect(
+          await File(item.source).exists(),
+          isTrue,
+        );
 
-      final item = OperationItem(
-        source: file.path,
-        name: 'important.txt',
-        isDirectory: false,
-        sizeBytes: await file.length(),
-      );
+        expect(await workspace.exists(), isTrue);
+      },
+    );
 
-      final result = await cleanup([item]);
+    test(
+      'handles an already missing prepared file',
+      () async {
+        final item = await createPreparedItem();
 
-      expect(result.hasErrors, isTrue);
-      expect(result.removedFiles, 0);
-      expect(await file.exists(), isTrue);
-      expect(
-        await file.readAsString(),
-        'Important user data',
-      );
-    });
+        final source = File(item.source);
 
-    test('rejects directory cleanup candidates', () async {
-      final item = await createPreparedItem();
+        await source.delete();
 
-      final directory = File(item.source).parent;
+        final result = await cleanup([item]);
 
-      final directoryItem = OperationItem(
-        source: directory.path,
-        name: OperationPathUtils.basename(directory.path),
-        isDirectory: true,
-      );
+        expectSuccessfulCleanup(result);
 
-      final result = await cleanup([directoryItem]);
+        expect(result.removedFiles, 0);
+        expect(result.missingFiles, 1);
+        expect(result.protectedFiles, 0);
+        expect(result.releasedBytes, 0);
+      },
+    );
 
-      expect(result.hasErrors, isTrue);
-      expect(result.removedFiles, 0);
-      expect(await directory.exists(), isTrue);
-      expect(await File(item.source).exists(), isTrue);
-    });
+    test(
+      'does not process duplicate candidates twice',
+      () async {
+        final item = await createPreparedItem();
 
-    test('preserves unrelated files in the same directory', () async {
-      final item = await createPreparedItem();
+        final result = await cleanup(
+          [item, item, item],
+        );
 
-      final directory = File(item.source).parent;
+        expectSuccessfulCleanup(result);
 
-      final unrelatedFile = File(
-        OperationPathUtils.join(
-          directory.path,
-          'preserve.txt',
-        ),
-      );
+        expect(result.removedFiles, 1);
+        expect(result.missingFiles, 0);
+        expect(result.processedFiles, 1);
 
-      await unrelatedFile.writeAsString(
-        'Do not delete this file',
-      );
+        expect(
+          await File(item.source).exists(),
+          isFalse,
+        );
+      },
+    );
 
-      final result = await cleanup([item]);
+    test(
+      'rejects files outside the staging directory',
+      () async {
+        final outsideFile = File(
+          join(
+            testRoot.path,
+            'outside.txt',
+          ),
+        );
 
-      expect(result.hasErrors, isFalse);
-      expect(result.removedFiles, 1);
-      expect(await File(item.source).exists(), isFalse);
-      expect(await unrelatedFile.exists(), isTrue);
-      expect(await directory.exists(), isTrue);
-    });
+        await outsideFile.writeAsBytes(
+          [10, 20, 30],
+          flush: true,
+        );
 
-    test('rejects a prepared file whose size changed', () async {
-      final item = await createPreparedItem();
+        final item = OperationItem(
+          source: outsideFile.path,
+          name: 'outside.txt',
+          isDirectory: false,
+          sizeBytes: 3,
+        );
 
-      await File(item.source).writeAsString(
-        'Modified data with a different file size',
-      );
+        final result = await cleanup([item]);
 
-      final result = await cleanup([item]);
+        expect(result.hasErrors, isTrue);
+        expect(result.removedFiles, 0);
+        expect(result.failures, hasLength(1));
 
-      expect(result.hasErrors, isTrue);
-      expect(result.removedFiles, 0);
-      expect(await File(item.source).exists(), isTrue);
-    });
+        expect(
+          await outsideFile.exists(),
+          isTrue,
+        );
 
-    test('preserves prepared files not selected for cleanup', () async {
-      final successfulItem = await createPreparedItem(
-        name: 'successful.txt',
-      );
+        expect(
+          await outsideFile.readAsBytes(),
+          orderedEquals([10, 20, 30]),
+        );
+      },
+    );
 
-      final retainedItem = await createPreparedItem(
-        name: 'failed.txt',
-      );
+    test(
+      'rejects directory cleanup candidates',
+      () async {
+        final item = await createPreparedItem();
 
-      final result = await cleanup([successfulItem]);
+        final source = File(item.source);
+        final directory = source.parent;
 
-      expect(result.hasErrors, isFalse);
-      expect(result.removedFiles, 1);
-      expect(
-        await File(successfulItem.source).exists(),
-        isFalse,
-      );
-      expect(
-        await File(retainedItem.source).exists(),
-        isTrue,
-      );
-    });
+        final directoryItem = OperationItem(
+          source: directory.path,
+          name: 'item_0',
+          isDirectory: true,
+        );
 
-    test('handles an empty cleanup candidate list', () async {
-      final result = await cleanup([]);
+        final result = await cleanup(
+          [directoryItem],
+        );
 
-      expect(result.hasErrors, isFalse);
-      expect(result.removedFiles, 0);
-      expect(result.missingFiles, 0);
-      expect(result.protectedFiles, 0);
-      expect(result.releasedBytes, 0);
-    });
+        expect(result.hasErrors, isTrue);
+        expect(result.removedFiles, 0);
 
-    test('reports invalid candidates without deleting valid data', () async {
-      final item = await createPreparedItem();
+        expect(await directory.exists(), isTrue);
+        expect(await source.exists(), isTrue);
+      },
+    );
 
-      final invalidItem = OperationItem(
-        source: item.source,
-        name: 'incorrect_name.txt',
-        isDirectory: false,
-        sizeBytes: item.sizeBytes,
-      );
+    test(
+      'preserves unrelated files in the same directory',
+      () async {
+        final item = await createPreparedItem();
 
-      final result = await cleanup([invalidItem]);
+        final source = File(item.source);
 
-      expect(result.hasErrors, isTrue);
-      expect(result.failures, hasLength(1));
-      expect(result.removedFiles, 0);
-      expect(await File(item.source).exists(), isTrue);
-    });
+        final unrelatedFile = File(
+          join(
+            source.parent.path,
+            'unrelated.txt',
+          ),
+        );
 
-    test('releases cleanup lock after completion', () async {
-      final item = await createPreparedItem();
+        await unrelatedFile.writeAsBytes(
+          [7, 8, 9],
+          flush: true,
+        );
 
-      await cleanup([item]);
+        final result = await cleanup([item]);
 
-      expect(FileImportService.isCleanupRunning, isFalse);
-    });
+        expectSuccessfulCleanup(result);
+
+        expect(result.removedFiles, 1);
+        expect(await source.exists(), isFalse);
+
+        expect(
+          await unrelatedFile.exists(),
+          isTrue,
+        );
+
+        expect(
+          await unrelatedFile.readAsBytes(),
+          orderedEquals([7, 8, 9]),
+        );
+
+        expect(
+          await unrelatedFile.parent.exists(),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'rejects prepared files whose size has changed',
+      () async {
+        final item = await createPreparedItem(
+          bytes: [1, 2, 3],
+        );
+
+        final source = File(item.source);
+
+        await source.writeAsBytes(
+          [1, 2, 3, 4, 5, 6],
+          flush: true,
+        );
+
+        final result = await cleanup([item]);
+
+        expect(result.hasErrors, isTrue);
+        expect(result.removedFiles, 0);
+
+        expect(await source.exists(), isTrue);
+        expect(await source.length(), 6);
+      },
+    );
+
+    test(
+      'preserves prepared files not selected for cleanup',
+      () async {
+        final workspace =
+            await stagingDirectory.createTemp(
+          'batch_test_',
+        );
+
+        final selected = await createPreparedItem(
+          workspace: workspace,
+          index: 0,
+          name: 'selected.txt',
+        );
+
+        final retained = await createPreparedItem(
+          workspace: workspace,
+          index: 1,
+          name: 'retained.txt',
+          bytes: [11, 22, 33],
+        );
+
+        final result = await cleanup(
+          [selected],
+        );
+
+        expectSuccessfulCleanup(result);
+
+        expect(result.removedFiles, 1);
+
+        expect(
+          await File(selected.source).exists(),
+          isFalse,
+        );
+
+        expect(
+          await File(retained.source).exists(),
+          isTrue,
+        );
+
+        expect(
+          await File(retained.source).readAsBytes(),
+          orderedEquals([11, 22, 33]),
+        );
+
+        expect(await workspace.exists(), isTrue);
+      },
+    );
+
+    test(
+      'handles an empty cleanup candidate list',
+      () async {
+        final result = await cleanup(
+          <OperationItem>[],
+        );
+
+        expectSuccessfulCleanup(result);
+
+        expect(result.removedFiles, 0);
+        expect(result.missingFiles, 0);
+        expect(result.protectedFiles, 0);
+        expect(result.removedDirectories, 0);
+        expect(result.releasedBytes, 0);
+      },
+    );
+
+    test(
+      'rejects candidates with an incorrect file name',
+      () async {
+        final item = await createPreparedItem(
+          name: 'original.txt',
+        );
+
+        final incorrectItem = OperationItem(
+          source: item.source,
+          name: 'incorrect.txt',
+          isDirectory: false,
+          sizeBytes: item.sizeBytes,
+        );
+
+        final result = await cleanup(
+          [incorrectItem],
+        );
+
+        expect(result.hasErrors, isTrue);
+        expect(result.removedFiles, 0);
+
+        expect(
+          await File(item.source).exists(),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'releases the cleanup lock after processing failures',
+      () async {
+        final invalidFile = File(
+          join(
+            testRoot.path,
+            'invalid_candidate.txt',
+          ),
+        );
+
+        await invalidFile.writeAsBytes(
+          [1, 2, 3],
+          flush: true,
+        );
+
+        final invalidItem = OperationItem(
+          source: invalidFile.path,
+          name: 'invalid_candidate.txt',
+          isDirectory: false,
+          sizeBytes: 3,
+        );
+
+        final failedResult = await cleanup(
+          [invalidItem],
+        );
+
+        expect(failedResult.hasErrors, isTrue);
+
+        expect(
+          FileImportService.isCleanupRunning,
+          isFalse,
+        );
+
+        final validItem =
+            await createPreparedItem();
+
+        final successfulResult = await cleanup(
+          [validItem],
+        );
+
+        expectSuccessfulCleanup(successfulResult);
+
+        expect(
+          successfulResult.removedFiles,
+          1,
+        );
+
+        expect(
+          FileImportService.isCleanupRunning,
+          isFalse,
+        );
+
+        expect(
+          await invalidFile.exists(),
+          isTrue,
+        );
+
+        expect(
+          await File(validItem.source).exists(),
+          isFalse,
+        );
+      },
+    );
   });
 }
