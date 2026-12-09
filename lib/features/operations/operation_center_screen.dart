@@ -9,12 +9,10 @@ class OperationCenterScreen extends StatefulWidget {
   const OperationCenterScreen({super.key});
 
   @override
-  State<OperationCenterScreen> createState() =>
-      _OperationCenterScreenState();
+  State<OperationCenterScreen> createState() => _OperationCenterScreenState();
 }
 
-class _OperationCenterScreenState
-    extends State<OperationCenterScreen> {
+class _OperationCenterScreenState extends State<OperationCenterScreen> {
   int _selectedTab = 0;
 
   static const _background = Color(0xFF101116);
@@ -56,8 +54,7 @@ class _OperationCenterScreenState
           if (_selectedTab == 1)
             IconButton(
               tooltip: 'Clear eligible history',
-              onPressed: hasRemovableHistory &&
-                      !manager.isPersistenceBlocked
+              onPressed: hasRemovableHistory && !manager.isPersistenceBlocked
                   ? () => _confirmClearHistory(manager)
                   : null,
               icon: const Icon(
@@ -107,8 +104,7 @@ class _OperationCenterScreenState
                 SliverToBoxAdapter(
                   child: _buildTabs(manager),
                 ),
-                if (_selectedTab == 1 &&
-                    manager.history.isNotEmpty)
+                if (_selectedTab == 1 && manager.history.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _buildHistoryProtection(
                       manager,
@@ -137,8 +133,7 @@ class _OperationCenterScreenState
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
-                          final operation =
-                              operations[index];
+                          final operation = operations[index];
 
                           return _buildOperationCard(
                             manager,
@@ -345,11 +340,9 @@ class _OperationCenterScreenState
   Widget _buildStartupRecoveryBanner(
     OperationManager manager,
   ) {
-    final issueCount =
-        manager.startupRecoveryIssues.length;
+    final issueCount = manager.startupRecoveryIssues.length;
 
-    final orphanCount =
-        manager.orphanedRecoveryRecords.length;
+    final orphanCount = manager.orphanedRecoveryRecords.length;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -452,8 +445,7 @@ class _OperationCenterScreenState
   Widget _buildOrphanedRecoverySection(
     OperationManager manager,
   ) {
-    final records =
-        manager.orphanedRecoveryRecords;
+    final records = manager.orphanedRecoveryRecords;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -483,8 +475,7 @@ class _OperationCenterScreenState
             ),
           ),
           const SizedBox(height: 12),
-          for (final record in records)
-            _buildRecoveryRecordCard(record),
+          for (final record in records) _buildRecoveryRecordCard(record),
         ],
       ),
     );
@@ -529,9 +520,7 @@ class _OperationCenterScreenState
           const SizedBox(height: 10),
           _buildResultChip(
             record.phase.name,
-            record.isTerminal
-                ? _muted
-                : _warning,
+            record.isTerminal ? _muted : _warning,
           ),
           const SizedBox(height: 10),
           Text(
@@ -545,8 +534,7 @@ class _OperationCenterScreenState
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: () =>
-                _showRecoveryRecordDetails(record),
+            onPressed: () => _showRecoveryRecordDetails(record),
             icon: const Icon(
               Icons.info_outline,
               size: 17,
@@ -606,9 +594,7 @@ class _OperationCenterScreenState
 
     return Expanded(
       child: Material(
-        color: selected
-            ? _accent.withValues(alpha: 0.16)
-            : _surface,
+        color: selected ? _accent.withValues(alpha: 0.16) : _surface,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -629,9 +615,7 @@ class _OperationCenterScreenState
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: selected
-                        ? _accent
-                        : _muted,
+                    color: selected ? _accent : _muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -640,9 +624,7 @@ class _OperationCenterScreenState
                 Text(
                   '$count',
                   style: TextStyle(
-                    color: selected
-                        ? _accent
-                        : _muted,
+                    color: selected ? _accent : _muted,
                     fontSize: 11,
                   ),
                 ),
@@ -657,14 +639,15 @@ class _OperationCenterScreenState
   Widget _buildHistoryProtection(
     OperationManager manager,
   ) {
-    final removableCount = manager.history.where(
-      (operation) => manager.canRemoveHistoryItem(
-        operation.request.id,
-      ),
-    ).length;
+    final removableCount = manager.history
+        .where(
+          (operation) => manager.canRemoveHistoryItem(
+            operation.request.id,
+          ),
+        )
+        .length;
 
-    final protectedCount =
-        manager.history.length - removableCount;
+    final protectedCount = manager.history.length - removableCount;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -749,40 +732,33 @@ class _OperationCenterScreenState
     final request = operation.request;
     final progress = operation.progress;
 
-    final isImport =
-        request.backend == OperationBackend.fileImport;
+    final isImport = request.backend == OperationBackend.fileImport;
 
-    final statusColor =
-        _statusColor(operation.status);
+    final statusColor = _statusColor(operation.status);
 
-    final progressValue =
-        progress.byteProgress ?? progress.itemProgress;
+    final progressValue = progress.byteProgress ?? progress.itemProgress;
 
-    final isRunning =
-        operation.status == OperationStatus.running;
+    final isRunning = operation.status == OperationStatus.running;
 
     final showProgress =
-        !operation.isTerminal &&
-        operation.status != OperationStatus.queued;
+        !operation.isTerminal && operation.status != OperationStatus.queued;
 
     final isFinalizing = request.isTransfer &&
         isRunning &&
         progress.byteProgress == 1.0 &&
         progress.processedItems < progress.totalItems;
 
-    final indeterminate =
-        operation.status == OperationStatus.preparing ||
+    final indeterminate = operation.status == OperationStatus.preparing ||
         isFinalizing ||
         (progressValue == null && isRunning);
 
-    final showLiveMetrics =
-        operation.capabilities.supportsByteProgress &&
+    final showLiveMetrics = operation.capabilities.supportsByteProgress &&
         request.isTransfer &&
         isRunning &&
         !isFinalizing;
 
-    final historyProtected = operation.isTerminal &&
-        !manager.canRemoveHistoryItem(request.id);
+    final historyProtected =
+        operation.isTerminal && !manager.canRemoveHistoryItem(request.id);
 
     return Container(
       key: ValueKey(request.id),
@@ -810,8 +786,7 @@ class _OperationCenterScreenState
                   color: _accent.withValues(
                     alpha: 0.12,
                   ),
-                  borderRadius:
-                      BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   isImport
@@ -824,8 +799,7 @@ class _OperationCenterScreenState
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _operationTitle(request),
@@ -911,8 +885,7 @@ class _OperationCenterScreenState
               ],
             ),
           ],
-          if (progress.currentItem != null &&
-              !operation.isTerminal) ...[
+          if (progress.currentItem != null && !operation.isTerminal) ...[
             const SizedBox(height: 14),
             Text(
               progress.currentItem!,
@@ -930,13 +903,9 @@ class _OperationCenterScreenState
               borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(
                 minHeight: 7,
-                value: indeterminate
-                    ? null
-                    : progressValue ?? 0.0,
-                backgroundColor:
-                    const Color(0xFF292A35),
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(
+                value: indeterminate ? null : progressValue ?? 0.0,
+                backgroundColor: const Color(0xFF292A35),
+                valueColor: AlwaysStoppedAnimation<Color>(
                   statusColor,
                 ),
               ),
@@ -955,8 +924,7 @@ class _OperationCenterScreenState
                     ),
                   ),
                 ),
-                if (!indeterminate &&
-                    progressValue != null)
+                if (!indeterminate && progressValue != null)
                   Text(
                     '${(progressValue * 100).toStringAsFixed(0)}%',
                     style: TextStyle(
@@ -998,14 +966,12 @@ class _OperationCenterScreenState
             ],
           ],
           if (operation.conflict != null &&
-              operation.status ==
-                  OperationStatus.waitingForConflict)
+              operation.status == OperationStatus.waitingForConflict)
             _buildConflict(
               manager,
               operation,
             ),
-          if (operation.isTerminal)
-            _buildResultSummary(operation),
+          if (operation.isTerminal) _buildResultSummary(operation),
           if (operation.needsAttention)
             _buildWarning(
               'Inspect the affected source, destination '
@@ -1133,8 +1099,7 @@ class _OperationCenterScreenState
             'Retry ${operation.unresolvedRetryableFailureCount}',
           ),
         ),
-      if (operation.canReviewRecovery ||
-          operation.needsAttention)
+      if (operation.canReviewRecovery || operation.needsAttention)
         OutlinedButton.icon(
           onPressed: () => _showOperationDetails(
             manager,
@@ -1150,8 +1115,7 @@ class _OperationCenterScreenState
         TextButton.icon(
           onPressed: () {
             try {
-              final removed =
-                  manager.removeHistoryItem(id);
+              final removed = manager.removeHistoryItem(id);
 
               if (!removed) {
                 _showMessage(
@@ -1243,11 +1207,9 @@ class _OperationCenterScreenState
     }
 
     return switch (backend) {
-      OperationBackend.androidSaf =>
-        policy == OperationConflictPolicy.skip,
-      OperationBackend.fileImport =>
-        policy == OperationConflictPolicy.skip ||
-            policy == OperationConflictPolicy.keepBoth,
+      OperationBackend.androidSaf => policy == OperationConflictPolicy.skip,
+      OperationBackend.fileImport => policy == OperationConflictPolicy.skip ||
+          policy == OperationConflictPolicy.keepBoth,
       OperationBackend.windows ||
       OperationBackend.androidSharedStorage =>
         policy == OperationConflictPolicy.skip ||
@@ -1263,11 +1225,9 @@ class _OperationCenterScreenState
     final conflict = operation.conflict!;
     final backend = operation.request.backend;
 
-    final isSaf =
-        backend == OperationBackend.androidSaf;
+    final isSaf = backend == OperationBackend.androidSaf;
 
-    final isImport =
-        backend == OperationBackend.fileImport;
+    final isImport = backend == OperationBackend.fileImport;
 
     final supportsKeepBoth = _supportsConflictPolicy(
       backend,
@@ -1410,21 +1370,16 @@ class _OperationCenterScreenState
             return AlertDialog(
               title: Text(
                 switch (policy) {
-                  OperationConflictPolicy.skip =>
-                    'Skip existing item?',
-                  OperationConflictPolicy.keepBoth =>
-                    'Keep both items?',
-                  OperationConflictPolicy.replace =>
-                    'Replace existing item?',
-                  OperationConflictPolicy.ask =>
-                    'Resolve conflict',
+                  OperationConflictPolicy.skip => 'Skip existing item?',
+                  OperationConflictPolicy.keepBoth => 'Keep both items?',
+                  OperationConflictPolicy.replace => 'Replace existing item?',
+                  OperationConflictPolicy.ask => 'Resolve conflict',
                 },
               ),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       switch (policy) {
@@ -1470,20 +1425,17 @@ class _OperationCenterScreenState
               ),
               actions: [
                 TextButton(
-                  onPressed: () =>
-                      Navigator.pop(context, false),
+                  onPressed: () => Navigator.pop(context, false),
                   child: const Text('Back'),
                 ),
                 FilledButton(
-                  onPressed: () =>
-                      Navigator.pop(context, true),
-                  style:
-                      policy == OperationConflictPolicy.replace
-                          ? FilledButton.styleFrom(
-                              backgroundColor: _error,
-                              foregroundColor: Colors.black,
-                            )
-                          : null,
+                  onPressed: () => Navigator.pop(context, true),
+                  style: policy == OperationConflictPolicy.replace
+                      ? FilledButton.styleFrom(
+                          backgroundColor: _error,
+                          foregroundColor: Colors.black,
+                        )
+                      : null,
                   child: const Text('Confirm'),
                 ),
               ],
@@ -1502,8 +1454,7 @@ class _OperationCenterScreenState
     );
 
     if (current == null ||
-        current.status !=
-            OperationStatus.waitingForConflict ||
+        current.status != OperationStatus.waitingForConflict ||
         !identical(
           current.conflict,
           operation.conflict,
@@ -1550,8 +1501,7 @@ class _OperationCenterScreenState
   ) {
     final result = operation.result;
 
-    final isImport = operation.request.backend ==
-        OperationBackend.fileImport;
+    final isImport = operation.request.backend == OperationBackend.fileImport;
 
     if (result == null) {
       if (operation.needsAttention) {
@@ -1654,8 +1604,7 @@ class _OperationCenterScreenState
           const SizedBox(width: 8),
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (title != null) ...[
                   Text(
@@ -1690,8 +1639,7 @@ class _OperationCenterScreenState
   Widget _buildEmptyState(
     OperationManager manager,
   ) {
-    final hasRecoveryWarnings =
-        manager.hasStartupRecoveryIssues ||
+    final hasRecoveryWarnings = manager.hasStartupRecoveryIssues ||
         manager.orphanedRecoveryRecords.isNotEmpty ||
         manager.isPersistenceBlocked;
 
@@ -1738,13 +1686,11 @@ class _OperationCenterScreenState
                 color: _accent.withValues(
                   alpha: 0.10,
                 ),
-                borderRadius:
-                    BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
                 icon,
-                color: _selectedTab == 2 &&
-                        hasRecoveryWarnings
+                color: _selectedTab == 2 && hasRecoveryWarnings
                     ? _warning
                     : _accent,
                 size: 38,
@@ -1782,17 +1728,14 @@ class _OperationCenterScreenState
     OperationManager manager,
     OperationSnapshot operation,
   ) async {
-    final isImport = operation.request.backend ==
-        OperationBackend.fileImport;
+    final isImport = operation.request.backend == OperationBackend.fileImport;
 
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
           title: Text(
-            isImport
-                ? 'Cancel import?'
-                : 'Cancel operation?',
+            isImport ? 'Cancel import?' : 'Cancel operation?',
           ),
           content: Text(
             isImport
@@ -1806,25 +1749,19 @@ class _OperationCenterScreenState
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(context, false),
               child: Text(
-                isImport
-                    ? 'Continue import'
-                    : 'Continue operation',
+                isImport ? 'Continue import' : 'Continue operation',
               ),
             ),
             FilledButton(
-              onPressed: () =>
-                  Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(context, true),
               style: FilledButton.styleFrom(
                 backgroundColor: _error,
                 foregroundColor: Colors.black,
               ),
               child: Text(
-                isImport
-                    ? 'Cancel import'
-                    : 'Cancel operation',
+                isImport ? 'Cancel import' : 'Cancel operation',
               ),
             ),
           ],
@@ -1861,11 +1798,13 @@ class _OperationCenterScreenState
   Future<void> _confirmClearHistory(
     OperationManager manager,
   ) async {
-    final removableCount = manager.history.where(
-      (operation) => manager.canRemoveHistoryItem(
-        operation.request.id,
-      ),
-    ).length;
+    final removableCount = manager.history
+        .where(
+          (operation) => manager.canRemoveHistoryItem(
+            operation.request.id,
+          ),
+        )
+        .length;
 
     if (removableCount == 0) {
       _showMessage(
@@ -1888,13 +1827,11 @@ class _OperationCenterScreenState
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(context, false),
+              onPressed: () => Navigator.pop(context, false),
               child: const Text('Back'),
             ),
             FilledButton(
-              onPressed: () =>
-                  Navigator.pop(context, true),
+              onPressed: () => Navigator.pop(context, true),
               child: const Text('Clear history'),
             ),
           ],
@@ -1918,8 +1855,7 @@ class _OperationCenterScreenState
     try {
       manager.clearHistory();
 
-      final removed =
-          before - manager.history.length;
+      final removed = before - manager.history.length;
 
       _showMessage(
         removed > 0
@@ -1949,8 +1885,7 @@ class _OperationCenterScreenState
             width: 520,
             child: SingleChildScrollView(
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildWarning(
                     'This is a read-only recovery record. '
@@ -2049,48 +1984,34 @@ class _OperationCenterScreenState
           ),
         _buildDetail(
           'Destination publication',
-          record.destinationPublished
-              ? 'Recorded'
-              : 'Not confirmed',
+          record.destinationPublished ? 'Recorded' : 'Not confirmed',
         ),
         _buildDetail(
           'Destination verification',
-          record.destinationVerified
-              ? 'Previously verified'
-              : 'Not confirmed',
+          record.destinationVerified ? 'Previously verified' : 'Not confirmed',
         ),
         if (record.isMove) ...[
           _buildDetail(
             'Source quarantined',
-            record.sourceQuarantined
-                ? 'Recorded'
-                : 'Not confirmed',
+            record.sourceQuarantined ? 'Recorded' : 'Not confirmed',
           ),
           _buildDetail(
             'Source removal started',
-            record.sourceRemovalStarted
-                ? 'Recorded'
-                : 'Not confirmed',
+            record.sourceRemovalStarted ? 'Recorded' : 'Not confirmed',
           ),
           _buildDetail(
             'Source removal completed',
-            record.sourceRemoved
-                ? 'Recorded'
-                : 'Not confirmed',
+            record.sourceRemoved ? 'Recorded' : 'Not confirmed',
           ),
         ],
         if (record.hasBackup) ...[
           _buildDetail(
             'Backup cleanup started',
-            record.backupCleanupStarted
-                ? 'Recorded'
-                : 'Not confirmed',
+            record.backupCleanupStarted ? 'Recorded' : 'Not confirmed',
           ),
           _buildDetail(
             'Backup removed',
-            record.backupRemoved
-                ? 'Recorded'
-                : 'Not confirmed',
+            record.backupRemoved ? 'Recorded' : 'Not confirmed',
           ),
         ],
         if (record.message != null)
@@ -2115,8 +2036,7 @@ class _OperationCenterScreenState
         return ListenableBuilder(
           listenable: manager,
           builder: (context, child) {
-            final operation =
-                manager.operationById(id);
+            final operation = manager.operationById(id);
 
             if (operation == null) {
               return AlertDialog(
@@ -2129,8 +2049,7 @@ class _OperationCenterScreenState
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () =>
-                        Navigator.pop(context),
+                    onPressed: () => Navigator.pop(context),
                     child: const Text('Close'),
                   ),
                 ],
@@ -2140,11 +2059,9 @@ class _OperationCenterScreenState
             final request = operation.request;
             final result = operation.result;
 
-            final isImport = request.backend ==
-                OperationBackend.fileImport;
+            final isImport = request.backend == OperationBackend.fileImport;
 
-            final journal =
-                OperationRecoveryJournal.instance;
+            final journal = OperationRecoveryJournal.instance;
 
             final journalRecords = journal.isInitialized
                 ? journal.recordsForOperation(request.id)
@@ -2158,8 +2075,7 @@ class _OperationCenterScreenState
                 width: 520,
                 child: SingleChildScrollView(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildDetail(
                         'Operation ID',
@@ -2313,24 +2229,20 @@ class _OperationCenterScreenState
                             ),
                           ),
                           const SizedBox(height: 8),
-                          for (final source
-                              in result.successfulSources)
+                          for (final source in result.successfulSources)
                             _buildDetail(
                               'Successful source',
                               source,
                             ),
                         ],
-                        for (final failure
-                            in result.failures) ...[
+                        for (final failure in result.failures) ...[
                           const Divider(),
                           _buildDetail(
                             'Failed item',
                             failure.name,
                           ),
                           _buildDetail(
-                            isImport
-                                ? 'Prepared source'
-                                : 'Source',
+                            isImport ? 'Prepared source' : 'Source',
                             failure.source,
                           ),
                           _buildDetail(
@@ -2348,17 +2260,14 @@ class _OperationCenterScreenState
                                     : 'Not retryable',
                           ),
                         ],
-                        for (final recovery
-                            in result.recoveryItems) ...[
+                        for (final recovery in result.recoveryItems) ...[
                           const Divider(),
                           _buildDetail(
                             'Recovery item',
                             recovery.name,
                           ),
                           _buildDetail(
-                            isImport
-                                ? 'Prepared source'
-                                : 'Source',
+                            isImport ? 'Prepared source' : 'Source',
                             recovery.source,
                           ),
                           if (recovery.destination != null)
@@ -2417,32 +2326,25 @@ class _OperationCenterScreenState
                           ),
                         ),
                         const SizedBox(height: 12),
-                        for (final record
-                            in journalRecords)
+                        for (final record in journalRecords)
                           Container(
-                            margin:
-                                const EdgeInsets.only(
+                            margin: const EdgeInsets.only(
                               bottom: 10,
                             ),
                             decoration: BoxDecoration(
                               color: _background,
-                              borderRadius:
-                                  BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: ExpansionTile(
-                              tilePadding:
-                                  const EdgeInsets.symmetric(
+                              tilePadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                               ),
-                              childrenPadding:
-                                  const EdgeInsets.all(12),
+                              childrenPadding: const EdgeInsets.all(12),
                               leading: Icon(
                                 record.isTerminal
                                     ? Icons.history_rounded
                                     : Icons.warning_amber_rounded,
-                                color: record.isTerminal
-                                    ? _muted
-                                    : _warning,
+                                color: record.isTerminal ? _muted : _warning,
                               ),
                               title: Text(
                                 record.phase.name,
@@ -2470,9 +2372,7 @@ class _OperationCenterScreenState
                       ],
                       const SizedBox(height: 16),
                       Text(
-                        isImport
-                            ? 'Requested import files'
-                            : 'Requested items',
+                        isImport ? 'Requested import files' : 'Requested items',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                         ),
@@ -2489,8 +2389,7 @@ class _OperationCenterScreenState
               ),
               actions: [
                 TextButton(
-                  onPressed: () =>
-                      Navigator.pop(context),
+                  onPressed: () => Navigator.pop(context),
                   child: const Text('Close'),
                 ),
               ],
@@ -2536,10 +2435,9 @@ class _OperationCenterScreenState
   String _operationTitle(
     OperationRequest request,
   ) {
-    final title =
-        request.backend == OperationBackend.fileImport
-            ? 'Import files'
-            : request.title;
+    final title = request.backend == OperationBackend.fileImport
+        ? 'Import files'
+        : request.title;
 
     if (request.isRetry) {
       return '$title — Retry ${request.retryAttempt}';
@@ -2552,22 +2450,17 @@ class _OperationCenterScreenState
     OperationConflictPolicy policy,
   ) {
     return switch (policy) {
-      OperationConflictPolicy.ask =>
-        'Ask every time',
-      OperationConflictPolicy.skip =>
-        'Skip',
-      OperationConflictPolicy.replace =>
-        'Replace',
-      OperationConflictPolicy.keepBoth =>
-        'Keep both',
+      OperationConflictPolicy.ask => 'Ask every time',
+      OperationConflictPolicy.skip => 'Skip',
+      OperationConflictPolicy.replace => 'Replace',
+      OperationConflictPolicy.keepBoth => 'Keep both',
     };
   }
 
   String _progressLabel(
     OperationProgress progress,
   ) {
-    if (progress.totalBytes != null &&
-        progress.totalBytes! > 0) {
+    if (progress.totalBytes != null && progress.totalBytes! > 0) {
       return '${_formatBytes(progress.processedBytes)}'
           ' / ${_formatBytes(progress.totalBytes!)}'
           ' • ${progress.processedItems}'
@@ -2603,11 +2496,9 @@ class _OperationCenterScreenState
   ) {
     final hours = duration.inHours;
 
-    final minutes =
-        duration.inMinutes.remainder(60);
+    final minutes = duration.inMinutes.remainder(60);
 
-    final seconds =
-        duration.inSeconds.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
 
     if (hours > 0) {
       return '${hours}h ${minutes}m';
@@ -2623,8 +2514,7 @@ class _OperationCenterScreenState
   String _formatDate(DateTime date) {
     final local = date.toLocal();
 
-    String pad(int value) =>
-        value.toString().padLeft(2, '0');
+    String pad(int value) => value.toString().padLeft(2, '0');
 
     return '${pad(local.day)}/'
         '${pad(local.month)}/${local.year}'
@@ -2636,14 +2526,10 @@ class _OperationCenterScreenState
     OperationBackend backend,
   ) {
     return switch (backend) {
-      OperationBackend.windows =>
-        'Windows',
-      OperationBackend.androidSharedStorage =>
-        'Internal storage',
-      OperationBackend.androidSaf =>
-        'Android documents',
-      OperationBackend.fileImport =>
-        'SmartVault Import',
+      OperationBackend.windows => 'Windows',
+      OperationBackend.androidSharedStorage => 'Internal storage',
+      OperationBackend.androidSaf => 'Android documents',
+      OperationBackend.fileImport => 'SmartVault Import',
     };
   }
 
@@ -2651,16 +2537,11 @@ class _OperationCenterScreenState
     OperationType type,
   ) {
     return switch (type) {
-      OperationType.copy =>
-        Icons.copy_rounded,
-      OperationType.move =>
-        Icons.drive_file_move_outline,
-      OperationType.delete =>
-        Icons.delete_outline_rounded,
-      OperationType.rename =>
-        Icons.edit_outlined,
-      OperationType.createFolder =>
-        Icons.create_new_folder_outlined,
+      OperationType.copy => Icons.copy_rounded,
+      OperationType.move => Icons.drive_file_move_outline,
+      OperationType.delete => Icons.delete_outline_rounded,
+      OperationType.rename => Icons.edit_outlined,
+      OperationType.createFolder => Icons.create_new_folder_outlined,
     };
   }
 
@@ -2668,24 +2549,17 @@ class _OperationCenterScreenState
     OperationStatus status,
   ) {
     return switch (status) {
-      OperationStatus.completed =>
-        _success,
-      OperationStatus.failed =>
-        _error,
+      OperationStatus.completed => _success,
+      OperationStatus.failed => _error,
       OperationStatus.paused ||
       OperationStatus.waitingForConflict ||
       OperationStatus.partiallyCompleted ||
       OperationStatus.interrupted ||
       OperationStatus.requiresRecovery =>
         _warning,
-      OperationStatus.cancelled ||
-      OperationStatus.cancelling =>
-        _muted,
-      OperationStatus.queued =>
-        _blue,
-      OperationStatus.preparing ||
-      OperationStatus.running =>
-        _accent,
+      OperationStatus.cancelled || OperationStatus.cancelling => _muted,
+      OperationStatus.queued => _blue,
+      OperationStatus.preparing || OperationStatus.running => _accent,
     };
   }
 
