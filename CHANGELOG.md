@@ -6,7 +6,7 @@ SmartVault is actively developed for Android and Windows using Flutter and Dart.
 
 ---
 
-## [0.2.5] — Liquid Glass UI (unreleased)
+## [0.2.5] — Liquid Glass UI 
 
 - Added a Windows sidebar, Android bottom navigation, responsive dashboard and time-based greeting.
 - Connected storage cards to native capacity readings and category summaries to accessible files. Windows category totals cover Documents.
