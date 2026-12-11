@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:saf/saf.dart';
 
 import '../../main.dart';
@@ -25,11 +27,11 @@ class AndroidFileActionMenu extends StatefulWidget {
 }
 
 class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
-  static const _surface = Color(0xFF1B1C24);
-  static const _primary = Color(0xFF927CFF);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFFAAA8B8);
-  static const _danger = Color(0xFFFF7474);
+  static const _surface = Vault.surface;
+  static const _primary = Vault.accent;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _danger = Vault.danger;
 
   final Saf _saf = Saf();
 
@@ -44,7 +46,7 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF292A35),
+          backgroundColor: Vault.elevated,
           content: Text(message),
         ),
       );
@@ -156,7 +158,7 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF292A35),
+            backgroundColor: Vault.elevated,
             content: Text(
               '${request.title} added '
               'to Operation Center.',
@@ -213,6 +215,8 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
 
       final newName = await showDialog<String>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           void submit() {
             if (formKey.currentState?.validate() != true) {
@@ -265,7 +269,7 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                     decoration: InputDecoration(
                       labelText: 'New name',
                       filled: true,
-                      fillColor: const Color(0xFF24252E),
+                      fillColor: Vault.elevated,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -317,6 +321,8 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
     await _runPreparation(() async {
       final confirmed = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           return AlertDialog(
             backgroundColor: _surface,
@@ -353,7 +359,7 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF29232B),
+                      color: Vault.errorSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _danger.withValues(
@@ -541,9 +547,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
         !manager.isPersistenceBlocked;
 
     return PopupMenuButton<String>(
+      popUpAnimationStyle: VaultMotion.style(context, VaultMotion.menu),
       tooltip: _busy ? 'Preparing operation...' : 'File actions',
       enabled: !_busy,
-      color: const Color(0xFF242530),
+      color: Vault.elevated,
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
@@ -564,7 +571,7 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
             )
           : const Icon(
               Icons.more_vert_rounded,
-              color: Colors.white54,
+              color: Vault.muted,
             ),
       onSelected: (value) {
         if (_busy) return;
@@ -649,9 +656,9 @@ class _MenuItem extends StatelessWidget {
     if (!enabled) {
       color = Colors.white30;
     } else if (isDestructive) {
-      color = const Color(0xFFFF7474);
+      color = Vault.danger;
     } else {
-      color = const Color(0xFFAA96FF);
+      color = Vault.highlight;
     }
 
     return Row(

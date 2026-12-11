@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
+import '../../ui/file_glyph.dart';
 import 'android_storage_stats_service.dart';
 import 'android_storage_category_service.dart';
 
 class AndroidStorageOverviewScreen extends StatefulWidget {
-  const AndroidStorageOverviewScreen({super.key});
+  const AndroidStorageOverviewScreen({super.key, this.category});
+  final AndroidStorageCategory? category;
 
   @override
   State<AndroidStorageOverviewScreen> createState() =>
@@ -28,7 +32,7 @@ class _AndroidStorageOverviewScreenState
   }
 
   Future<void> _loadStorage() async {
-    if (!mounted) return;
+    if (!mounted || _scanning) return;
 
     setState(() {
       _loading = true;
@@ -49,6 +53,7 @@ class _AndroidStorageOverviewScreenState
       });
 
       final categories = await AndroidStorageCategoryService.scanStorage(
+        isCancelled: () => !mounted,
         onProgress: (count) {
           if (!mounted) return;
 
@@ -75,57 +80,6 @@ class _AndroidStorageOverviewScreenState
     }
   }
 
-  String _categoryName(AndroidStorageCategory category) {
-    switch (category) {
-      case AndroidStorageCategory.images:
-        return 'Images';
-      case AndroidStorageCategory.videos:
-        return 'Videos';
-      case AndroidStorageCategory.audio:
-        return 'Audio';
-      case AndroidStorageCategory.documents:
-        return 'Documents';
-      case AndroidStorageCategory.archives:
-        return 'Archives';
-      case AndroidStorageCategory.other:
-        return 'Other files';
-    }
-  }
-
-  IconData _categoryIcon(AndroidStorageCategory category) {
-    switch (category) {
-      case AndroidStorageCategory.images:
-        return Icons.image_outlined;
-      case AndroidStorageCategory.videos:
-        return Icons.video_library_outlined;
-      case AndroidStorageCategory.audio:
-        return Icons.audio_file_outlined;
-      case AndroidStorageCategory.documents:
-        return Icons.description_outlined;
-      case AndroidStorageCategory.archives:
-        return Icons.archive_outlined;
-      case AndroidStorageCategory.other:
-        return Icons.insert_drive_file_outlined;
-    }
-  }
-
-  Color _categoryColor(AndroidStorageCategory category) {
-    switch (category) {
-      case AndroidStorageCategory.images:
-        return const Color(0xFF64B5F6);
-      case AndroidStorageCategory.videos:
-        return const Color(0xFFE57373);
-      case AndroidStorageCategory.audio:
-        return const Color(0xFFBA8CFF);
-      case AndroidStorageCategory.documents:
-        return const Color(0xFF81C784);
-      case AndroidStorageCategory.archives:
-        return const Color(0xFFFFB74D);
-      case AndroidStorageCategory.other:
-        return const Color(0xFF90A4AE);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -134,7 +88,7 @@ class _AndroidStorageOverviewScreenState
         actions: [
           IconButton(
             tooltip: 'Refresh storage',
-            onPressed: _loading ? null : _loadStorage,
+            onPressed: _loading || _scanning ? null : _loadStorage,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -157,7 +111,7 @@ class _AndroidStorageOverviewScreenState
             const Icon(
               Icons.storage_outlined,
               size: 52,
-              color: Colors.white54,
+              color: Vault.muted,
             ),
             const SizedBox(height: 16),
             const Text(
@@ -172,7 +126,7 @@ class _AndroidStorageOverviewScreenState
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white60),
+              style: const TextStyle(color: Vault.muted),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -196,8 +150,10 @@ class _AndroidStorageOverviewScreenState
         children: [
           _buildMainStorageCard(stats),
           const SizedBox(height: 28),
-          const Text(
-            'Storage categories',
+          Text(
+            widget.category == null
+                ? 'Storage categories'
+                : widget.category!.label,
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
@@ -206,16 +162,19 @@ class _AndroidStorageOverviewScreenState
           const SizedBox(height: 6),
           const Text(
             'Breakdown of files SmartVault can access.',
-            style: TextStyle(color: Colors.white60),
+            style: TextStyle(color: Vault.muted),
           ),
           const SizedBox(height: 16),
           if (_scanning) _buildScanningIndicator(),
           if (!_scanning && _categories.isEmpty)
             const Text(
               'No accessible files were found.',
-              style: TextStyle(color: Colors.white60),
+              style: TextStyle(color: Vault.muted),
             ),
-          ..._categories.map(_buildCategoryTile),
+          ..._categories
+              .where((item) =>
+                  widget.category == null || item.category == widget.category)
+              .map(_buildCategoryTile),
           const SizedBox(height: 20),
           const Text(
             'Storage figures come from Android. Category totals are '
@@ -241,8 +200,8 @@ class _AndroidStorageOverviewScreenState
         borderRadius: BorderRadius.circular(22),
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF29243F),
-            Color(0xFF191923),
+            Vault.selected,
+            Vault.surface,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -256,7 +215,7 @@ class _AndroidStorageOverviewScreenState
             children: [
               Icon(
                 Icons.phone_android,
-                color: Color(0xFFB6A5FF),
+                color: Vault.highlight,
               ),
               SizedBox(width: 10),
               Text(
@@ -279,20 +238,10 @@ class _AndroidStorageOverviewScreenState
           const SizedBox(height: 4),
           Text(
             '${stats.formattedUsed} used of ${stats.formattedTotal}',
-            style: const TextStyle(color: Colors.white60),
+            style: const TextStyle(color: Vault.muted),
           ),
           const SizedBox(height: 20),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: LinearProgressIndicator(
-              value: percentage,
-              minHeight: 10,
-              backgroundColor: Colors.white12,
-              valueColor: const AlwaysStoppedAnimation(
-                Color(0xFFAA91FF),
-              ),
-            ),
-          ),
+          VaultProgress(percentage),
           const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -300,12 +249,12 @@ class _AndroidStorageOverviewScreenState
               _storageValue(
                 'Used',
                 stats.formattedUsed,
-                Colors.deepPurpleAccent,
+                Vault.accent,
               ),
               _storageValue(
                 'Available',
                 stats.formattedAvailable,
-                Colors.lightGreenAccent,
+                Vault.success,
               ),
             ],
           ),
@@ -331,7 +280,7 @@ class _AndroidStorageOverviewScreenState
             const SizedBox(width: 7),
             Text(
               label,
-              style: const TextStyle(color: Colors.white60),
+              style: const TextStyle(color: Vault.muted),
             ),
           ],
         ),
@@ -352,7 +301,7 @@ class _AndroidStorageOverviewScreenState
       padding: const EdgeInsets.all(14),
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -375,13 +324,13 @@ class _AndroidStorageOverviewScreenState
   }
 
   Widget _buildCategoryTile(AndroidStorageCategoryStats item) {
-    final color = _categoryColor(item.category);
+    final color = item.category.color;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B1C24),
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white10),
       ),
@@ -391,11 +340,11 @@ class _AndroidStorageOverviewScreenState
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.13),
+              color: color.withValues(alpha: 0.13),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Icon(
-              _categoryIcon(item.category),
+              item.category.icon,
               color: color,
             ),
           ),
@@ -405,7 +354,7 @@ class _AndroidStorageOverviewScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _categoryName(item.category),
+                  item.category.label,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                   ),
@@ -414,7 +363,7 @@ class _AndroidStorageOverviewScreenState
                 Text(
                   '${item.fileCount} files',
                   style: const TextStyle(
-                    color: Colors.white54,
+                    color: Vault.muted,
                     fontSize: 12,
                   ),
                 ),

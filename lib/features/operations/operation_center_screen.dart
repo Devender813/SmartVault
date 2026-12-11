@@ -1,28 +1,34 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 import '../../main.dart';
+import 'operation_cancel_dialog.dart';
 import 'operation_manager.dart';
 import 'operation_models.dart';
 import 'operation_recovery_journal.dart';
 
 class OperationCenterScreen extends StatefulWidget {
-  const OperationCenterScreen({super.key});
+  const OperationCenterScreen(
+      {super.key, this.initialTab = 0, this.onTabChanged});
+  final int initialTab;
+  final ValueChanged<int>? onTabChanged;
 
   @override
   State<OperationCenterScreen> createState() => _OperationCenterScreenState();
 }
 
 class _OperationCenterScreenState extends State<OperationCenterScreen> {
-  int _selectedTab = 0;
+  late int _selectedTab = widget.initialTab;
 
-  static const _background = Color(0xFF101116);
-  static const _surface = Color(0xFF1B1C24);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFF9B9CA8);
-  static const _warning = Color(0xFFFFC078);
-  static const _error = Color(0xFFFF7474);
-  static const _success = Color(0xFF69D6A0);
-  static const _blue = Color(0xFF78B8FF);
+  static const _background = Vault.background;
+  static const _surface = Vault.surface;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _warning = Vault.warning;
+  static const _error = Vault.danger;
+  static const _success = Vault.success;
+  static const _blue = Vault.highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -165,8 +171,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF29233F),
-            Color(0xFF1B1C24),
+            Vault.selected,
+            Vault.surface,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -308,7 +314,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       ),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _surface,
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Row(
@@ -353,7 +359,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       ),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF302820),
+        color: Vault.cautionSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _warning.withValues(alpha: 0.25),
@@ -488,7 +494,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _surface,
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _warning.withValues(alpha: 0.18),
@@ -599,6 +605,10 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () {
+            if (widget.onTabChanged != null) {
+              widget.onTabChanged!(index);
+              return;
+            }
             setState(() {
               _selectedTab = index;
             });
@@ -658,7 +668,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       ),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _surface,
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Colors.white.withValues(
@@ -765,7 +775,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _surface,
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: operation.needsAttention
@@ -788,13 +798,18 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  isImport
-                      ? Icons.file_download_outlined
-                      : _operationIcon(request.type),
-                  color: _accent,
-                  size: 22,
-                ),
+                child: AnimatedSwitcher(
+                    duration: VaultMotion.of(context, VaultMotion.complete),
+                    child: operation.status == OperationStatus.completed
+                        ? const Icon(Icons.check_rounded,
+                            key: ValueKey('complete'), color: Vault.success)
+                        : Icon(
+                            isImport
+                                ? Icons.file_download_outlined
+                                : _operationIcon(request.type),
+                            color: _accent,
+                            size: 22,
+                          )),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -858,6 +873,22 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               ),
             ],
           ),
+          ExpansionTile(
+            key: PageStorageKey(request.id),
+            expansionAnimationStyle:
+                VaultMotion.style(context, VaultMotion.selection),
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            title: const Text('Transfer details', style: Vault.caption),
+            children: [
+              Align(
+                  alignment: Alignment.centerLeft,
+                  child: SelectableText([
+                    request.title,
+                    if (request.destination != null) request.destination!
+                  ].join('\n')))
+            ],
+          ),
           if (request.isRetry ||
               operation.hasResolvedRetries ||
               historyProtected) ...[
@@ -901,14 +932,10 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                minHeight: 7,
-                value: indeterminate ? null : progressValue ?? 0.0,
-                backgroundColor: const Color(0xFF292A35),
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  statusColor,
-                ),
-              ),
+              child: indeterminate
+                  ? LinearProgressIndicator(minHeight: 7, color: statusColor)
+                  : VaultProgress(progressValue ?? 0,
+                      color: statusColor, duration: VaultMotion.selection),
             ),
             const SizedBox(height: 8),
             Row(
@@ -1002,7 +1029,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         vertical: 7,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF24252E),
+        color: Vault.elevated,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -1069,7 +1096,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         ),
       if (operation.canCancel)
         TextButton.icon(
-          onPressed: () => _confirmCancel(
+          onPressed: () => confirmOperationCancel(
+            context,
             manager,
             operation,
           ),
@@ -1244,7 +1272,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF302820),
+        color: Vault.cautionSurface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -1364,6 +1392,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
@@ -1590,7 +1620,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF302820),
+        color: Vault.cautionSurface,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -1724,77 +1754,6 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Confirmation dialogs.
   // --------------------------------------------------
 
-  Future<void> _confirmCancel(
-    OperationManager manager,
-    OperationSnapshot operation,
-  ) async {
-    final isImport = operation.request.backend == OperationBackend.fileImport;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            isImport ? 'Cancel import?' : 'Cancel operation?',
-          ),
-          content: Text(
-            isImport
-                ? 'Files that have already been imported '
-                    'will remain in SmartVault. Unfinished '
-                    'work will stop where possible.'
-                : 'Completed items will not be undone. '
-                    'The current filesystem or document '
-                    'provider action may need to finish '
-                    'before cancellation takes effect.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(
-                isImport ? 'Continue import' : 'Continue operation',
-              ),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: FilledButton.styleFrom(
-                backgroundColor: _error,
-                foregroundColor: Colors.black,
-              ),
-              child: Text(
-                isImport ? 'Cancel import' : 'Cancel operation',
-              ),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted || confirmed != true) {
-      return;
-    }
-
-    final current = manager.operationById(
-      operation.request.id,
-    );
-
-    if (current?.canCancel != true) {
-      _showMessage(
-        'This operation can no longer be cancelled.',
-      );
-      return;
-    }
-
-    try {
-      if (!manager.cancel(operation.request.id)) {
-        _showMessage(
-          'Unable to cancel this operation.',
-        );
-      }
-    } catch (error) {
-      _showMessage(error.toString());
-    }
-  }
-
   Future<void> _confirmClearHistory(
     OperationManager manager,
   ) async {
@@ -1815,6 +1774,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return AlertDialog(
           title: const Text('Clear eligible history?'),
@@ -1876,6 +1837,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   ) async {
     await showDialog<void>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return AlertDialog(
           title: const Text(
@@ -2032,6 +1995,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   ) async {
     await showDialog<void>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return ListenableBuilder(
           listenable: manager,

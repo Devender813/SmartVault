@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
+import '../../ui/file_glyph.dart';
+import 'package:flutter/services.dart';
 import 'android_shared_storage_service.dart';
 
 class AndroidGridFileTile extends StatelessWidget {
@@ -20,51 +24,6 @@ class AndroidGridFileTile extends StatelessWidget {
     required this.onAction,
   });
 
-  IconData _iconForFile() {
-    if (entry.isDirectory) return Icons.folder_rounded;
-
-    final extension = entry.name.contains('.')
-        ? entry.name.split('.').last.toLowerCase()
-        : '';
-
-    switch (extension) {
-      case 'pdf':
-        return Icons.picture_as_pdf_rounded;
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'webp':
-      case 'gif':
-        return Icons.image_rounded;
-      case 'mp4':
-      case 'mkv':
-      case 'mov':
-      case 'avi':
-        return Icons.movie_rounded;
-      case 'mp3':
-      case 'wav':
-      case 'flac':
-        return Icons.audio_file_rounded;
-      case 'zip':
-      case 'rar':
-      case '7z':
-      case 'tar':
-      case 'gz':
-        return Icons.archive_rounded;
-      case 'doc':
-      case 'docx':
-        return Icons.description_rounded;
-      case 'xls':
-      case 'xlsx':
-        return Icons.table_chart_rounded;
-      case 'ppt':
-      case 'pptx':
-        return Icons.slideshow_rounded;
-      default:
-        return Icons.insert_drive_file_rounded;
-    }
-  }
-
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) {
@@ -78,21 +37,22 @@ class AndroidGridFileTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor =
-        entry.isDirectory ? const Color(0xFFAA96FF) : Colors.lightBlueAccent;
-
     return GestureDetector(
       onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
+      onLongPress: () {
+        HapticFeedback.selectionClick();
+        onLongPress();
+      },
+      child: AnimatedContainer(
+        duration: VaultMotion.of(context, VaultMotion.selection),
         decoration: BoxDecoration(
           color: selected
-              ? const Color(0xFF927CFF).withValues(alpha: 0.16)
+              ? Vault.accent.withValues(alpha: 0.16)
               : Colors.white.withValues(alpha: 0.035),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected
-                ? const Color(0xFFAA96FF).withValues(alpha: 0.65)
+                ? Vault.highlight.withValues(alpha: 0.65)
                 : Colors.white.withValues(alpha: 0.06),
           ),
         ),
@@ -103,11 +63,7 @@ class AndroidGridFileTile extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    _iconForFile(),
-                    size: 42,
-                    color: iconColor,
-                  ),
+                  FileGlyph(entry.name, folder: entry.isDirectory, size: 38),
                   const SizedBox(height: 12),
                   Text(
                     entry.name,
@@ -126,7 +82,7 @@ class AndroidGridFileTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white54,
+                      color: Vault.muted,
                       fontSize: 10,
                     ),
                   ),
@@ -141,7 +97,7 @@ class AndroidGridFileTile extends StatelessWidget {
                   selected
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: selected ? const Color(0xFFAA96FF) : Colors.white54,
+                  color: selected ? Vault.highlight : Vault.muted,
                   size: 21,
                 ),
               )
@@ -150,13 +106,15 @@ class AndroidGridFileTile extends StatelessWidget {
                 top: 0,
                 right: 0,
                 child: PopupMenuButton<String>(
+                  popUpAnimationStyle:
+                      VaultMotion.style(context, VaultMotion.menu),
                   padding: EdgeInsets.zero,
                   icon: const Icon(
                     Icons.more_vert_rounded,
                     color: Colors.white70,
                     size: 20,
                   ),
-                  color: const Color(0xFF1B1C24),
+                  color: Vault.surface,
                   onSelected: onAction,
                   itemBuilder: (context) => [
                     const PopupMenuItem(
@@ -203,7 +161,7 @@ class AndroidGridFileTile extends StatelessWidget {
                       value: 'delete',
                       child: Text(
                         'Delete',
-                        style: TextStyle(color: Colors.redAccent),
+                        style: TextStyle(color: Vault.danger),
                       ),
                     ),
                   ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 class AndroidBulkSelectionToolbar extends StatelessWidget {
   final int selectedCount;
   final bool allSelected;
@@ -35,7 +37,7 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
           vertical: 10,
         ),
         decoration: const BoxDecoration(
-          color: Color(0xFF1B1C24),
+          gradient: Vault.panelGradient,
           border: Border(
             bottom: BorderSide(color: Colors.white12),
           ),
@@ -68,7 +70,7 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                   child: Text(
                     allSelected ? 'Clear all' : 'Select all',
                     style: const TextStyle(
-                      color: Color(0xFFAA96FF),
+                      color: Vault.highlight,
                     ),
                   ),
                 ),
@@ -99,7 +101,7 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                   child: _ActionButton(
                     icon: Icons.delete_outline_rounded,
                     label: 'Delete',
-                    color: Colors.redAccent,
+                    color: Vault.danger,
                     onPressed: onDelete,
                     enabled: actionsEnabled,
                   ),
@@ -109,14 +111,14 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
             if (isWorking) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(
-                color: Color(0xFFAA96FF),
+                color: Vault.highlight,
                 backgroundColor: Colors.white12,
               ),
               const SizedBox(height: 5),
               const Text(
                 'Please wait…',
                 style: TextStyle(
-                  color: Colors.white60,
+                  color: Vault.muted,
                   fontSize: 12,
                 ),
               ),
@@ -139,7 +141,7 @@ class _ActionButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.enabled,
-    this.color = const Color(0xFFAA96FF),
+    this.color = Vault.highlight,
     required this.onPressed,
   });
 

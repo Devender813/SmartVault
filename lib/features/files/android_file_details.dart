@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:saf/saf.dart';
 
 class AndroidFileDetails {
@@ -21,8 +23,9 @@ class AndroidFileDetails {
         : 'Unknown';
 
     await showModalBottomSheet<void>(
+      sheetAnimationStyle: VaultMotion.style(context, VaultMotion.sheet),
       context: context,
-      backgroundColor: const Color(0xFF1B1C24),
+      backgroundColor: Vault.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -54,7 +57,7 @@ class AndroidFileDetails {
                       isFolder
                           ? Icons.folder_rounded
                           : Icons.insert_drive_file_rounded,
-                      color: const Color(0xFFAA96FF),
+                      color: Vault.highlight,
                       size: 30,
                     ),
                     const SizedBox(width: 12),
@@ -94,7 +97,7 @@ class AndroidFileDetails {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF101116),
+                    color: Vault.background,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -102,7 +105,7 @@ class AndroidFileDetails {
                     children: [
                       const Icon(
                         Icons.link_rounded,
-                        color: Color(0xFFAA96FF),
+                        color: Vault.highlight,
                         size: 17,
                       ),
                       const SizedBox(width: 9),
@@ -110,7 +113,7 @@ class AndroidFileDetails {
                         child: SelectableText(
                           entry.uri,
                           style: const TextStyle(
-                            color: Colors.white60,
+                            color: Vault.muted,
                             fontSize: 11,
                           ),
                         ),
@@ -145,7 +148,7 @@ class AndroidFileDetails {
             child: Text(
               label,
               style: const TextStyle(
-                color: Color(0xFFAAA8B8),
+                color: Vault.muted,
                 fontSize: 12,
               ),
             ),

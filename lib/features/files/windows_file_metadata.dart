@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 class WindowsFileMetadata extends StatefulWidget {
   final FileSystemEntity entity;
 
@@ -113,7 +115,7 @@ class _WindowsFileMetadataState extends State<WindowsFileMetadata> {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
-        color: Color(0xFFAAA8B8),
+        color: Vault.muted,
         fontSize: 11,
       ),
     );

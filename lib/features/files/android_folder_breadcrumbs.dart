@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 class AndroidFolderBreadcrumbs extends StatelessWidget {
   final String currentPath;
   final String storageRoot;
@@ -78,14 +80,14 @@ class AndroidFolderBreadcrumbs extends StatelessWidget {
                       const Icon(
                         Icons.storage_rounded,
                         size: 17,
-                        color: Color(0xFFB6A5FF),
+                        color: Vault.highlight,
                       ),
                       const SizedBox(width: 6),
                     ],
                     Text(
                       segment.key,
                       style: TextStyle(
-                        color: isCurrent ? Colors.white : Colors.white60,
+                        color: isCurrent ? Colors.white : Vault.muted,
                         fontSize: 13,
                         fontWeight:
                             isCurrent ? FontWeight.w700 : FontWeight.w500,

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 import '../../main.dart';
 
 import '../operations/operation_center_screen.dart';
@@ -29,6 +31,8 @@ class AndroidFolderPickerDialog extends StatefulWidget {
   }) {
     return showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       barrierDismissible: false,
       builder: (_) => AndroidFolderPickerDialog(
         initialPath: initialPath,
@@ -43,11 +47,11 @@ class AndroidFolderPickerDialog extends StatefulWidget {
 }
 
 class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
-  static const _surface = Color(0xFF1B1C24);
-  static const _primary = Color(0xFF927CFF);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFF9B9CA8);
-  static const _warning = Color(0xFFFFC078);
+  static const _surface = Vault.surface;
+  static const _primary = Vault.accent;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _warning = Vault.warning;
 
   String get _root => AndroidSharedStorageService.storageRoot;
 
@@ -482,6 +486,8 @@ class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
 
     await showDialog<void>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: _surface,
@@ -538,6 +544,8 @@ class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
 
     final name = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) {
         void submit() {
           if (formKey.currentState?.validate() != true) {
@@ -576,7 +584,7 @@ class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
                 labelText: 'Folder name',
                 hintText: 'Enter folder name',
                 filled: true,
-                fillColor: const Color(0xFF24252E),
+                fillColor: Vault.elevated,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -885,7 +893,7 @@ class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
       width: double.infinity,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: const Color(0xFF24252E),
+        color: Vault.elevated,
         borderRadius: BorderRadius.circular(11),
       ),
       child: SingleChildScrollView(
@@ -1070,7 +1078,7 @@ class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
               child: const LinearProgressIndicator(
                 minHeight: 5,
                 color: _accent,
-                backgroundColor: Color(0xFF383442),
+                backgroundColor: Vault.border,
               ),
             ),
             if (queued) ...[
@@ -1174,7 +1182,7 @@ class _AndroidFolderPickerDialogState extends State<AndroidFolderPickerDialog> {
     AndroidStorageEntry folder,
   ) {
     return Material(
-      color: const Color(0xFF24252E),
+      color: Vault.elevated,
       borderRadius: BorderRadius.circular(11),
       child: ListTile(
         dense: true,

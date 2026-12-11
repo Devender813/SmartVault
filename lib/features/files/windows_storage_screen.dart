@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -10,6 +12,7 @@ import '../operations/operation_center_screen.dart';
 import '../operations/operation_manager.dart';
 import '../operations/operation_models.dart';
 
+import '../../ui/file_glyph.dart';
 import 'file_picker_service.dart';
 import 'platform_storage_service.dart';
 import 'windows_file_action_menu.dart';
@@ -29,10 +32,14 @@ enum FileSortOption {
 
 class WindowsStorageScreen extends StatefulWidget {
   final String? initialLocationName;
+  final bool drivesOnly;
+  final bool focusSearch;
 
   const WindowsStorageScreen({
     super.key,
     this.initialLocationName,
+    this.drivesOnly = false,
+    this.focusSearch = false,
   });
 
   @override
@@ -40,13 +47,13 @@ class WindowsStorageScreen extends StatefulWidget {
 }
 
 class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
-  static const _background = Color(0xFF101116);
-  static const _surface = Color(0xFF1B1C24);
-  static const _primary = Color(0xFF927CFF);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFFAAA8B8);
-  static const _warning = Color(0xFFFFC078);
-  static const _danger = Color(0xFFFF7474);
+  static const _background = Vault.background;
+  static const _surface = Vault.surface;
+  static const _primary = Vault.accent;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _warning = Vault.warning;
+  static const _danger = Vault.danger;
 
   List<StorageLocation> _locations = [];
   List<Directory> _drives = [];
@@ -307,6 +314,17 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 focusContext.findAncestorWidgetOfExactType<EditableText>() !=
                     null));
 
+    if (event.logicalKey == LogicalKeyboardKey.keyK &&
+        HardwareKeyboard.instance.isControlPressed &&
+        ModalRoute.of(context)?.isCurrent == true &&
+        _currentDirectory != null &&
+        !_submitting &&
+        !_loading &&
+        _error == null) {
+      _searchFocusNode.requestFocus();
+      return KeyEventResult.handled;
+    }
+
     if (editingText ||
         ModalRoute.of(context)?.isCurrent != true ||
         _currentDirectory == null ||
@@ -438,7 +456,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         _locations = locations;
         _drives = drives;
         _loading = false;
-        _title = 'This PC';
+        _title = widget.drivesOnly ? 'Drives' : 'This PC';
         _currentDirectory = null;
         _entries = [];
         _fileStats.clear();
@@ -457,6 +475,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
         if (matches.isNotEmpty) {
           await _openLocation(matches.first);
+        } else if (widget.focusSearch && locations.isNotEmpty) {
+          await _openLocation(locations.first);
+        }
+        if (mounted && widget.focusSearch && _currentDirectory != null) {
+          _searchFocusNode.requestFocus();
         }
       }
     } catch (error) {
@@ -798,6 +821,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Future<void> _showSortOptions() async {
     final selected = await showModalBottomSheet<FileSortOption>(
+      sheetAnimationStyle: VaultMotion.style(context, VaultMotion.sheet),
       context: context,
       backgroundColor: _surface,
       showDragHandle: true,
@@ -1026,6 +1050,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     return showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) {
         void submit() {
           if (formKey.currentState?.validate() != true) {
@@ -1054,7 +1080,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 decoration: InputDecoration(
                   hintText: 'Enter name',
                   filled: true,
-                  fillColor: const Color(0xFF24252E),
+                  fillColor: Vault.elevated,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1223,6 +1249,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
       final confirmed = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           return AlertDialog(
             backgroundColor: _surface,
@@ -1385,72 +1413,6 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
-  IconData _fileIcon(FileSystemEntity entity) {
-    if (entity is Directory) {
-      return Icons.folder_rounded;
-    }
-
-    if (entity is Link) {
-      return Icons.link_rounded;
-    }
-
-    final extension = entity.path.split('.').last.toLowerCase();
-
-    if ([
-      'jpg',
-      'jpeg',
-      'png',
-      'gif',
-      'webp',
-      'bmp',
-    ].contains(extension)) {
-      return Icons.image_rounded;
-    }
-
-    if ([
-      'mp4',
-      'mkv',
-      'mov',
-      'avi',
-    ].contains(extension)) {
-      return Icons.video_file_rounded;
-    }
-
-    if ([
-      'mp3',
-      'wav',
-      'flac',
-      'aac',
-    ].contains(extension)) {
-      return Icons.audio_file_rounded;
-    }
-
-    if (extension == 'pdf') {
-      return Icons.picture_as_pdf_rounded;
-    }
-
-    if ([
-      'doc',
-      'docx',
-      'txt',
-      'rtf',
-    ].contains(extension)) {
-      return Icons.description_rounded;
-    }
-
-    if ([
-      'zip',
-      'rar',
-      '7z',
-      'tar',
-      'gz',
-    ].contains(extension)) {
-      return Icons.folder_zip_rounded;
-    }
-
-    return Icons.insert_drive_file_rounded;
-  }
-
   Widget _buildLocationCard(
     StorageLocation location,
   ) {
@@ -1460,7 +1422,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _surface,
+          gradient: Vault.panelGradient,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: Colors.white.withValues(
@@ -1526,7 +1488,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _surface,
+          gradient: Vault.panelGradient,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: Colors.white.withValues(
@@ -1565,29 +1527,33 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'Quick Access',
-          style: TextStyle(
-            fontSize: 13,
-            color: _muted,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (_locations.isEmpty)
+        if (!widget.drivesOnly) ...[
           const Text(
-            'No accessible folders found.',
+            'Quick Access',
             style: TextStyle(
-              color: Colors.white54,
-            ),
-          )
-        else
-          ..._locations.map(
-            (location) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _buildLocationCard(location),
+              fontSize: 13,
+              color: _muted,
+              fontWeight: FontWeight.w600,
             ),
           ),
+          const SizedBox(height: 12),
+          if (_locations.isEmpty)
+            const Text(
+              'No accessible folders found.',
+              style: TextStyle(
+                color: Vault.muted,
+              ),
+            )
+          else
+            ..._locations.map(
+              (location) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildLocationCard(location),
+              ),
+            ),
+        ],
+        if (widget.drivesOnly && _drives.isEmpty)
+          const Text('No accessible drives.'),
         if (_drives.isNotEmpty) ...[
           const SizedBox(height: 22),
           const Text(
@@ -1620,7 +1586,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       ),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF242033),
+        color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: _accent.withValues(alpha: 0.20),
@@ -1870,7 +1836,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         12,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF242033),
+        color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: color.withValues(alpha: 0.18),
@@ -1946,7 +1912,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     child: LinearProgressIndicator(
                       value: indeterminate ? null : progressValue ?? 0,
                       minHeight: 5,
-                      backgroundColor: const Color(0xFF383442),
+                      backgroundColor: Vault.border,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         color,
                       ),
@@ -2128,11 +2094,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     final isDirectory = entry is Directory;
     final selectable = _isSelectable(entry);
 
-    return Container(
+    return AnimatedContainer(
+      duration: VaultMotion.of(context, VaultMotion.selection),
       key: ValueKey(_pathKey(entry.path)),
       margin: const EdgeInsets.only(bottom: 5),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFF302747) : _surface,
+        color: selected ? Vault.selected : _surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color:
@@ -2169,12 +2136,9 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                       },
               ),
               const SizedBox(width: 4),
-              Icon(
-                _fileIcon(entry),
-                color:
-                    selected || isDirectory ? _accent : const Color(0xFFB9B6C8),
-                size: 25,
-              ),
+              entry is Link
+                  ? const Icon(Icons.link_rounded)
+                  : FileGlyph(_name(entry), folder: isDirectory, size: 27),
             ],
           ),
           title: Text(
@@ -2182,7 +2146,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: selected ? const Color(0xFFE2D9FF) : Colors.white,
+              color: selected ? Vault.ink : Colors.white,
               fontSize: 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
@@ -2246,7 +2210,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                               ? 'This folder is empty'
                               : 'No matching files found',
                           style: const TextStyle(
-                            color: Colors.white54,
+                            color: Vault.muted,
                           ),
                         ),
                         if (_searchQuery.isEmpty) ...[

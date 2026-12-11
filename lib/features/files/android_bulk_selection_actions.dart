@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 class AndroidBulkSelectionActions extends StatelessWidget {
   final int selectedCount;
   final bool busy;
@@ -31,10 +33,10 @@ class AndroidBulkSelectionActions extends StatelessWidget {
         vertical: 12,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B1C24),
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF34313F),
+          color: Vault.border,
         ),
       ),
       child: Column(
@@ -55,7 +57,7 @@ class AndroidBulkSelectionActions extends StatelessWidget {
                 child: const Text(
                   'Clear',
                   style: TextStyle(
-                    color: Color(0xFFAA96FF),
+                    color: Vault.highlight,
                   ),
                 ),
               ),
@@ -111,16 +113,14 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? Colors.redAccent : const Color(0xFFAA96FF);
+    final color = danger ? Vault.danger : Vault.highlight;
 
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         foregroundColor: color,
         side: BorderSide(
-          color: danger
-              ? Colors.redAccent.withValues(alpha: 0.35)
-              : const Color(0xFF51466F),
+          color: danger ? Vault.danger.withValues(alpha: 0.35) : Vault.selected,
         ),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(

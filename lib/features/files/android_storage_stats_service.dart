@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 
 class AndroidStorageStats {
+  final String? volume;
   final int totalBytes;
   final int usedBytes;
   final int availableBytes;
 
   const AndroidStorageStats({
+    this.volume,
     required this.totalBytes,
     required this.usedBytes,
     required this.availableBytes,
@@ -31,7 +33,7 @@ class AndroidStorageStats {
     }
 
     if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} GB';
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     }
 
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
@@ -51,7 +53,7 @@ class AndroidStorageStatsService {
     if (result == null) {
       throw PlatformException(
         code: 'EMPTY_STORAGE_STATS',
-        message: 'Android did not return storage information.',
+        message: 'The system did not return storage information.',
       );
     }
 
@@ -67,6 +69,7 @@ class AndroidStorageStatsService {
     }
 
     return AndroidStorageStats(
+      volume: result['volume'] as String?,
       totalBytes: total,
       usedBytes: used,
       availableBytes: available,

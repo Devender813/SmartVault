@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../main.dart';
@@ -18,12 +20,12 @@ class FileImportScreen extends StatefulWidget {
 }
 
 class _FileImportScreenState extends State<FileImportScreen> {
-  static const _background = Color(0xFF101116);
-  static const _surface = Color(0xFF1B1C24);
-  static const _primary = Color(0xFF927CFF);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFF9B9CA8);
-  static const _warning = Color(0xFFFFC078);
+  static const _background = Vault.background;
+  static const _surface = Vault.surface;
+  static const _primary = Vault.accent;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _warning = Vault.warning;
 
   List<PlatformFile> _selectedFiles = [];
 
@@ -308,10 +310,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
   ) {
     switch (status) {
       case OperationStatus.completed:
-        return const Color(0xFF69D6A0);
+        return Vault.success;
 
       case OperationStatus.failed:
-        return const Color(0xFFFF7474);
+        return Vault.danger;
 
       case OperationStatus.partiallyCompleted:
       case OperationStatus.requiresRecovery:
@@ -325,7 +327,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
         return _muted;
 
       case OperationStatus.queued:
-        return const Color(0xFF78B8FF);
+        return Vault.highlight;
 
       case OperationStatus.preparing:
       case OperationStatus.running:
@@ -394,7 +396,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: _surface,
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: Colors.white.withValues(
@@ -805,7 +807,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
         bottom: 9,
       ),
       decoration: BoxDecoration(
-        color: _surface,
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
           color: Colors.white.withValues(
@@ -914,7 +916,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: const Color(0xFF30313B),
+              backgroundColor: Vault.border,
               color: _primary,
             ),
           ),
@@ -1063,7 +1065,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                 value: indeterminate ? null : progressValue ?? 0,
                 minHeight: 7,
                 color: statusColor,
-                backgroundColor: const Color(0xFF30313B),
+                backgroundColor: Vault.border,
               ),
             ),
             const SizedBox(height: 9),
@@ -1224,6 +1226,8 @@ class _FileImportScreenState extends State<FileImportScreen> {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: _surface,
@@ -1345,10 +1349,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
         18,
       ),
       decoration: const BoxDecoration(
-        color: Color(0xFF171820),
+        gradient: Vault.panelGradient,
         border: Border(
           top: BorderSide(
-            color: Color(0xFF292A34),
+            color: Vault.elevated,
           ),
         ),
       ),
@@ -1413,7 +1417,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: _primary,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: const Color(0xFF41404D),
+                    disabledBackgroundColor: Vault.border,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(13),
                     ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 class WindowsStorageStatusBar extends StatelessWidget {
   final int totalItems;
   final int folderCount;
@@ -16,7 +18,7 @@ class WindowsStorageStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = Color(0xFFAAA8B8);
+    const muted = Vault.muted;
 
     return Container(
       width: double.infinity,
@@ -25,7 +27,7 @@ class WindowsStorageStatusBar extends StatelessWidget {
         vertical: 12,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B1C24),
+        gradient: Vault.panelGradient,
         border: Border(
           top: BorderSide(
             color: Colors.white.withValues(alpha: 0.07),
@@ -43,7 +45,7 @@ class WindowsStorageStatusBar extends StatelessWidget {
             children: [
               const Icon(
                 Icons.folder_copy_outlined,
-                color: Color(0xFFAA96FF),
+                color: Vault.highlight,
                 size: 15,
               ),
               const SizedBox(width: 7),
@@ -62,7 +64,7 @@ class WindowsStorageStatusBar extends StatelessWidget {
             children: [
               const Icon(
                 Icons.folder_rounded,
-                color: Color(0xFFAA96FF),
+                color: Vault.highlight,
                 size: 14,
               ),
               const SizedBox(width: 5),

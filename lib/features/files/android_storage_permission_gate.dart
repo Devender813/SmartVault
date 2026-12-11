@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 import 'android_storage_permission.dart';
 
 class AndroidStoragePermissionGate extends StatefulWidget {
@@ -99,10 +101,10 @@ class _AndroidStoragePermissionGateState
 
     if (_checking) {
       return const Scaffold(
-        backgroundColor: Color(0xFF101116),
+        backgroundColor: Vault.background,
         body: Center(
           child: CircularProgressIndicator(
-            color: Color(0xFFAA96FF),
+            color: Vault.highlight,
           ),
         ),
       );
@@ -113,7 +115,7 @@ class _AndroidStoragePermissionGateState
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF101116),
+      backgroundColor: Vault.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -125,12 +127,12 @@ class _AndroidStoragePermissionGateState
                   width: 88,
                   height: 88,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFAA96FF).withValues(alpha: 0.13),
+                    color: Vault.highlight.withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: const Icon(
                     Icons.folder_special_rounded,
-                    color: Color(0xFFAA96FF),
+                    color: Vault.highlight,
                     size: 44,
                   ),
                 ),
@@ -177,7 +179,7 @@ class _AndroidStoragePermissionGateState
                           : 'Grant storage access',
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF927CFF),
+                      backgroundColor: Vault.accent,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         vertical: 16,
@@ -192,7 +194,7 @@ class _AndroidStoragePermissionGateState
                   child: const Text(
                     'I have enabled permission — check again',
                     style: TextStyle(
-                      color: Color(0xFFAA96FF),
+                      color: Vault.highlight,
                     ),
                   ),
                 ),

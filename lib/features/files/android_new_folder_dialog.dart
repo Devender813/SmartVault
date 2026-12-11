@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 import 'android_file_operations_service.dart';
 
 class AndroidNewFolderDialog {
@@ -15,9 +17,11 @@ class AndroidNewFolderDialog {
     try {
       final folderName = await showDialog<String>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           return AlertDialog(
-            backgroundColor: const Color(0xFF1B1C24),
+            backgroundColor: Vault.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
             ),
@@ -36,7 +40,7 @@ class AndroidNewFolderDialog {
                 hintText: 'Enter folder name',
                 hintStyle: const TextStyle(color: Colors.white38),
                 filled: true,
-                fillColor: const Color(0xFF101116),
+                fillColor: Vault.background,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -53,7 +57,7 @@ class AndroidNewFolderDialog {
                 onPressed: () => Navigator.pop(dialogContext),
                 child: const Text(
                   'Cancel',
-                  style: TextStyle(color: Colors.white60),
+                  style: TextStyle(color: Vault.muted),
                 ),
               ),
               FilledButton(

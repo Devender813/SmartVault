@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../main.dart';
@@ -26,11 +28,11 @@ class WindowsFileActionMenu extends StatefulWidget {
 }
 
 class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
-  static const _surface = Color(0xFF1B1C24);
-  static const _primary = Color(0xFF927CFF);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFFAAA8B8);
-  static const _danger = Color(0xFFFF7474);
+  static const _surface = Vault.surface;
+  static const _primary = Vault.accent;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _danger = Vault.danger;
 
   bool _busy = false;
 
@@ -351,6 +353,8 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
       await showDialog<void>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           return AlertDialog(
             backgroundColor: _surface,
@@ -378,7 +382,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF242033),
+                        color: Vault.selected,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
@@ -508,6 +512,8 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
       final newName = await showDialog<String>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           void submit() {
             if (formKey.currentState?.validate() != true) {
@@ -557,7 +563,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                       decoration: InputDecoration(
                         labelText: 'New name',
                         filled: true,
-                        fillColor: const Color(0xFF24252E),
+                        fillColor: Vault.elevated,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -666,6 +672,8 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     await _runAction(() async {
       final confirmed = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           return AlertDialog(
             backgroundColor: _surface,
@@ -699,7 +707,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF29232B),
+                      color: Vault.errorSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: _danger.withValues(
@@ -837,6 +845,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         !manager.isPersistenceBlocked;
 
     return PopupMenuButton<String>(
+      popUpAnimationStyle: VaultMotion.style(context, VaultMotion.menu),
       tooltip: _busy ? 'Preparing action...' : 'File actions',
       enabled: !_busy,
       color: _surface,

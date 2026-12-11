@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import 'features/dashboard/dashboard_screen.dart';
+import 'ui/vault_design.dart';
+import 'ui/vault_shell.dart';
+import 'ui/motion_preferences.dart';
 import 'features/files/android_storage_permission_gate.dart';
 
 import 'features/operations/android_saf_executor.dart';
@@ -147,45 +149,12 @@ class _SmartVaultAppState extends State<SmartVaultApp>
     super.dispose();
   }
 
-  ThemeData _buildTheme() {
-    return ThemeData(
-      brightness: Brightness.dark,
-      useMaterial3: true,
-      scaffoldBackgroundColor: const Color(0xFF101116),
-      colorScheme: const ColorScheme.dark(
-        primary: Color(0xFF927CFF),
-        secondary: Color(0xFFAA96FF),
-        surface: Color(0xFF1B1C24),
-        onSurface: Color(0xFFF5F5F7),
-        error: Color(0xFFFF7474),
-      ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: Color(0xFF927CFF),
-        linearTrackColor: Color(0xFF292A35),
-      ),
-      snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF292A35),
-        contentTextStyle: const TextStyle(
-          color: Color(0xFFF5F5F7),
-        ),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-      dividerTheme: const DividerThemeData(
-        color: Color(0xFF292A35),
-        thickness: 1,
-      ),
-    );
-  }
-
   Widget _buildDashboard() {
     final dashboard = _isAndroid
         ? const AndroidStoragePermissionGate(
-            child: DashboardScreen(),
+            child: VaultShell(),
           )
-        : const DashboardScreen();
+        : const VaultShell();
 
     final error = _initializationError;
 
@@ -206,7 +175,8 @@ class _SmartVaultAppState extends State<SmartVaultApp>
       child: MaterialApp(
         title: 'SmartVault',
         debugShowCheckedModeBanner: false,
-        theme: _buildTheme(),
+        theme: Vault.theme(defaultTargetPlatform),
+        builder: (context, child) => MotionPreferences(child: child!),
         home: FutureBuilder<void>(
           future: _initialization,
           builder: (context, snapshot) {
@@ -279,7 +249,7 @@ class _SmartVaultStartupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFF101116),
+      backgroundColor: Vault.background,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -289,14 +259,14 @@ class _SmartVaultStartupScreen extends StatelessWidget {
               children: [
                 Icon(
                   Icons.folder_special_rounded,
-                  color: Color(0xFFAA96FF),
+                  color: Vault.highlight,
                   size: 76,
                 ),
                 SizedBox(height: 24),
                 Text(
                   'SmartVault',
                   style: TextStyle(
-                    color: Color(0xFFF5F5F7),
+                    color: Vault.ink,
                     fontSize: 30,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.8,
@@ -307,7 +277,7 @@ class _SmartVaultStartupScreen extends StatelessWidget {
                   'Your Files. Your Space. Your Control.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF9B9CA8),
+                    color: Vault.muted,
                     fontSize: 13,
                   ),
                 ),
@@ -322,7 +292,7 @@ class _SmartVaultStartupScreen extends StatelessWidget {
                 Text(
                   'Preparing SmartVault...',
                   style: TextStyle(
-                    color: Color(0xFF9B9CA8),
+                    color: Vault.muted,
                     fontSize: 12,
                   ),
                 ),
@@ -356,6 +326,8 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
   void _showDetails() {
     showDialog<void>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return AlertDialog(
           title: const Text(
@@ -388,7 +360,7 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
     return Column(
       children: [
         Material(
-          color: const Color(0xFF302820),
+          color: Vault.cautionSurface,
           child: SafeArea(
             bottom: false,
             child: Padding(
@@ -402,7 +374,7 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
                 children: [
                   const Icon(
                     Icons.warning_amber_rounded,
-                    color: Color(0xFFFFC078),
+                    color: Vault.warning,
                     size: 22,
                   ),
                   const SizedBox(width: 10),
@@ -411,7 +383,7 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
                       'Some file operations may '
                       'be unavailable.',
                       style: TextStyle(
-                        color: Color(0xFFF5F5F7),
+                        color: Vault.ink,
                         fontSize: 12,
                       ),
                     ),

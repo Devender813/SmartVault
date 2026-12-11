@@ -109,7 +109,7 @@ class AndroidStorageCategoryService {
     'zst',
   };
 
-  static AndroidStorageCategory _categoryFor(String path) {
+  static AndroidStorageCategory categoryFor(String path) {
     final name = path.split(Platform.pathSeparator).last;
     final dotIndex = name.lastIndexOf('.');
 
@@ -144,6 +144,7 @@ class AndroidStorageCategoryService {
 
   static Future<List<AndroidStorageCategoryStats>> scanStorage({
     void Function(int scannedFiles)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final counts = <AndroidStorageCategory, int>{};
     final sizes = <AndroidStorageCategory, int>{};
@@ -165,7 +166,7 @@ class AndroidStorageCategoryService {
     final visitedPaths = <String>{};
     int scannedFiles = 0;
 
-    while (pendingDirectories.isNotEmpty) {
+    while (pendingDirectories.isNotEmpty && isCancelled?.call() != true) {
       final current = pendingDirectories.removeLast();
 
       try {
@@ -179,6 +180,7 @@ class AndroidStorageCategoryService {
           recursive: false,
           followLinks: false,
         )) {
+          if (isCancelled?.call() == true) break;
           try {
             final type = await FileSystemEntity.type(
               entity.path,
@@ -214,7 +216,7 @@ class AndroidStorageCategoryService {
 
             final file = File(entity.path);
             final fileSize = await file.length();
-            final category = _categoryFor(entity.path);
+            final category = categoryFor(entity.path);
 
             counts[category] = (counts[category] ?? 0) + 1;
             sizes[category] = (sizes[category] ?? 0) + fileSize;

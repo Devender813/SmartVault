@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:open_filex/open_filex.dart';
 
 import 'file_explorer_service.dart';
@@ -227,8 +229,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
     final name = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
+        backgroundColor: Vault.surface,
         title: Text(
           folder ? 'Create folder' : 'Create file',
           style: const TextStyle(color: Colors.white),
@@ -285,8 +289,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
     final newName = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
+        backgroundColor: Vault.surface,
         title: const Text(
           'Rename item',
           style: TextStyle(color: Colors.white),
@@ -328,8 +334,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
+        backgroundColor: Vault.surface,
         title: const Text(
           'Delete item?',
           style: TextStyle(color: Colors.white),
@@ -348,7 +356,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             onPressed: () => Navigator.pop(context, true),
             child: const Text(
               'Delete',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: Vault.danger),
             ),
           ),
         ],
@@ -401,8 +409,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   Future<void> _showItemActions(FileSystemEntity entity) async {
     final action = await showModalBottomSheet<String>(
+      sheetAnimationStyle: VaultMotion.style(context, VaultMotion.sheet),
       context: context,
-      backgroundColor: const Color(0xFF1B1C24),
+      backgroundColor: Vault.surface,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -465,11 +474,11 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             ListTile(
               leading: const Icon(
                 Icons.delete_outline,
-                color: Colors.redAccent,
+                color: Vault.danger,
               ),
               title: const Text(
                 'Delete',
-                style: TextStyle(color: Colors.redAccent),
+                style: TextStyle(color: Vault.danger),
               ),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
@@ -522,8 +531,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
     showDialog<void>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1B1C24),
+        backgroundColor: Vault.surface,
         title: Text(
           FileExplorerService.getName(entity.path),
           style: const TextStyle(color: Colors.white),
@@ -546,8 +557,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   void _showSortOptions() {
     showModalBottomSheet<void>(
+      sheetAnimationStyle: VaultMotion.style(context, VaultMotion.sheet),
       context: context,
-      backgroundColor: const Color(0xFF1B1C24),
+      backgroundColor: Vault.surface,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -582,7 +594,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       trailing: sortOption == option
           ? const Icon(
               Icons.check,
-              color: Color(0xFF927CFF),
+              color: Vault.accent,
             )
           : null,
       onTap: () {
@@ -608,9 +620,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         currentDirectory!.parent.path != currentDirectory!.path;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF101116),
+      backgroundColor: Vault.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101116),
+        backgroundColor: Vault.background,
         foregroundColor: Colors.white,
         leading: IconButton(
           tooltip: 'Go back',
@@ -651,7 +663,8 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             icon: const Icon(Icons.refresh),
           ),
           PopupMenuButton<String>(
-            color: const Color(0xFF1B1C24),
+            popUpAnimationStyle: VaultMotion.style(context, VaultMotion.menu),
+            color: Vault.surface,
             onSelected: (value) {
               _createItem(folder: value == 'folder');
             },
@@ -692,10 +705,10 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                   ),
                   prefixIcon: const Icon(
                     Icons.search,
-                    color: Color(0xFF927CFF),
+                    color: Vault.accent,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFF1B1C24),
+                  fillColor: Vault.surface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -715,7 +728,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white54,
+                      color: Vault.muted,
                       fontSize: 12,
                     ),
                   ),
@@ -726,7 +739,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               child: isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
-                        color: Color(0xFF927CFF),
+                        color: Vault.accent,
                       ),
                     )
                   : errorMessage != null
@@ -736,7 +749,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                             child: Text(
                               errorMessage!,
                               style: const TextStyle(
-                                color: Colors.redAccent,
+                                color: Vault.danger,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -763,7 +776,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                 final isDirectory = entity is Directory;
 
                                 return ListTile(
-                                  tileColor: const Color(0xFF1B1C24),
+                                  tileColor: Vault.surface,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
@@ -771,7 +784,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                     isDirectory
                                         ? Icons.folder_rounded
                                         : Icons.insert_drive_file,
-                                    color: const Color(0xFF927CFF),
+                                    color: Vault.accent,
                                     size: 30,
                                   ),
                                   title: Text(
@@ -789,7 +802,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                         ? 'Folder'
                                         : 'File • ${_formatSize(_getSize(entity))}',
                                     style: const TextStyle(
-                                      color: Colors.white54,
+                                      color: Vault.muted,
                                     ),
                                   ),
                                   onTap: isDirectory
@@ -801,7 +814,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                                   trailing: IconButton(
                                     icon: const Icon(
                                       Icons.more_vert,
-                                      color: Colors.white54,
+                                      color: Vault.muted,
                                     ),
                                     onPressed: () => _showItemActions(entity),
                                   ),

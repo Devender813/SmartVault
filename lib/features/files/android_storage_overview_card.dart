@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 import 'android_storage_stats_service.dart';
 import 'android_storage_overview_screen.dart';
 
@@ -54,7 +56,7 @@ class _AndroidStorageOverviewCardState
     final stats = _stats;
 
     return Material(
-      color: const Color(0xFF1B1C24),
+      color: Vault.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: _openOverview,
@@ -72,7 +74,7 @@ class _AndroidStorageOverviewCardState
                 children: [
                   const Icon(
                     Icons.storage_outlined,
-                    color: Color(0xFFB6A5FF),
+                    color: Vault.highlight,
                     size: 23,
                   ),
                   const SizedBox(width: 10),
@@ -88,7 +90,7 @@ class _AndroidStorageOverviewCardState
                   const Icon(
                     Icons.arrow_forward_ios,
                     size: 15,
-                    color: Colors.white54,
+                    color: Vault.muted,
                   ),
                 ],
               ),
@@ -98,7 +100,7 @@ class _AndroidStorageOverviewCardState
               else if (stats == null)
                 const Text(
                   'Storage information unavailable',
-                  style: TextStyle(color: Colors.white60),
+                  style: TextStyle(color: Vault.muted),
                 )
               else ...[
                 Text(
@@ -113,7 +115,7 @@ class _AndroidStorageOverviewCardState
                   '${stats.formattedAvailable} available of '
                   '${stats.formattedTotal}',
                   style: const TextStyle(
-                    color: Colors.white60,
+                    color: Vault.muted,
                     fontSize: 13,
                   ),
                 ),
@@ -125,7 +127,7 @@ class _AndroidStorageOverviewCardState
                     minHeight: 9,
                     backgroundColor: Colors.white12,
                     valueColor: const AlwaysStoppedAnimation(
-                      Color(0xFFAA91FF),
+                      Vault.highlight,
                     ),
                   ),
                 ),
@@ -134,7 +136,7 @@ class _AndroidStorageOverviewCardState
               const Text(
                 'View storage details',
                 style: TextStyle(
-                  color: Color(0xFFB6A5FF),
+                  color: Vault.highlight,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),

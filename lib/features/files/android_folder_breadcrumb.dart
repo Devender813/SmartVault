@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 class AndroidFolderBreadcrumb extends StatelessWidget {
   final List<String> folderNames;
   final ValueChanged<int> onNavigate;
@@ -24,7 +26,7 @@ class AndroidFolderBreadcrumb extends StatelessWidget {
         vertical: 11,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF1B1C24),
+        gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.06),
@@ -36,7 +38,7 @@ class AndroidFolderBreadcrumb extends StatelessWidget {
           children: [
             const Icon(
               Icons.folder_open_rounded,
-              color: Color(0xFFAA96FF),
+              color: Vault.highlight,
               size: 17,
             ),
             const SizedBox(width: 9),
@@ -54,7 +56,7 @@ class AndroidFolderBreadcrumb extends StatelessWidget {
                     style: TextStyle(
                       color: i == folderNames.length - 1
                           ? Colors.white
-                          : const Color(0xFFAA96FF),
+                          : Vault.highlight,
                       fontSize: 12,
                       fontWeight: i == folderNames.length - 1
                           ? FontWeight.w600

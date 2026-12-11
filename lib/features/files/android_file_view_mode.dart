@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../ui/vault_design.dart';
+
 enum AndroidFileViewMode {
   list,
   grid,
@@ -18,9 +20,10 @@ class AndroidFileViewModeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<AndroidFileViewMode>(
+      popUpAnimationStyle: VaultMotion.style(context, VaultMotion.menu),
       tooltip: 'Change view',
       initialValue: mode,
-      color: const Color(0xFF1B1C24),
+      color: Vault.surface,
       icon: Icon(
         mode == AndroidFileViewMode.list
             ? Icons.view_list_rounded

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:saf/saf.dart';
@@ -43,13 +45,13 @@ class AndroidStorageScreen extends StatefulWidget {
 }
 
 class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
-  static const _background = Color(0xFF101116);
-  static const _surface = Color(0xFF1B1C24);
-  static const _primary = Color(0xFF927CFF);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFFAAA8B8);
-  static const _warning = Color(0xFFFFC078);
-  static const _danger = Color(0xFFFF7474);
+  static const _background = Vault.background;
+  static const _surface = Vault.surface;
+  static const _primary = Vault.accent;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _warning = Vault.warning;
+  static const _danger = Vault.danger;
 
   final Saf _saf = Saf();
 
@@ -262,6 +264,8 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
     final shouldGrant = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
@@ -845,7 +849,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF292A35),
+            backgroundColor: Vault.elevated,
             content: Text(
               '${request.title} added '
               'to Operation Center.',
@@ -900,6 +904,8 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
 
     return showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) {
         void submit() {
           if (formKey.currentState?.validate() != true) {
@@ -926,7 +932,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
               decoration: InputDecoration(
                 hintText: 'Enter name',
                 filled: true,
-                fillColor: const Color(0xFF24252E),
+                fillColor: Vault.elevated,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1115,6 +1121,8 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     await _runPreparation(() async {
       final confirmed = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
+        animationStyle: VaultMotion.style(context, VaultMotion.menu),
         builder: (dialogContext) {
           return AlertDialog(
             backgroundColor: _surface,
@@ -1233,7 +1241,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: const Color(0xFF292A35),
+          backgroundColor: Vault.elevated,
         ),
       );
   }
@@ -1242,6 +1250,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
     if (_busy || _loading) return;
 
     final selected = await showModalBottomSheet<AndroidSortOption>(
+      sheetAnimationStyle: VaultMotion.style(context, VaultMotion.sheet),
       context: context,
       backgroundColor: _surface,
       showDragHandle: true,
@@ -1475,7 +1484,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
         10,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF242033),
+        color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: color.withValues(alpha: 0.20),
@@ -1554,7 +1563,7 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
                     child: LinearProgressIndicator(
                       value: indeterminate ? null : progressValue ?? 0,
                       minHeight: 5,
-                      backgroundColor: const Color(0xFF383442),
+                      backgroundColor: Vault.border,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         color,
                       ),
@@ -1742,12 +1751,14 @@ class _AndroidStorageScreenState extends State<AndroidStorageScreen> {
               ),
               _buildOperationButton(),
               PopupMenuButton<String>(
+                popUpAnimationStyle:
+                    VaultMotion.style(context, VaultMotion.menu),
                 enabled: !_busy && !_loading,
                 icon: const Icon(
                   Icons.more_vert_rounded,
                   color: _accent,
                 ),
-                color: const Color(0xFF242530),
+                color: Vault.elevated,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -94,7 +96,7 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                color: Colors.white54,
+                color: Vault.muted,
                 fontSize: 13,
               ),
             ),
@@ -159,9 +161,9 @@ class AndroidFileDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF101116),
+      backgroundColor: Vault.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF101116),
+        backgroundColor: Vault.background,
         title: const Text('Details'),
       ),
       body: ListView(
@@ -173,12 +175,12 @@ class AndroidFileDetailsScreen extends StatelessWidget {
               width: 92,
               height: 92,
               decoration: BoxDecoration(
-                color: const Color(0xFF927CFF).withValues(alpha: 0.13),
+                color: Vault.accent.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
                 _icon,
-                color: const Color(0xFFAA96FF),
+                color: Vault.highlight,
                 size: 48,
               ),
             ),
@@ -198,7 +200,7 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             entry.isDirectory ? 'Folder' : 'File',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Colors.white54,
+              color: Vault.muted,
               fontSize: 13,
             ),
           ),
@@ -206,7 +208,7 @@ class AndroidFileDetailsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFF1B1C24),
+              gradient: Vault.panelGradient,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
@@ -237,7 +239,7 @@ class AndroidFileDetailsScreen extends StatelessWidget {
               icon: const Icon(Icons.open_in_new_rounded),
               label: const Text('Open file'),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF927CFF),
+                backgroundColor: Vault.accent,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 15),
               ),
@@ -248,9 +250,9 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             icon: const Icon(Icons.copy_rounded),
             label: const Text('Copy full path'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFAA96FF),
+              foregroundColor: Vault.highlight,
               side: const BorderSide(
-                color: Color(0xFF927CFF),
+                color: Vault.accent,
               ),
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),

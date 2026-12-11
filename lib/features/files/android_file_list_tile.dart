@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:saf/saf.dart';
 
 import 'android_file_action_menu.dart';
@@ -69,7 +71,7 @@ class AndroidFileListTile extends StatelessWidget {
   }
 
   Color _iconColor() {
-    if (entry.isDir) return const Color(0xFFAA96FF);
+    if (entry.isDir) return Vault.highlight;
 
     final extension = entry.name.contains('.')
         ? entry.name.split('.').last.toLowerCase()
@@ -77,13 +79,13 @@ class AndroidFileListTile extends StatelessWidget {
 
     switch (extension) {
       case 'pdf':
-        return Colors.redAccent;
+        return Vault.danger;
       case 'jpg':
       case 'jpeg':
       case 'png':
       case 'gif':
       case 'webp':
-        return Colors.lightBlueAccent;
+        return Vault.highlight;
       case 'mp4':
       case 'mkv':
       case 'mov':
@@ -99,7 +101,7 @@ class AndroidFileListTile extends StatelessWidget {
       case 'xlsx':
         return Colors.greenAccent;
       default:
-        return const Color(0xFFAAA8B8);
+        return Vault.muted;
     }
   }
 
@@ -114,12 +116,12 @@ class AndroidFileListTile extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: selected
-            ? const Color(0xFF927CFF).withValues(alpha: 0.16)
+            ? Vault.accent.withValues(alpha: 0.16)
             : Colors.white.withValues(alpha: 0.035),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: selected
-              ? const Color(0xFF927CFF).withValues(alpha: 0.65)
+              ? Vault.accent.withValues(alpha: 0.65)
               : Colors.white.withValues(alpha: 0.045),
         ),
       ),
@@ -152,7 +154,7 @@ class AndroidFileListTile extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF927CFF),
+                  color: Vault.accent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
@@ -180,7 +182,7 @@ class AndroidFileListTile extends StatelessWidget {
         trailing: selected
             ? const Icon(
                 Icons.check_circle_rounded,
-                color: Color(0xFFAA96FF),
+                color: Vault.highlight,
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../main.dart';
@@ -42,11 +44,11 @@ class AndroidSharedStorageScreen extends StatefulWidget {
 
 class _AndroidSharedStorageScreenState
     extends State<AndroidSharedStorageScreen> {
-  static const _background = Color(0xFF101116);
-  static const _surface = Color(0xFF1B1C24);
-  static const _accent = Color(0xFFAA96FF);
-  static const _muted = Color(0xFF9B9CA8);
-  static const _warning = Color(0xFFFFC078);
+  static const _background = Vault.background;
+  static const _surface = Vault.surface;
+  static const _accent = Vault.highlight;
+  static const _muted = Vault.muted;
+  static const _warning = Vault.warning;
 
   String get _root => AndroidSharedStorageService.storageRoot;
 
@@ -444,6 +446,7 @@ class _AndroidSharedStorageScreenState
 
   void _showSortOptions() {
     showModalBottomSheet<void>(
+      sheetAnimationStyle: VaultMotion.style(context, VaultMotion.sheet),
       context: context,
       backgroundColor: _surface,
       showDragHandle: true,
@@ -925,6 +928,8 @@ class _AndroidSharedStorageScreenState
 
     return showDialog<String>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) {
         void submit() {
           if (formKey.currentState?.validate() != true) {
@@ -952,7 +957,7 @@ class _AndroidSharedStorageScreenState
               decoration: InputDecoration(
                 hintText: hint,
                 filled: true,
-                fillColor: const Color(0xFF24252E),
+                fillColor: Vault.elevated,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1028,6 +1033,8 @@ class _AndroidSharedStorageScreenState
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
+      animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) => AlertDialog(
         backgroundColor: _surface,
         shape: RoundedRectangleBorder(
@@ -1037,7 +1044,7 @@ class _AndroidSharedStorageScreenState
           children: [
             const Icon(
               Icons.delete_outline_rounded,
-              color: Color(0xFFFF7474),
+              color: Vault.danger,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1062,7 +1069,7 @@ class _AndroidSharedStorageScreenState
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFFF7474),
+              backgroundColor: Vault.danger,
               foregroundColor: Colors.black,
             ),
             onPressed: () => Navigator.pop(
@@ -1596,7 +1603,7 @@ class _AndroidSharedStorageScreenState
         10,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF242033),
+        color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: color.withValues(
@@ -1677,7 +1684,7 @@ class _AndroidSharedStorageScreenState
                     child: LinearProgressIndicator(
                       minHeight: 5,
                       value: indeterminate ? null : progressValue ?? 0,
-                      backgroundColor: const Color(0xFF383442),
+                      backgroundColor: Vault.border,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         color,
                       ),
@@ -2081,6 +2088,8 @@ class _AndroidSharedStorageScreenState
                   },
                 ),
               PopupMenuButton<String>(
+                popUpAnimationStyle:
+                    VaultMotion.style(context, VaultMotion.menu),
                 tooltip: 'More options',
                 color: _surface,
                 onSelected: _handleMenuAction,

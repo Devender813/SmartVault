@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../ui/vault_design.dart';
 import 'package:saf/saf.dart';
 
 class AndroidFileMetadata extends StatelessWidget {
@@ -50,7 +52,7 @@ class AndroidFileMetadata extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
-        color: Color(0xFFAAA8B8),
+        color: Vault.muted,
         fontSize: 11,
       ),
     );
