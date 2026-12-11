@@ -2,7 +2,7 @@ name: smartvault
 description: An all-in-one smart file manager for Android and Windows.
 publish_to: 'none'
 
-version: 0.2.0+3
+version: 0.2.5+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

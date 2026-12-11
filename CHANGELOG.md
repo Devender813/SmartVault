@@ -6,6 +6,13 @@ SmartVault is actively developed for Android and Windows using Flutter and Dart.
 
 ---
 
+## [0.2.5] — Liquid Glass UI (unreleased)
+
+- Added a Windows sidebar, Android bottom navigation, responsive dashboard and time-based greeting.
+- Connected storage cards to native capacity readings and category summaries to accessible files. Windows category totals cover Documents.
+- Restyled browsing, selection, properties, import, Operation Center, history, recovery inspection and permissions. Added keyboard search access and reduced-motion settings.
+- Preserved Stage 2 operation controls and recovery safeguards.
+
 ## [0.2.0] — Operation Manager Update
 
 Planned release: 11 December 2026

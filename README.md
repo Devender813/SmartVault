@@ -2,7 +2,7 @@
 
 ### Your Files. Your Space. Your Control.
 
-![Version](https://img.shields.io/badge/version-0.2.0-927CFF)
+![Version](https://img.shields.io/badge/version-0.2.5--dev-5B9CFF)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-blue)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B)
 ![Status](https://img.shields.io/badge/status-Active%20Development-success)
@@ -15,11 +15,11 @@ Our vision is to transform SmartVault into an all-in-one file management and pro
 
 ---
 
-## Current Version
+## Development Version
 
-**v0.2.0 — Operation Manager Update**
+**v0.2.5 — Liquid Glass UI (unreleased)**
 
-This update introduces a centralized file operation system, advanced transfer controls, improved file management and persistent operation history.
+The development branch adds a responsive dashboard, Windows sidebar, Android bottom navigation and a shared blue glass theme. The latest stable release is v0.2.0.
 
 ---
 
@@ -161,7 +161,7 @@ and operation controls.
 ### User Interface
 
 - Premium dark appearance.
-- Purple accent colors.
+- Blue highlights, frosted storage surfaces and reduced-motion support.
 - Responsive layouts.
 - Android and Windows support.
 - Modern file cards.

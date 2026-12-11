@@ -1,6 +1,11 @@
 #include "flutter_window.h"
 
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
+#include <cstdint>
 #include <optional>
+#include <string>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -25,6 +30,35 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  flutter::MethodChannel<flutter::EncodableValue> storage(
+      flutter_controller_->engine()->messenger(), "smartvault/storage",
+      &flutter::StandardMethodCodec::GetInstance());
+  storage.SetMethodCallHandler([](const auto& call, auto result) {
+    if (call.method_name() != "getStorageStats") {
+      result->NotImplemented();
+      return;
+    }
+    wchar_t windows_path[MAX_PATH] = {};
+    wchar_t volume[MAX_PATH] = {};
+    ULARGE_INTEGER total = {}, free = {};
+    const UINT length = GetWindowsDirectoryW(windows_path, MAX_PATH);
+    if (!length || length >= MAX_PATH ||
+        !GetVolumePathNameW(windows_path, volume, MAX_PATH) ||
+        !GetDiskFreeSpaceExW(volume, &free, &total, nullptr)) {
+      result->Error("STORAGE_UNAVAILABLE", "Windows could not read the system volume.");
+      return;
+    }
+    using Value = flutter::EncodableValue;
+    flutter::EncodableMap stats;
+    stats[Value("totalBytes")] = Value(static_cast<int64_t>(total.QuadPart));
+    stats[Value("usedBytes")] = Value(static_cast<int64_t>(total.QuadPart - free.QuadPart));
+    stats[Value("availableBytes")] = Value(static_cast<int64_t>(free.QuadPart));
+    // System drive roots are represented by their ASCII drive letter and colon.
+    if (volume[1] == L':') {
+      stats[Value("volume")] = Value(std::string(1, static_cast<char>(volume[0])) + ":");
+    }
+    result->Success(Value(stats));
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
