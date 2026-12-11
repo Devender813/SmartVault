@@ -17,7 +17,7 @@ Our vision is to transform SmartVault into an all-in-one file management and pro
 
 ## Development Version
 
-**v0.2.5 — Liquid Glass UI (unreleased)**
+**v0.2.5 — Liquid Glass UI**
 
 The development branch adds a responsive dashboard, Windows sidebar, Android bottom navigation and a shared blue glass theme. The latest stable release is v0.2.0.
 
