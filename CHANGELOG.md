@@ -1,80 +1,318 @@
-# SmartVault Changelog
+# Changelog
 
 All notable changes to SmartVault will be documented in this file.
 
-This project follows a version-based release history.
+SmartVault is actively developed for Android and Windows using Flutter and Dart.
 
 ---
 
-## [Unreleased]
+## [0.2.0] — Operation Manager Update
 
-### Planned
-- Centralized file operation management.
-- Operation queue, progress tracking and cancellation.
-- Improved Android copy and move destination picker.
-- Windows advanced multi-selection.
-- Favorites and pinned folders.
-- Hidden files and advanced file previews.
-- Archive and document management.
-- Duplicate detection and storage optimization.
-- Advanced search, privacy and customization.
+Planned release: 11 December 2026
 
----
+### Overview
 
-## [0.1.5] - 2026-12-06
-
-### Improved
-- Improved Android file browsing and storage functionality.
-- Improved Android file selection and file operations.
-- Improved folder navigation and asynchronous loading.
-- Improved bulk-operation handling.
-- Improved file operation validation and error handling.
-- Improved Windows folder navigation and metadata loading.
-- Improved Windows file action handling.
-- Improved GitHub Actions build workflow.
-
-### Testing and Verification
-- Dart formatting verification completed.
-- Flutter analyzer completed successfully.
-- Flutter automated tests passed.
-- Android release APK built successfully.
-- Windows release build completed successfully.
-- Android application manually tested on a real device.
-- Windows application manually tested.
-
-### Notes
-- This release focuses on stability, reliability and functionality improvements.
-- Both Android and Windows builds were successfully tested.
-- The Operation Manager is planned for the next major development milestone.
-
----
-
-## [0.1.0] - 2026-12-05
+This major development milestone introduces a centralized
+Operation Manager, advanced file transfer controls,
+cross-platform bulk operations, persistent operation
+history and improved file safety.
 
 ### Added
-- Initial public prototype of SmartVault.
-- Flutter and Dart cross-platform foundation.
-- Android and Windows application support.
-- SmartVault dashboard.
-- File and folder browsing.
-- Android shared storage integration.
-- Android storage permission management.
-- Nested folder navigation.
-- File and folder creation.
-- Copy, move, rename and delete operations.
-- Multi-selection and bulk actions.
-- File search and sorting.
-- File import functionality.
-- Documents browsing mode.
-- Storage overview and category analysis.
-- Dark-themed interface with purple accents.
-- Initial GitHub Actions build pipeline.
 
-### Notes
-- Android storage access is subject to Android platform restrictions.
-- Windows is available as a working prototype.
-- SmartVault is under active development.
+#### Operation Manager
+
+- Centralized file operation architecture.
+- Dedicated Operation Center.
+- Sequential operation queue.
+- Active and queued operation tracking.
+- Live transfer progress.
+- Byte-based progress where supported.
+- Item-based progress tracking.
+- Real-time transfer speed.
+- Estimated remaining transfer time.
+- Operation duration tracking.
+- Pause and resume supported transfers.
+- Cancellation of queued and supported active operations.
+- Operation status indicators.
+- Detailed operation results.
+- Partial completion reporting.
+
+#### Windows File Management
+
+- Multiple file and folder selection.
+- Ctrl + Click selection.
+- Shift + Click range selection.
+- Ctrl + A selection.
+- Bulk copy operations.
+- Bulk move operations.
+- Bulk delete operations.
+- Destination folder selection.
+- Operation Manager integration.
+- Automatic file list refresh.
+
+#### Android File Management
+
+- Improved copy and move destination selection.
+- Destination navigation starting from internal storage.
+- Centralized single-file operations.
+- Centralized bulk operations.
+- Shared storage executor integration.
+- Storage Access Framework executor integration.
+- Automatic file list refresh.
+- Backend-specific operation controls.
+
+#### Conflict Resolution
+
+- Destination conflict detection.
+- Skip existing items.
+- Keep both items with unique names.
+- Replace existing items where supported.
+- Apply conflict decisions to remaining conflicts.
+- Conflict confirmation dialogs.
+- Backend-specific conflict policies.
+
+#### Operation History
+
+- Persistent operation history.
+- Detailed operation inspection.
+- Operation timestamps.
+- Completed, skipped and failed item counts.
+- Eligible failed-item retries.
+- Retry attempt tracking.
+- Retry lineage tracking.
+- Resolved retry source tracking.
+- Protected history records.
+- Safe removal of eligible history entries.
+
+#### File Safety and Recovery
+
+- Persistent recovery journal.
+- Startup recovery reconciliation.
+- Interrupted operation detection.
+- Recovery-required operation status.
+- Read-only recovery record inspection.
+- Unmatched recovery record inspection.
+- Temporary transfer workspaces.
+- File and folder transfer verification.
+- Destination publication tracking.
+- Source removal tracking.
+- Backup cleanup tracking.
+- Recovery evidence protection.
+- Conservative retry eligibility checks.
+- Protected filesystem path validation.
+
+#### File Import Manager
+
+- Managed file import preparation.
+- Multiple file import support.
+- Centralized import execution.
+- Import progress tracking.
+- Import cancellation.
+- Import conflict resolution.
+- Temporary source validation.
+- Import recovery journal integration.
+- Selective staging cleanup infrastructure.
+- Protection of temporary files required for retries
+  or recovery.
+
+#### Dashboard
+
+- Live Operation Center preview.
+- Active operation counter.
+- Queued operation counter.
+- Attention-required operation indicators.
+- Live transfer progress preview.
+- Transfer speed and ETA display.
+- Startup recovery warning indicators.
+- Retry attempt indicators.
+- Automatic dashboard refresh after operations finish.
+- Android storage overview refresh.
+- Recent files refresh.
+
+### Improved
+
+- Cross-platform file management architecture.
+- Windows file selection experience.
+- Android destination folder navigation.
+- File transfer reliability.
+- Operation error reporting.
+- File operation confirmations.
+- Cancellation handling.
+- Conflict handling.
+- Operation progress accuracy.
+- Dashboard refresh coordination.
+- Premium dark user interface.
+- File operation status presentation.
+- Recovery information presentation.
+- Modular application architecture.
+
+### Fixed
+
+- Import cleanup test isolation on Windows.
+- Startup reconciliation test expectations.
+- Import staging validation issues.
+- Operation history protection inconsistencies.
+- Dashboard refresh integration issues.
+- Various development and integration issues.
+
+### Testing
+
+- Added import cleanup safety tests.
+- Added recovery journal tests.
+- Added startup reconciliation safety testing.
+- Improved temporary filesystem isolation in tests.
+- Android application manually tested.
+- Windows application manually tested.
+
+### Known Limitations
+
+- Automatic cleanup of submitted import staging files
+  is intentionally disabled.
+- Recovery inspection is currently read-only.
+- Some interrupted or partially completed transfers
+  require manual inspection.
+- Certain folder moves and replacement operations
+  may require manual finalization.
+- Android document provider capabilities may limit
+  pause, resume, cancellation and conflict policies.
+- Android protected directories remain subject to
+  operating system restrictions.
+- File operations are managed within the application;
+  continuous execution after application termination
+  is not guaranteed.
+
+### Development Milestone
+
+Stage 2 — Operation Manager completed.
+
+Next milestone: Stage 3 — Advanced File Manager.
 
 ---
 
-**SmartVault — Manage files. Store smarter. Stay in control.**
+## [0.1.5] — Stability Update
+
+Released: 6 December 2026
+
+### Overview
+
+This release focuses on improving application stability,
+fixing Android functionality and strengthening
+cross-platform file management.
+
+### Added
+
+- Native-style Android shared storage browsing.
+- Android All files access permission handling.
+- Android internal storage navigation.
+- Android folder breadcrumbs.
+- Android file and folder search.
+- Android file sorting.
+- Android multi-selection.
+- Android bulk file operations.
+- Android list and grid layouts.
+- Android storage overview.
+- Storage category analysis.
+- Improved destination folder selection.
+
+### Improved
+
+- Android storage permission flow.
+- File and folder navigation.
+- File operation reliability.
+- File opening functionality.
+- Error handling.
+- Dashboard functionality.
+- User interface consistency.
+- Cross-platform stability.
+
+### Fixed
+
+- Android internal storage access issues.
+- Repeated folder selection requirements.
+- Android storage permission handling issues.
+- File and folder navigation issues.
+- Documents browsing functionality.
+- Various Android functionality and stability issues.
+
+### Testing
+
+- Dart formatting passed.
+- Flutter static analysis passed.
+- Automated Flutter tests passed.
+- Android release APK built successfully.
+- Windows release build completed successfully.
+- Android application manually tested.
+- Windows application manually tested.
+
+### Development Milestone
+
+Stage 1 — Foundation and Stabilization completed.
+
+---
+
+## [0.1.0] — Initial Prototype
+
+Released: 5 December 2026
+
+### Overview
+
+The first public SmartVault prototype introduced the
+foundation of a modern cross-platform file manager.
+
+### Added
+
+- Flutter project foundation.
+- Android application support.
+- Windows application support.
+- Premium dark theme.
+- Purple accent styling.
+- Initial SmartVault dashboard.
+- Quick Access shortcuts.
+- Basic file explorer.
+- File and folder browsing.
+- File importing.
+- Recent files section.
+- Basic file management functionality.
+- GitHub repository.
+- GitHub Actions build workflow.
+- Android APK builds.
+- Windows application builds.
+
+### Known Limitations
+
+- Early Android storage access implementation.
+- Limited Android filesystem browsing.
+- Initial file management functionality.
+- Limited cross-platform feature consistency.
+- Additional stability improvements required.
+
+---
+
+## Upcoming Development
+
+### Stage 3 — Advanced File Manager
+
+- Favorite files and folders.
+- Pinned locations.
+- Hidden file visibility.
+- File thumbnails.
+- File previews.
+- Advanced sorting and filtering.
+- Improved file properties.
+- Improved navigation.
+- Additional desktop keyboard shortcuts.
+- Cross-platform functionality improvements.
+
+---
+
+For downloadable builds and release notes, visit:
+
+https://github.com/Devender813/SmartVault/releases
+
+For the complete development roadmap, see:
+
+[ROADMAP.md](ROADMAP.md)
+
+---
+
+SmartVault — Your Files. Your Space. Your Control.
