@@ -193,6 +193,7 @@ class OperationPersistence {
         'backend': request.backend.name,
         'destination': request.destination,
         'newName': request.newName,
+        if (request.reviewedCleanup) 'reviewedCleanup': true,
         'conflictPolicy': request.conflictPolicy.name,
         'createdAt': request.createdAt.toIso8601String(),
 
@@ -325,6 +326,7 @@ class OperationPersistence {
       items: items,
       destination: requestData['destination'] as String?,
       newName: requestData['newName'] as String?,
+      reviewedCleanup: requestData['reviewedCleanup'] as bool? ?? false,
       conflictPolicy: OperationConflictPolicy.values.byName(
         requestData['conflictPolicy'] as String,
       ),

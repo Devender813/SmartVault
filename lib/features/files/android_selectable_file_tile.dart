@@ -98,6 +98,14 @@ class AndroidSelectableFileTile extends StatelessWidget {
                 onSelected: onAction,
                 itemBuilder: (context) => [
                   const PopupMenuItem(
+                      value: 'preview', child: Text('Preview & properties')),
+                  const PopupMenuItem(
+                      value: 'compress', child: Text('Create ZIP')),
+                  if (!entry.isDirectory &&
+                      entry.name.toLowerCase().endsWith('.zip'))
+                    const PopupMenuItem(
+                        value: 'inspect', child: Text('Browse ZIP')),
+                  const PopupMenuItem(
                     value: 'details',
                     child: Row(
                       children: [

@@ -422,7 +422,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
 
   Widget _search() => Tooltip(
-      message: 'Search files and folders in Documents',
+      message: 'Search Quick Access folders',
       child: GlassPanel(
           padding: EdgeInsets.zero,
           child: VaultAction(
@@ -457,6 +457,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     tooltip: 'More tools',
                     onSelected: widget.onNavigate,
                     itemBuilder: (_) => [
+                          VaultPage.optimize,
+                          VaultPage.duplicates,
+                          VaultPage.archives,
+                          VaultPage.workspace,
+                          VaultPage.favorites,
+                          VaultPage.trash,
                           VaultPage.importFiles,
                           VaultPage.documents,
                           VaultPage.history,

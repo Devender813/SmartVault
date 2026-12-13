@@ -24,7 +24,13 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
   final Set<String> _internalProtectedPaths = {};
 
+  // Runtime-only authorization for reviewed cleanup. Interrupted requests
+  // are never replayed and do not carry these closures in history.
+  static final cleanupChecks =
+      Expando<Future<void> Function(OperationController)>();
+  final bool allowFolderReplacement;
   DirectFilesystemExecutor({
+    this.allowFolderReplacement = true,
     required this.backend,
   }) {
     if (backend != OperationBackend.windows &&
@@ -114,6 +120,16 @@ class DirectFilesystemExecutor extends OperationExecutor {
   Future<void> validate(
     OperationRequest request,
   ) async {
+    if (request.reviewedCleanup &&
+        (request.items.length != 1 ||
+            cleanupChecks[request] == null ||
+            (request.type != OperationType.delete &&
+                request.type != OperationType.move) ||
+            (request.type == OperationType.move &&
+                request.items.single.isDirectory))) {
+      throw const OperationValidationException(
+          'Cleanup approval expired. Rescan and review the item again.');
+    }
     if (!supports(request)) {
       throw const OperationValidationException(
         'Incorrect operation backend.',
@@ -204,6 +220,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     );
 
     final state = _ExecutionState();
+    final verifiedSources = <String>[];
 
     final speedMeter = TransferSpeedMeter();
 
@@ -240,6 +257,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
     }) {
       return OperationResult(
         successfulItems: state.completedItems,
+        successfulSources: verifiedSources,
         skippedItems: state.skippedItems,
         recoveryItems: state.recoveryItems,
         failures: state.failures,
@@ -307,6 +325,7 @@ class DirectFilesystemExecutor extends OperationExecutor {
           switch (outcome.status) {
             case _ItemStatus.completed:
               state.completedItems++;
+              if (request.isTransfer) verifiedSources.add(item.source);
               break;
 
             case _ItemStatus.skipped:
@@ -700,6 +719,19 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
         _ensureRecoverySafePath(item.source);
 
+        final guard = cleanupChecks[context.request];
+        if (guard != null) {
+          await guard(context.controller);
+          context.controller.throwIfCancelled();
+          _ensureRecoverySafePath(item.source);
+          if (item.isDirectory) {
+            // A newly added child must make this fail, never recurse.
+            await Directory(item.source).delete(recursive: false);
+          } else {
+            await File(item.source).delete();
+          }
+          return const _ItemOutcome.completed();
+        }
         await OperationSafetyService.deleteSafely(
           path: item.source,
           backend: backend,
@@ -716,6 +748,8 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
         return const _ItemOutcome.completed();
 
+      case OperationType.scan:
+        throw StateError('Use the read-only scan executor');
       case OperationType.createFolder:
         await _createFolder(
           item,
@@ -807,6 +841,9 @@ class DirectFilesystemExecutor extends OperationExecutor {
           break;
 
         case OperationConflictPolicy.replace:
+          if (isDirectory && !allowFolderReplacement)
+            throw const OperationValidationException(
+                'Replacing an entire folder is disabled for ZIP output. Choose Keep both or Skip.');
           if (sameDestination) {
             throw const OperationValidationException(
               'An item cannot replace itself. '
@@ -871,7 +908,10 @@ class DirectFilesystemExecutor extends OperationExecutor {
 
     _ensureRecoverySafePath(destinationPath);
 
+    final guard = cleanupChecks[context.request];
+    if (guard != null) await guard(context.controller);
     final result = await _transaction.execute(
+      beforeRemoval: guard,
       operationId: context.request.id,
       type: context.request.type,
       backend: backend,

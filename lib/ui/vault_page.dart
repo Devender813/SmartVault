@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 enum VaultPage {
+  optimize('Storage Analyzer', Icons.donut_large_rounded),
+  duplicates('Duplicate Finder', Icons.file_copy_outlined),
+  archives('Archive Manager', Icons.folder_zip_outlined),
+  workspace('Workspace', Icons.tab),
+  favorites('Favorites', Icons.star_outline),
+  trash('Trash', Icons.delete_outline),
   home('Home', Icons.home_outlined),
   files('Files', Icons.folder_outlined),
   operations('Operations', Icons.swap_vert_rounded),

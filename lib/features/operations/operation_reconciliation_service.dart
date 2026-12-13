@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'operation_models.dart';
 import 'operation_path_utils.dart';
 import 'operation_recovery_journal.dart';
@@ -256,7 +257,7 @@ class OperationReconciliationService {
 
         if (record == null ||
             record.operationId != request.id ||
-            record.backend != request.backend ||
+            !_matchesBackend(request, record) ||
             record.type != request.type ||
             !_sameSource(
               record.sourcePath,
@@ -448,12 +449,31 @@ class OperationReconciliationService {
   // Operation and recovery record identity checks.
   // --------------------------------------------------
 
+  // ZIP publication uses the platform transfer transaction. Match its
+  // exact staged source, destination parent and operation-specific workspace.
+  static bool _matchesBackend(
+      OperationRequest request, OperationRecoveryRecord record) {
+    if (request.backend != OperationBackend.zipCreate &&
+        request.backend != OperationBackend.zipExtract)
+      return request.backend == record.backend;
+    final parent = File(record.sourcePath).parent;
+    return request.destination != null &&
+        request.type == OperationType.copy &&
+        record.backend ==
+            (Platform.isAndroid
+                ? OperationBackend.androidSharedStorage
+                : OperationBackend.windows) &&
+        OperationPathUtils.samePath(parent.parent.path, request.destination!) &&
+        OperationPathUtils.basename(parent.path)
+            .startsWith('.sv-zip-${request.id}-');
+  }
+
   static bool _matchesOperation(
     OperationRequest request,
     OperationRecoveryRecord record,
   ) {
     if (request.id != record.operationId ||
-        request.backend != record.backend ||
+        !_matchesBackend(request, record) ||
         request.type != record.type) {
       return false;
     }

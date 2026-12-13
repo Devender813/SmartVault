@@ -1,3 +1,6 @@
+import '../features/optimization/storage_tools.dart';
+import '../features/workspace/location_search.dart';
+import '../features/workspace/workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -63,14 +66,20 @@ class _VaultShellState extends State<VaultShell> {
     return MaterialPageRoute<void>(
         settings: settings,
         builder: (context) => switch (page) {
+              VaultPage.duplicates || VaultPage.optimize => StorageTools(
+                  duplicates: page == VaultPage.duplicates,
+                  onNavigate: _navigate),
+              VaultPage.archives => const Workspace(archives: true),
+              VaultPage.workspace => const Workspace(),
+              VaultPage.favorites => const Workspace(showFavorites: true),
+              VaultPage.trash => const Workspace(showTrash: true),
               VaultPage.home => DashboardScreen(onNavigate: _navigate),
               VaultPage.files ||
               VaultPage.pc =>
                 Theme.of(context).platform == TargetPlatform.android
                     ? const AndroidSharedStorageScreen()
                     : const WindowsStorageScreen(),
-              VaultPage.search => const WindowsStorageScreen(
-                  initialLocationName: 'Documents', focusSearch: true),
+              VaultPage.search => const LocationSearch(),
               VaultPage.drives => const WindowsStorageScreen(drivesOnly: true),
               VaultPage.documents => Theme.of(context).platform ==
                       TargetPlatform.android
@@ -108,6 +117,11 @@ class _VaultShellState extends State<VaultShell> {
       VaultPage.settings
     ];
     final mobilePage = switch (_selected) {
+      VaultPage.duplicates || VaultPage.optimize => VaultPage.home,
+      VaultPage.workspace ||
+      VaultPage.archives ||
+      VaultPage.favorites ||
+      VaultPage.trash ||
       VaultPage.documents ||
       VaultPage.provider ||
       VaultPage.search =>
@@ -292,6 +306,10 @@ class _Sidebar extends StatelessWidget {
                 VaultPage.home,
                 VaultPage.files,
                 VaultPage.operations,
+                VaultPage.archives,
+                VaultPage.workspace,
+                VaultPage.favorites,
+                VaultPage.trash,
                 VaultPage.history
               ])
                 _item(page),
@@ -303,6 +321,8 @@ class _Sidebar extends StatelessWidget {
               ])
                 _item(page),
               _group('Tools'),
+              _item(VaultPage.optimize),
+              _item(VaultPage.duplicates),
               _item(VaultPage.importFiles),
               _item(VaultPage.recovery),
             ])),
@@ -346,6 +366,12 @@ class _SettingsState extends State<_Settings> {
               padding: EdgeInsets.zero,
               child: Column(children: [
                 for (final page in [
+                  VaultPage.optimize,
+                  VaultPage.duplicates,
+                  VaultPage.archives,
+                  VaultPage.workspace,
+                  VaultPage.favorites,
+                  VaultPage.trash,
                   VaultPage.importFiles,
                   VaultPage.history,
                   VaultPage.recovery,
@@ -361,7 +387,7 @@ class _SettingsState extends State<_Settings> {
               ])),
           const Padding(
               padding: EdgeInsets.all(16),
-              child: Text('SmartVault  v0.2.5', style: Vault.caption)),
+              child: Text('SmartVault  v0.4.0', style: Vault.caption)),
         ]));
   }
 }

@@ -1,3 +1,5 @@
+import '../archives/archive_ui.dart';
+import '../workspace/workspace.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -1209,6 +1211,11 @@ class _AndroidSharedStorageScreenState
     }
 
     switch (action) {
+      case 'compress':
+      case 'inspect':
+      case 'preview':
+        fileTools(context, [entry.path], action);
+        break;
       case 'details':
         _openDetails(entry);
         break;
@@ -1992,6 +1999,12 @@ class _AndroidSharedStorageScreenState
 
   void _handleMenuAction(String action) {
     switch (action) {
+      case 'workspace':
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => Workspace(initial: _currentPath)));
+        break;
       case 'sort':
         _showSortOptions();
         break;
@@ -2069,6 +2082,20 @@ class _AndroidSharedStorageScreenState
             ),
           ),
           actions: [
+            if (_selection.hasSelection)
+              IconButton(
+                  tooltip: 'Create ZIP',
+                  icon: const Icon(Icons.folder_zip_outlined),
+                  onPressed: () async {
+                    try {
+                      final items = await _getSelectedItems();
+                      if (mounted)
+                        await fileTools(
+                            context, items.map((e) => e.source), 'compress');
+                    } catch (e) {
+                      _showMessage('$e');
+                    }
+                  }),
             _buildOperationButton(),
             if (!_selection.hasSelection) ...[
               IconButton(
@@ -2094,6 +2121,8 @@ class _AndroidSharedStorageScreenState
                 color: _surface,
                 onSelected: _handleMenuAction,
                 itemBuilder: (context) => [
+                  const PopupMenuItem(
+                      value: 'workspace', child: Text('Open workspace')),
                   const PopupMenuItem(
                     value: 'sort',
                     child: ListTile(

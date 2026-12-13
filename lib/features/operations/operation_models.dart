@@ -4,6 +4,7 @@ enum OperationType {
   delete,
   rename,
   createFolder,
+  scan,
 }
 
 enum OperationStatus {
@@ -26,11 +27,23 @@ enum OperationBackend {
   androidSharedStorage,
   androidSaf,
   fileImport,
+  zipCreate,
+  zipExtract,
+  storageScan,
+  previewCache,
 }
 
 extension OperationBackendDetails on OperationBackend {
   String get label {
     switch (this) {
+      case OperationBackend.previewCache:
+        return 'Closed preview cleanup';
+      case OperationBackend.storageScan:
+        return 'Storage scan';
+      case OperationBackend.zipCreate:
+        return 'Create ZIP';
+      case OperationBackend.zipExtract:
+        return 'Extract ZIP';
       case OperationBackend.windows:
         return 'Windows';
 
@@ -84,6 +97,7 @@ class OperationRequest {
 
   final String? destination;
   final String? newName;
+  final bool reviewedCleanup;
 
   final OperationConflictPolicy conflictPolicy;
 
@@ -106,6 +120,7 @@ class OperationRequest {
     required List<OperationItem> items,
     this.destination,
     this.newName,
+    this.reviewedCleanup = false,
     this.conflictPolicy = OperationConflictPolicy.ask,
     DateTime? createdAt,
     this.retryOfOperationId,
@@ -189,6 +204,12 @@ class OperationRequest {
   String get backendLabel => backend.label;
 
   String get title {
+    if (reviewedCleanup)
+      return type == OperationType.move
+          ? 'Cleanup · Move to Trash'
+          : 'Cleanup · Permanent removal';
+    if (backend == OperationBackend.zipCreate ||
+        backend == OperationBackend.zipExtract) return backend.label;
     if (isImport) {
       return 'Import files';
     }
@@ -206,6 +227,8 @@ class OperationRequest {
       case OperationType.rename:
         return 'Rename item';
 
+      case OperationType.scan:
+        return 'Storage scan';
       case OperationType.createFolder:
         return 'Create folder';
     }
@@ -233,6 +256,7 @@ class OperationRequest {
     OperationConflictPolicy retryConflictPolicy = OperationConflictPolicy.ask,
     DateTime? createdAt,
   }) {
+    if (reviewedCleanup) throw StateError('Rescan and review cleanup again.');
     if (newId.trim().isEmpty || newId == id) {
       throw ArgumentError(
         'A retry requires a new operation ID.',
@@ -775,6 +799,9 @@ class OperationSnapshot {
       result?.allRetryableFailuresResolved ?? false;
 
   bool get canRetryFailedItems =>
+      !request.reviewedCleanup &&
+      request.backend != OperationBackend.zipCreate &&
+      request.backend != OperationBackend.zipExtract &&
       isTerminal &&
       !needsAttention &&
       !hasRecoveryRecords &&

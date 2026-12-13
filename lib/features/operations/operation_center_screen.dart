@@ -1235,9 +1235,12 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     }
 
     return switch (backend) {
+      OperationBackend.storageScan || OperationBackend.previewCache => false,
       OperationBackend.androidSaf => policy == OperationConflictPolicy.skip,
       OperationBackend.fileImport => policy == OperationConflictPolicy.skip ||
           policy == OperationConflictPolicy.keepBoth,
+      OperationBackend.zipCreate ||
+      OperationBackend.zipExtract ||
       OperationBackend.windows ||
       OperationBackend.androidSharedStorage =>
         policy == OperationConflictPolicy.skip ||
@@ -2491,9 +2494,14 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     OperationBackend backend,
   ) {
     return switch (backend) {
+      OperationBackend.storageScan => 'Storage scan',
+      OperationBackend.previewCache => 'Preview cache',
       OperationBackend.windows => 'Windows',
       OperationBackend.androidSharedStorage => 'Internal storage',
       OperationBackend.androidSaf => 'Android documents',
+      OperationBackend.zipCreate ||
+      OperationBackend.zipExtract =>
+        backend.label,
       OperationBackend.fileImport => 'SmartVault Import',
     };
   }
@@ -2506,6 +2514,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       OperationType.move => Icons.drive_file_move_outline,
       OperationType.delete => Icons.delete_outline_rounded,
       OperationType.rename => Icons.edit_outlined,
+      OperationType.scan => Icons.manage_search,
       OperationType.createFolder => Icons.create_new_folder_outlined,
     };
   }

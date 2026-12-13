@@ -62,6 +62,7 @@ class OperationTransferTransaction {
     required OperationController controller,
     required TransactionProgressCallback onProgress,
     TransactionPhaseCallback? onPhase,
+    Future<void> Function(OperationController)? beforeRemoval,
     bool replaceExisting = false,
   }) async {
     if (type != OperationType.copy && type != OperationType.move) {
@@ -421,6 +422,8 @@ class OperationTransferTransaction {
           );
         }
 
+        if (beforeRemoval != null) await beforeRemoval(controller);
+        controller.throwIfCancelled();
         await _ensureMissing(quarantinePath);
 
         await _renameEntity(

@@ -1,3 +1,6 @@
+import 'features/optimization/preview_cache.dart';
+import 'features/optimization/scan_job.dart';
+import 'features/archives/zip_executor.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -74,6 +77,10 @@ class _SmartVaultAppState extends State<SmartVaultApp>
     // Register the dedicated import backend
     // on both supported platforms.
     if (_isAndroid || _isWindows) {
+      registry.register(ScanJob());
+      registry.register(PreviewCache());
+      registry.register(ZipExecutor(OperationBackend.zipCreate));
+      registry.register(ZipExecutor(OperationBackend.zipExtract));
       registry.register(
         FileImportExecutor(),
       );
@@ -122,6 +129,13 @@ class _SmartVaultAppState extends State<SmartVaultApp>
   void didChangeAppLifecycleState(
     AppLifecycleState state,
   ) {
+    final scan = ScanJob.id;
+    if (_isAndroid &&
+        scan != null &&
+        state == AppLifecycleState.paused &&
+        _operationManager.operationById(scan)?.canPause == true) {
+      _operationManager.pause(scan);
+    }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {

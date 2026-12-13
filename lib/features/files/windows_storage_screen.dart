@@ -1,3 +1,5 @@
+import '../archives/archive_ui.dart';
+import '../workspace/workspace.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -314,7 +316,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 focusContext.findAncestorWidgetOfExactType<EditableText>() !=
                     null));
 
-    if (event.logicalKey == LogicalKeyboardKey.keyK &&
+    if (!editingText &&
+        event.logicalKey == LogicalKeyboardKey.keyF &&
         HardwareKeyboard.instance.isControlPressed &&
         ModalRoute.of(context)?.isCurrent == true &&
         _currentDirectory != null &&
@@ -1623,6 +1626,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             onPressed: _toggleSelectAll,
           ),
           _selectionButton(
+              icon: Icons.folder_zip_outlined,
+              label: 'Create ZIP',
+              onPressed: () => fileTools(
+                  context, _selectedEntries.map((e) => e.path), 'compress')),
+          _selectionButton(
             icon: Icons.copy_rounded,
             label: 'Copy',
             onPressed: () => _runBulkTransfer(move: false),
@@ -2369,6 +2377,14 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     )
                   : null,
           actions: [
+            IconButton(
+                tooltip: 'Open workspace',
+                icon: const Icon(Icons.tab),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            Workspace(initial: _currentDirectory?.path)))),
             _buildOperationButton(),
             IconButton(
               tooltip: 'Sort',

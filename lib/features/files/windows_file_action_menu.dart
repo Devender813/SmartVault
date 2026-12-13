@@ -1,3 +1,4 @@
+import '../archives/archive_ui.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -875,6 +876,11 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         if (_busy) return;
 
         switch (action) {
+          case 'compress':
+          case 'inspect':
+          case 'preview':
+            fileTools(context, [entity.path], action);
+            break;
           case 'open':
             _open();
             break;
@@ -901,6 +907,13 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         }
       },
       itemBuilder: (context) => [
+        if (_isSupported) ...[
+          const PopupMenuItem(
+              value: 'preview', child: Text('Preview & properties')),
+          const PopupMenuItem(value: 'compress', child: Text('Create ZIP')),
+          if (entity is File && entity.path.toLowerCase().endsWith('.zip'))
+            const PopupMenuItem(value: 'inspect', child: Text('Browse ZIP'))
+        ],
         _menuItem(
           value: 'open',
           icon: Icons.open_in_new_rounded,

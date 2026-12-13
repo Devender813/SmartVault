@@ -343,6 +343,8 @@ class AndroidSafExecutor extends OperationExecutor {
 
         return;
 
+      case OperationType.scan:
+        throw StateError('Use the read-only scan executor');
       case OperationType.createFolder:
         final created = await AndroidFileOperationsService.createFolder(
           parentUri: item.source,
