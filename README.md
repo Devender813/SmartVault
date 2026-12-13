@@ -2,7 +2,7 @@
 
 ### Your Files. Your Space. Your Control.
 
-![Version](https://img.shields.io/badge/version-0.2.5--dev-5B9CFF)
+![Version](https://img.shields.io/badge/version-0.6.0--dev-5B9CFF)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-blue)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B)
 ![Status](https://img.shields.io/badge/status-Active%20Development-success)
@@ -17,9 +17,11 @@ Our vision is to transform SmartVault into an all-in-one file management and pro
 
 ## Development Version
 
-**v0.2.5 — Liquid Glass UI**
+**v0.6.0 — Storage Optimization Update (unreleased)**
 
-The development branch adds a responsive dashboard, Windows sidebar, Android bottom navigation and a shared blue glass theme. The latest stable release is v0.2.0.
+Open **Storage Analyzer** or **Duplicate Finder** in the Windows Tools section or the Android Home menu. Choose New scan, review its scope and start the scan. Both tools use the same results. The scan reads files without modifying them. View suggestions in Smart Cleanup, inspect each selection and confirm before any removal.
+
+**Before testing** use disposable folders. SmartVault Trash keeps files beside their original location and still occupies disk space. Permanent deletion cannot be undone. See the [candidate report and verification checklist](RELEASE-0.6.0.md). The public download link refers to previously published builds.
 
 ---
 
@@ -260,65 +262,23 @@ Status: Completed for v0.2.0
 
 ### Stage 3 — Advanced File Manager
 
-Status: Upcoming
-
-- [ ] Favorite files and folders
-- [ ] Pinned locations
-- [ ] Hidden file visibility
-- [ ] File thumbnails
-- [ ] File previews
-- [ ] Advanced sorting
-- [ ] Advanced filtering
-- [ ] Improved file properties
-- [ ] Improved navigation
-- [ ] Additional keyboard shortcuts
-- [ ] Cross-platform feature improvements
+Workspace adds folder tabs, favorites, list and grid preferences, sorting, selection, previews, properties and recoverable Trash for writable local folders. Wide layouts on Windows can show two panes and receive drops from Explorer. Classic file browsing remains available.
 
 ### Stage 4 — Archive Manager
 
-- [ ] ZIP archive creation
-- [ ] ZIP archive extraction
-- [ ] RAR extraction
-- [ ] 7Z archive support
-- [ ] TAR archive support
-- [ ] GZIP archive support
-- [ ] BZIP2 archive support
-- [ ] Browse archive contents
-- [ ] Selective extraction
-- [ ] Batch extraction
-- [ ] Compression levels
-- [ ] Password-protected archives
-- [ ] Archive progress tracking
-- [ ] Corrupted archive handling
+Browse, search, create and extract ZIPs on both platforms. Select entries or queue multiple archives. Choose a compression level, optional password, destination and conflict policy. Operations shows progress and history. RAR, 7Z, TAR, TAR.GZ, GZIP and BZIP2 are unsupported in this build.
 
-Archive compatibility will depend on available
-libraries and licensing requirements.
+Stages 3 and 4 form the local v0.4.0 baseline. See [feature details](FEATURES.md) and [verification checklist and limitations](RELEASE-0.4.0.md).
 
-### Stage 5 — Duplicate Manager
+### Stage 5 — Duplicate Finder
 
-- [ ] Duplicate file detection
-- [ ] Hash-based comparison
-- [ ] File name and size comparison
-- [ ] Similar image detection
-- [ ] Similar video detection
-- [ ] Duplicate grouping
-- [ ] Duplicate previews
-- [ ] Safe duplicate removal
-- [ ] Bulk duplicate management
+The v0.6.0 candidate groups files by size and verifies potential matches with streamed SHA-256. Expand a group to review the retained copy, select redundant copies or protect favorites. Similar photos uses an optional visual comparison with no cleanup actions.
 
 ### Stage 6 — Storage Analyzer and Cleaner
 
-- [ ] Storage usage analysis
-- [ ] Storage visualization
-- [ ] Category-based storage statistics
-- [ ] Large file detection
-- [ ] Empty folder detection
-- [ ] Old file detection
-- [ ] Storage cleanup recommendations
-- [ ] Safe storage cleanup
-- [ ] Storage reports
-- [ ] Scan progress and cancellation
-- [ ] Cached scan results
+Compare reported capacity with the files actually scanned. Explore categories, largest folders and files, then review large files, modification dates, downloads, installers, old archives, empty folders and eligible closed ZIP previews. Operation Manager tracks scans and cleanup. The clock button opens up to 30 saved summaries.
+
+Both stages await CI and device testing. [Read about platform limits and safeguards](FEATURES.md).
 
 ### Stage 7 — Document Studio
 
@@ -511,7 +471,7 @@ SmartVault is still under active development.
 Users should maintain backups of important files.
 
 Automatic cleanup of submitted import staging files
-is intentionally disabled in v0.2.0.
+remains disabled. Workspace Trash uses sibling folders. Moving or deleting their parent may make recovery impossible. Classic permanent deletion bypasses Trash.
 
 Some interrupted or partially completed operations
 may require manual inspection.
@@ -561,7 +521,8 @@ SmartVault is under active development.
 
 - Stage 1: Foundation and Stabilization — Completed
 - Stage 2: Operation Manager — Completed
-- Stage 3: Advanced File Manager — Upcoming
+- Stages 3 and 4 — Local v0.4.0 baseline, ZIP regression verification pending
+- Stages 5 and 6 — Combined v0.6.0 candidate awaiting verification
 
 The roadmap may evolve as development continues.
 

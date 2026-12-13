@@ -4,41 +4,45 @@ SmartVault is a cross-platform file management and productivity application for 
 
 ## 1. Advanced File Manager
 
-- Browse internal and accessible external storage.
-- Create, rename, copy, move and delete files.
-- Create and organize folders.
-- Multi-file selection and bulk operations.
-- Sort by name, size, type and modification date.
-- Search files and folders.
-- Display hidden files where supported.
-- Preview images, videos, audio and documents.
-- View file properties and metadata.
-- Share files with other applications.
+In the v0.4.0 baseline, open Workspace from navigation or the current file browser. Choose a folder menu to open a tab, preview properties, add a favorite or create a ZIP. Pin and relabel bookmarks in Favorites. Each folder remembers grid size, layout, sorting, category and dotfile visibility.
+
+- Windows supports Ctrl-click, Shift-click, draggable selections, confirmed Explorer imports and adjustable split view above 1,000 logical pixels.
+- Android uses long press, horizontal tabs and full-screen previews. Existing shared storage permissions apply. The new tools require direct filesystem access.
+- Use Ctrl+F for the current folder and Ctrl+K for Quick Access search. Ctrl+T/W manage tabs. Alt+Left/Right navigate. Ctrl+A/C/X/V select and transfer within Workspace. F2 renames, F5 refreshes and Ctrl+Shift+N creates a folder.
+- Preview common images or read the first 128 KiB of text, JSON, XML or source. Use an installed handler for PDF and media. Properties show available metadata, folder totals and a copy-path button.
+- Delete in Workspace offers SmartVault Trash. A writable sibling folder holds each item. Keep its parent intact. Restore keeps both copies on conflict. Permanent removal and emptying require confirmation. Classic permanent deletion remains separate.
 
 ## 2. Archive Manager
 
-Support common archive formats:
+Open a ZIP to search, sort or navigate folders. Long press for properties. Select entries or extract everything. Turn off new-folder creation to extract directly into the chosen folder. Select multiple ZIPs in Workspace for batch extraction. Choose Store, Fast, Normal or Maximum when creating a ZIP. Enter and confirm a password to protect contents. Reopen the dialog to retry.
 
-- ZIP
-- RAR
-- 7Z
-- TAR
-- GZIP
-- BZIP2
+Both platforms support the ZIP subset described in the [compatibility matrix](RELEASE-0.4.0.md). No other archive format is enabled. Keep both is the default. Replacing entire folders is blocked. Monitor jobs and answer conflict prompts in Operations.
 
-Features:
+## Storage Optimization in v0.6.0
 
-- Extract complete archives.
-- Extract selected files.
-- Create compressed archives.
-- Password-protected archive support.
-- Preview archive contents.
-- Batch extraction.
-- Select compression levels.
-- Show extraction progress.
-- Handle corrupted archive errors safely.
+These features are implemented in the candidate and await verification.
 
-Note: Archive format support depends on compatible libraries and licensing.
+### Choose a scan
+
+Use Storage Analyzer or Duplicate Finder. Quick scan checks common user folders. Full storage scans accessible Android shared storage or one Windows drive root you select. Choose Selected folder or Multiple folders to restrict work. Set a minimum in MiB, exclude folders and choose categories. Clear categories and choose one for an images, videos, audio or documents scan. Including dotfiles leaves protected locations excluded.
+
+Pause, resume or cancel from the scan or Operations. Full scans can use considerable time, memory and battery. The worker streams one file at a time. A time estimate appears only while hashing at a measurable speed. The history clock shows summaries. Clear removes summaries only. Rescan after file changes.
+
+### Review duplicates
+
+Matching sizes trigger SHA-256 comparison. Choose a retention rule, select redundant copies and inspect each group. Oldest and newest refer to modification dates. Neither identifies authorship. Favorites and their descendants stay protected. Similar photos compares gradients in small image samples, with side-by-side previews only. Crops, rotations, compression and lighting can give missed or false matches.
+
+### Understand storage and review cleanup
+
+Device capacity is the platform reading for the reported volume. The scan reports logical bytes under accessible roots. Category totals, a donut, a map of top immediate subfolders and ranked lists support inspection. Folder rankings include descendants. Tap a chart tile or category to browse files.
+
+Smart Cleanup counts each optional file once in the combined estimate. Individual categories may overlap. Large Files uses decimal MB. Old Files uses 30, 90, 180 or 365 days since modification, which cannot establish last use. Downloads, installers and old archives require manual review. Open a result for properties or use the menu to exclude it or open its location.
+
+File cleanup defaults to SmartVault Trash. Review every path before confirming. Empty folder removal is permanent and nonrecursive. Memory cache clearing affects the app’s image cache. Disk preview cleanup is limited to fingerprinted closed ZIP previews left behind by failed disposal. System caches, import staging and recovery workspaces are outside its scope. Android SAF-only locations and Windows network shares are unsupported. See [release checks and limitations](RELEASE-0.6.0.md).
+
+## Remaining specification
+
+The sections below describe longer-term product goals. They do not establish availability in v0.4.0.
 
 ## 3. Document Studio
 
@@ -64,28 +68,7 @@ Note: Archive format support depends on compatible libraries and licensing.
 - Reorder slides.
 - Export presentations as PPTX.
 
-## 4. Duplicate Manager
-
-- Detect identical files using file hashes.
-- Identify duplicate photos.
-- Identify duplicate videos.
-- Group matching files.
-- Display file sizes and locations.
-- Allow users to select copies for deletion.
-- Show confirmation before deleting anything.
-
-## 5. Storage Analyzer
-
-- Display total, used and available storage.
-- Visual storage breakdown.
-- Identify large files.
-- Identify empty folders.
-- Find old downloads.
-- Identify safely removable temporary files.
-- Estimate storage that could be recovered.
-- Confirm every deletion with the user.
-
-## 6. File Conversion Studio
+## 4. File Conversion Studio
 
 - JPG to PNG and PNG to JPG.
 - Image resizing.
@@ -95,7 +78,7 @@ Note: Archive format support depends on compatible libraries and licensing.
 - Batch file conversion.
 - Text document conversion.
 
-## 7. Smart Search
+## 5. Smart Search
 
 - Search by file name.
 - Filter by extension.
@@ -103,7 +86,7 @@ Note: Archive format support depends on compatible libraries and licensing.
 - Filter by modification date.
 - Search within supported document formats.
 
-## 8. User Interface
+## 6. User Interface
 
 - Premium dark interface.
 - Modern dashboard.
@@ -115,7 +98,7 @@ Note: Archive format support depends on compatible libraries and licensing.
 - Responsive mobile and desktop layouts.
 - Customizable settings.
 
-## 9. Platform Support
+## 7. Platform Support
 
 ### Android
 - Android storage permissions.
@@ -131,7 +114,7 @@ Note: Archive format support depends on compatible libraries and licensing.
 - Multiple file selection.
 - Desktop-friendly layouts.
 
-## 10. Data Safety
+## 8. Data Safety
 
 - Never silently delete user files.
 - Confirm destructive actions.

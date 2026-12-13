@@ -6,7 +6,21 @@ SmartVault is actively developed for Android and Windows using Flutter and Dart.
 
 ---
 
-## [0.2.5] — Liquid Glass UI 
+## [0.6.0] — Storage Optimization Update (unreleased)
+
+- Combined Duplicate Finder and Storage Analyzer in build 6. Added configurable read-only scans, streamed SHA-256 verification, protected retention choices, optional visual photo comparisons and scan summaries.
+- Added interactive category and folder charts, large and old file filters, downloads, installers, archives, empty-folder review and closed preview cleanup.
+- Routed scans and reviewed actions through Operations. Recheck protected paths, retained copies, file contents and folder emptiness before removal. Report Trash bytes separately from available space.
+- Added synthetic regression tests. CI, Android and Windows verification remain pending. See [candidate report](RELEASE-0.6.0.md).
+
+## [0.4.0] — Advanced File & Archive Manager Update (unreleased)
+
+- Combined Stages 3 and 4 in build 5. Added Workspace tabs, favorites, folder preferences, previews, selection tools, Quick Access search and app-managed Trash.
+- Added adjustable Windows panes and confirmed Explorer drops.
+- Added ZIP browsing, password prompts, selective and batch extraction, and staged creation through Operations.
+- Added synthetic tests and [release checks](RELEASE-0.4.0.md). CI, device tests and publication remain pending.
+
+## [0.2.5] — Liquid Glass UI (unreleased)
 
 - Added a Windows sidebar, Android bottom navigation, responsive dashboard and time-based greeting.
 - Connected storage cards to native capacity readings and category summaries to accessible files. Windows category totals cover Documents.
@@ -295,22 +309,9 @@ foundation of a modern cross-platform file manager.
 
 ---
 
-## Upcoming Development
+## Verification pending
 
-### Stage 3 — Advanced File Manager
-
-- Favorite files and folders.
-- Pinned locations.
-- Hidden file visibility.
-- File thumbnails.
-- File previews.
-- Advanced sorting and filtering.
-- Improved file properties.
-- Improved navigation.
-- Additional desktop keyboard shortcuts.
-- Cross-platform functionality improvements.
-
----
+See the [v0.6.0 candidate](RELEASE-0.6.0.md).
 
 For downloadable builds and release notes, visit:
 

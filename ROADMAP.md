@@ -16,15 +16,15 @@ and privacy tools into one powerful application.
 
 | Property | Status |
 |---|---|
-| Target Version | v0.2.0 |
-| Release Name | Operation Manager Update |
+| Target Version | v0.6.0 |
+| Release Name | Storage Optimization Update |
 | Development Status | Active Development |
 | Platforms | Android and Windows |
 | Framework | Flutter |
 | Language | Dart |
-| Design | Premium Dark UI |
+| Design | Liquid Glass |
 | Completed Stages | 2 of 12 |
-| Next Stage | Advanced File Manager |
+| Current work | Stages 5 and 6 together |
 | Production Target | v1.0.0 |
 
 ---
@@ -35,10 +35,10 @@ and privacy tools into one powerful application.
 |---|---|---|
 | 1 | Foundation and Stabilization | Completed |
 | 2 | Operation Manager | Completed |
-| 3 | Advanced File Manager | Upcoming |
-| 4 | Archive Manager | Planned |
-| 5 | Duplicate Manager | Planned |
-| 6 | Storage Analyzer and Cleaner | Planned |
+| 3 | Advanced File Manager | Verification pending |
+| 4 | Archive Manager | ZIP verification pending |
+| 5 | Duplicate Finder | Verification pending |
+| 6 | Storage Analyzer and Cleaner | Verification pending |
 | 7 | Document Studio | Planned |
 | 8 | File Conversion | Planned |
 | 9 | Smart Search | Planned |
@@ -283,64 +283,70 @@ revisited when stronger safety guarantees are available.
 
 ## Stage 3 — Advanced File Manager
 
-**Status: Upcoming**
+**Combined candidate — verification pending**
 
-**Target Release: v0.3.0**
+**Target Release: v0.4.0**
+
+See [implementation status](RELEASE-0.4.0.md). Checked items indicate code in the candidate. Device testing remains open.
+
+- [x] Folder tabs and session restoration
+- [x] Optional Windows split view
+- [x] Local SmartVault Trash on writable paths
 
 ### Favorites and Quick Access
 
-- [ ] Favorite files
-- [ ] Favorite folders
-- [ ] Pinned locations
-- [ ] Custom Quick Access shortcuts
-- [ ] Persistent favorites
-- [ ] Favorites management screen
+- [x] Favorite files
+- [x] Favorite folders
+- [x] Pinned locations
+- [x] Custom Quick Access shortcuts
+- [x] Persistent favorites
+- [x] Favorites management screen
 
 ### File Browsing
 
-- [ ] Hidden file visibility
-- [ ] Improved folder navigation
-- [ ] Improved breadcrumbs
-- [ ] Navigation history
-- [ ] Back and forward navigation
-- [ ] Improved list layout
-- [ ] Improved grid layout
-- [ ] Persistent browsing preferences
+- [x] Dotfile visibility
+- [x] Improved folder navigation
+- [x] Improved breadcrumbs
+- [x] Navigation history
+- [x] Back and forward navigation
+- [x] Improved list layout
+- [x] Improved grid layout
+- [x] Persistent browsing preferences
 
 ### File Previews
 
-- [ ] Image thumbnails
+- [x] Image thumbnails
 - [ ] Video thumbnails where supported
-- [ ] Image preview
-- [ ] Text preview
+- [x] Image preview
+- [x] Text preview
 - [ ] Basic document preview
-- [ ] File type icons
-- [ ] Thumbnail caching
+- [x] File type icons
+- [x] Thumbnail caching
 
 ### Advanced Organization
 
-- [ ] Advanced sorting
-- [ ] Sort direction selection
+- [x] Advanced sorting
+- [x] Sort direction selection
 - [ ] File extension filtering
-- [ ] File type filtering
+- [x] File type filtering
 - [ ] File size filtering
 - [ ] Date-based filtering
 - [ ] Combined filters
-- [ ] Improved file properties
-- [ ] Folder size calculation
+- [x] Improved file properties
+- [x] Folder size calculation
 
 ### Desktop Experience
 
-- [ ] Additional keyboard shortcuts
-- [ ] Improved context menus
-- [ ] Improved selection experience
-- [ ] Improved desktop layouts
-- [ ] Drag and drop where supported
+- [x] Additional keyboard shortcuts
+- [x] Improved context menus
+- [x] Improved selection experience
+- [x] Improved desktop layouts
+- [x] Drag and drop where supported
 
 ### Optimization
 
 - [ ] Large directory performance improvements
-- [ ] Efficient thumbnail loading
+- [x] Efficient thumbnail loading
 - [ ] Improved memory management
 - [ ] Cross-platform feature consistency
 - [ ] Android testing
@@ -350,50 +356,50 @@ revisited when stronger safety guarantees are available.
 
 ## Stage 4 — Archive Manager
 
-**Status: Planned**
+**v0.4.0 ZIP candidate — verification pending**
 
 ### Archive Formats
 
-- [ ] ZIP extraction
-- [ ] ZIP creation
+- [x] ZIP extraction
+- [x] ZIP creation
 - [ ] RAR extraction
 - [ ] 7Z archive support
-- [ ] TAR archive support
+- [ ] TAR and TAR.GZ archive support
 - [ ] GZIP archive support
 - [ ] BZIP2 archive support
 
 ### Archive Management
 
-- [ ] Dedicated Archive Manager
-- [ ] Browse archive contents
-- [ ] Extract complete archives
-- [ ] Extract selected files
-- [ ] Extract to selected destinations
-- [ ] Batch archive extraction
-- [ ] Create archives from selected files
-- [ ] Create archives from selected folders
-- [ ] Compression level selection
-- [ ] Password-protected archive support
-- [ ] Archive file information
-- [ ] Archive content preview
+- [x] Dedicated Archive Manager
+- [x] Browse archive contents
+- [x] Extract complete archives
+- [x] Extract selected files
+- [x] Extract to selected destinations
+- [x] Batch archive extraction
+- [x] Create archives from selected files
+- [x] Create archives from selected folders
+- [x] Compression level selection
+- [x] Password-protected ZIP subset
+- [x] Archive file information
+- [x] Archive content preview
 
 ### Archive Safety
 
-- [ ] Archive path traversal protection
-- [ ] Corrupted archive handling
+- [x] Archive path traversal protection
+- [x] Corrupted archive handling
 - [ ] Insufficient storage handling
-- [ ] Archive extraction limits
-- [ ] Conflict resolution
-- [ ] Temporary extraction management
+- [x] Archive extraction limits
+- [x] Conflict resolution
+- [x] Temporary extraction management
 
 ### Operation Manager Integration
 
-- [ ] Archive operation queue
-- [ ] Extraction progress
-- [ ] Compression progress
+- [x] Archive operation queue
+- [x] Extraction progress
+- [x] Compression progress
 - [ ] Transfer speed and ETA
-- [ ] Cancellation where supported
-- [ ] Archive operation history
+- [x] Cancellation where supported
+- [x] Archive operation history
 - [ ] Android testing
 - [ ] Windows testing
 
@@ -402,27 +408,29 @@ available libraries and licensing requirements.
 
 ---
 
-## Stage 5 — Duplicate Manager
+## Stage 5 — Duplicate Finder
 
-**Status: Planned**
+**Combined v0.6.0 candidate — verification pending**
 
-- [ ] Dedicated Duplicate Manager
-- [ ] File name comparison
-- [ ] File size comparison
-- [ ] Hash-based duplicate detection
-- [ ] Duplicate image detection
-- [ ] Duplicate video detection
-- [ ] Similar image detection
+Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md).
+
+- [x] Dedicated Duplicate Finder
+- [x] Display file names and paths
+- [x] File size comparison
+- [x] Hash-based duplicate detection
+- [x] Duplicate image detection
+- [x] Duplicate video detection
+- [x] Limited dHash visual suggestions
 - [ ] Similar video detection where feasible
-- [ ] Duplicate grouping
-- [ ] Duplicate preview
-- [ ] Duplicate selection
-- [ ] Recommended file retention
-- [ ] Safe duplicate removal
-- [ ] Bulk duplicate management
-- [ ] Scan progress
-- [ ] Scan cancellation
-- [ ] Operation Manager integration
+- [x] Duplicate grouping
+- [x] Duplicate preview
+- [x] Duplicate selection
+- [x] Recommended file retention
+- [x] Safe duplicate removal
+- [x] Bulk duplicate management
+- [x] Scan progress
+- [x] Scan cancellation
+- [x] Operation Manager integration
 - [ ] Android testing
 - [ ] Windows testing
 
@@ -430,39 +438,41 @@ available libraries and licensing requirements.
 
 ## Stage 6 — Storage Analyzer and Cleaner
 
-**Status: Planned**
+**Combined v0.6.0 candidate — verification pending**
+
+Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md).
 
 ### Storage Analysis
 
-- [ ] Dedicated Storage Analyzer
-- [ ] Storage usage visualization
-- [ ] Category-based storage statistics
-- [ ] Storage usage charts
-- [ ] Folder size analysis
-- [ ] Largest files
-- [ ] Largest folders
+- [x] Dedicated Storage Analyzer
+- [x] Storage usage visualization
+- [x] Category-based storage statistics
+- [x] Storage usage charts
+- [x] Folder size analysis
+- [x] Largest files
+- [x] Largest folders
 - [ ] Storage reports
 
 ### Storage Cleaning
 
-- [ ] Large file detection
-- [ ] Empty folder detection
-- [ ] Old file detection
-- [ ] Old download detection
-- [ ] Duplicate Manager integration
-- [ ] Storage cleanup recommendations
-- [ ] Cleanup preview
-- [ ] Safe selective cleanup
-- [ ] Cleanup confirmation
+- [x] Large file detection
+- [x] Empty folder detection
+- [x] Old file detection
+- [x] Download review with dates
+- [x] Duplicate Finder integration
+- [x] Storage cleanup recommendations
+- [x] Cleanup preview
+- [x] Safe selective cleanup
+- [x] Cleanup confirmation
 
 ### Performance
 
-- [ ] Scan progress
-- [ ] Scan cancellation
-- [ ] Cached scan results
-- [ ] Background scanning within the app
-- [ ] Efficient filesystem traversal
-- [ ] Operation Manager integration
+- [x] Scan progress
+- [x] Scan cancellation
+- [x] Current scan in memory and saved summaries
+- [x] Background scanning within the app
+- [x] Efficient filesystem traversal
+- [x] Operation Manager integration
 - [ ] Android testing
 - [ ] Windows testing
 
@@ -723,10 +733,8 @@ platform compatibility and licensing requirements.
 | v0.1.0 | Initial Prototype |
 | v0.1.5 | Stability Update |
 | v0.2.0 | Operation Manager |
-| v0.3.0 | Advanced File Manager |
-| v0.4.0 | Archive Manager |
-| v0.5.0 | Duplicate Manager |
-| v0.6.0 | Storage Analyzer and Cleaner |
+| v0.4.0 | Advanced File & Archive Manager Update |
+| v0.6.0 | Storage Optimization Update |
 | v0.7.0 | Document Studio |
 | v0.8.0 | File Conversion |
 | v0.9.0 | Smart Search |
