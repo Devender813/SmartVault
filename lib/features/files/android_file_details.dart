@@ -1,21 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
+
 import 'package:saf/saf.dart';
 
 class AndroidFileDetails {
   AndroidFileDetails._();
 
-  static Future<void> show(
-    BuildContext context,
-    SafDocumentFile entry,
-  ) async {
+  static Future<void> show(BuildContext context, SafDocumentFile entry) async {
     final isFolder = entry.isDir;
 
     final modified = entry.lastModified > 0
-        ? DateTime.fromMillisecondsSinceEpoch(
-            entry.lastModified,
-          ).toLocal()
+        ? DateTime.fromMillisecondsSinceEpoch(entry.lastModified).toLocal()
         : null;
 
     final extension = entry.name.contains('.')
@@ -28,9 +24,7 @@ class AndroidFileDetails {
       backgroundColor: Vault.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
         return SafeArea(
@@ -76,23 +70,13 @@ class AndroidFileDetails {
                   ],
                 ),
                 const SizedBox(height: 22),
-                _detailRow(
-                  'Type',
-                  isFolder ? 'Folder' : extension,
-                ),
-                if (!isFolder)
-                  _detailRow(
-                    'Size',
-                    _formatSize(entry.length),
-                  ),
+                _detailRow('Type', isFolder ? 'Folder' : extension),
+                if (!isFolder) _detailRow('Size', _formatSize(entry.length)),
                 _detailRow(
                   'Modified',
                   modified == null ? 'Unavailable' : _formatDate(modified),
                 ),
-                _detailRow(
-                  'MIME type',
-                  entry.mimeType ?? 'Unavailable',
-                ),
+                _detailRow('MIME type', entry.mimeType ?? 'Unavailable'),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -147,19 +131,13 @@ class AndroidFileDetails {
             width: 105,
             child: Text(
               label,
-              style: const TextStyle(
-                color: Vault.muted,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Vault.muted, fontSize: 12),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
           ),
         ],

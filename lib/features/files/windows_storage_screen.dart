@@ -1,12 +1,14 @@
 import '../studio/studio.dart' show studioSupports, openStudio;
 import '../archives/archive_ui.dart';
 import '../workspace/workspace.dart';
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
+
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -139,9 +141,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     if (manager != null) {
       for (final operation in manager.history) {
-        _observedTerminalOperations.add(
-          operation.request.id,
-        );
+        _observedTerminalOperations.add(operation.request.id);
       }
 
       manager.addListener(_onOperationsChanged);
@@ -167,10 +167,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     var normalized = path.replaceAll('\\', '/').toLowerCase();
 
     while (normalized.length > 3 && normalized.endsWith('/')) {
-      normalized = normalized.substring(
-        0,
-        normalized.length - 1,
-      );
+      normalized = normalized.substring(0, normalized.length - 1);
     }
 
     return normalized;
@@ -181,9 +178,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   }
 
   bool _isSelected(FileSystemEntity entry) {
-    return _selectedPaths.contains(
-      _pathKey(entry.path),
-    );
+    return _selectedPaths.contains(_pathKey(entry.path));
   }
 
   void _resetSelection() {
@@ -215,10 +210,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     });
   }
 
-  void _selectRange(
-    FileSystemEntity entry, {
-    bool additive = false,
-  }) {
+  void _selectRange(FileSystemEntity entry, {bool additive = false}) {
     if (_submitting || !_isSelectable(entry)) {
       return;
     }
@@ -281,11 +273,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     setState(() {
       _selectedPaths
         ..clear()
-        ..addAll(
-          entries.map(
-            (entry) => _pathKey(entry.path),
-          ),
-        );
+        ..addAll(entries.map((entry) => _pathKey(entry.path)));
 
       _selectionAnchor = entries.isEmpty ? null : _pathKey(entries.first.path);
     });
@@ -301,17 +289,15 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
-  KeyEventResult _handleKeyboardEvent(
-    FocusNode node,
-    KeyEvent event,
-  ) {
+  KeyEventResult _handleKeyboardEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
 
     final focusContext = FocusManager.instance.primaryFocus?.context;
 
-    final editingText = _searchFocusNode.hasFocus ||
+    final editingText =
+        _searchFocusNode.hasFocus ||
         (focusContext != null &&
             (focusContext.widget is EditableText ||
                 focusContext.findAncestorWidgetOfExactType<EditableText>() !=
@@ -362,10 +348,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     final keyboard = HardwareKeyboard.instance;
 
     if (keyboard.isShiftPressed) {
-      _selectRange(
-        entry,
-        additive: keyboard.isControlPressed,
-      );
+      _selectRange(entry, additive: keyboard.isControlPressed);
 
       return;
     }
@@ -398,9 +381,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         continue;
       }
 
-      if (_observedTerminalOperations.add(
-        operation.request.id,
-      )) {
+      if (_observedTerminalOperations.add(operation.request.id)) {
         refreshRequired = true;
       }
     }
@@ -413,26 +394,21 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
   void _scheduleRefresh() {
     _refreshTimer?.cancel();
 
-    _refreshTimer = Timer(
-      const Duration(milliseconds: 350),
-      () {
-        if (!mounted || _currentDirectory == null) {
-          return;
-        }
+    _refreshTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted || _currentDirectory == null) {
+        return;
+      }
 
-        if (_loading || _submitting) {
-          _scheduleRefresh();
-          return;
-        }
+      if (_loading || _submitting) {
+        _scheduleRefresh();
+        return;
+      }
 
-        unawaited(_refreshCurrentDirectory());
-      },
-    );
+      unawaited(_refreshCurrentDirectory());
+    });
   }
 
-  Future<void> _loadLocations({
-    bool openInitialLocation = false,
-  }) async {
+  Future<void> _loadLocations({bool openInitialLocation = false}) async {
     final requestId = ++_navigationRequestId;
 
     if (!mounted) return;
@@ -517,20 +493,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     return drives;
   }
 
-  Future<void> _openLocation(
-    StorageLocation location,
-  ) async {
-    await _openDirectory(
-      location.directory,
-      title: location.name,
-    );
+  Future<void> _openLocation(StorageLocation location) async {
+    await _openDirectory(location.directory, title: location.name);
   }
 
   Future<void> _openDrive(Directory drive) async {
-    await _openDirectory(
-      drive,
-      title: drive.path,
-    );
+    await _openDirectory(drive, title: drive.path);
   }
 
   Future<bool> _openDirectory(
@@ -590,13 +558,9 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               .map((entry) => _pathKey(entry.path))
               .toSet();
 
-          _selectedPaths.removeWhere(
-            (path) => !validPaths.contains(path),
-          );
+          _selectedPaths.removeWhere((path) => !validPaths.contains(path));
 
-          if (!validPaths.contains(
-            _selectionAnchor,
-          )) {
+          if (!validPaths.contains(_selectionAnchor)) {
             _selectionAnchor = null;
           }
         } else {
@@ -604,9 +568,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         }
       });
 
-      unawaited(
-        _loadEntryStats(entries, requestId),
-      );
+      unawaited(_loadEntryStats(entries, requestId));
 
       return true;
     } catch (error) {
@@ -642,10 +604,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       final results = await Future.wait(
         batch.map((entry) async {
           try {
-            return MapEntry(
-              entry.path,
-              await entry.stat(),
-            );
+            return MapEntry(entry.path, await entry.stat());
           } catch (_) {
             return null;
           }
@@ -739,10 +698,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     });
   }
 
-  int _compareEntries(
-    FileSystemEntity a,
-    FileSystemEntity b,
-  ) {
+  int _compareEntries(FileSystemEntity a, FileSystemEntity b) {
     final aIsDirectory = a is Directory;
     final bIsDirectory = b is Directory;
 
@@ -782,9 +738,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     if (result != 0) return result;
 
-    return _pathKey(a.path).compareTo(
-      _pathKey(b.path),
-    );
+    return _pathKey(a.path).compareTo(_pathKey(b.path));
   }
 
   int _fileSize(FileSystemEntity entity) {
@@ -838,10 +792,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 return ListTile(
                   title: Text(_labelForSort(option)),
                   trailing: _sortOption == option
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: _accent,
-                        )
+                      ? const Icon(Icons.check_rounded, color: _accent)
                       : null,
                   onTap: () => Navigator.pop(context, option),
                 );
@@ -872,25 +823,19 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openOperationCenter() async {
     if (_manager == null) {
-      _showMessage(
-        'Operation Manager is unavailable.',
-      );
+      _showMessage('Operation Manager is unavailable.');
 
       return;
     }
 
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => const OperationCenterScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const OperationCenterScreen()),
     );
 
     if (!mounted || _currentDirectory == null) {
@@ -900,9 +845,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     await _refreshCurrentDirectory();
   }
 
-  Future<void> _submit(
-    Future<void> Function() action,
-  ) async {
+  Future<void> _submit(Future<void> Function() action) async {
     if (_submitting || !mounted) return;
 
     setState(() {
@@ -912,9 +855,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     try {
       await action();
     } catch (error) {
-      _showMessage(
-        'Unable to prepare operation: $error',
-      );
+      _showMessage('Unable to prepare operation: $error');
     } finally {
       if (mounted) {
         setState(() {
@@ -931,15 +872,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     for (final entity in entities) {
       if (!_isSelectable(entity)) {
-        throw StateError(
-          'Unsupported item: ${entity.path}',
-        );
+        throw StateError('Unsupported item: ${entity.path}');
       }
 
-      final type = await FileSystemEntity.type(
-        entity.path,
-        followLinks: false,
-      );
+      final type = await FileSystemEntity.type(entity.path, followLinks: false);
 
       final expectedType = entity is Directory
           ? FileSystemEntityType.directory
@@ -982,9 +918,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     final manager = _manager;
 
     if (manager == null || !manager.isInitialized) {
-      _showMessage(
-        'Operation Manager is not ready.',
-      );
+      _showMessage('Operation Manager is not ready.');
 
       return false;
     }
@@ -1035,9 +969,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
       return true;
     } catch (error) {
-      _showMessage(
-        'Could not queue operation: $error',
-      );
+      _showMessage('Could not queue operation: $error');
 
       return false;
     }
@@ -1062,10 +994,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             return;
           }
 
-          Navigator.pop(
-            dialogContext,
-            name.trim(),
-          );
+          Navigator.pop(dialogContext, name.trim());
         }
 
         return AlertDialog(
@@ -1100,19 +1029,14 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                       input == '..' ||
                       input.endsWith('.') ||
                       input.endsWith(' ') ||
-                      input.contains(
-                        RegExp(
-                          r'[<>:"/\\|?*\x00-\x1F]',
-                        ),
-                      )) {
+                      input.contains(RegExp(r'[<>:"/\\|?*\x00-\x1F]'))) {
                     return 'Invalid Windows name.';
                   }
 
                   final base = input.split('.').first.toUpperCase();
 
-                  if (RegExp(
-                    r'^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])$',
-                  ).hasMatch(base)) {
+                  if (RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])$')
+                      .hasMatch(base)) {
                     return 'This name is reserved.';
                   }
 
@@ -1130,10 +1054,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
-            FilledButton(
-              onPressed: submit,
-              child: Text(action),
-            ),
+            FilledButton(onPressed: submit, child: Text(action)),
           ],
         );
       },
@@ -1199,9 +1120,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     });
   }
 
-  Future<void> _runBulkTransfer({
-    required bool move,
-  }) async {
+  Future<void> _runBulkTransfer({required bool move}) async {
     final selected = _selectedEntries;
 
     if (selected.isEmpty) return;
@@ -1263,10 +1182,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             ),
             title: Row(
               children: [
-                const Icon(
-                  Icons.delete_outline_rounded,
-                  color: _danger,
-                ),
+                const Icon(Icons.delete_outline_rounded, color: _danger),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -1290,36 +1206,25 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   const SizedBox(height: 16),
                   for (final item in items.take(5))
                     Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: 6,
-                      ),
+                      padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
                         item.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _muted,
-                          fontSize: 12,
-                        ),
+                        style: const TextStyle(color: _muted, fontSize: 12),
                       ),
                     ),
                   if (items.length > 5)
                     Text(
                       'And ${items.length - 5} more',
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: _muted, fontSize: 12),
                     ),
                 ],
               ),
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(
-                  dialogContext,
-                  false,
-                ),
+                onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Cancel'),
               ),
               FilledButton(
@@ -1327,10 +1232,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   backgroundColor: _danger,
                   foregroundColor: Colors.black,
                 ),
-                onPressed: () => Navigator.pop(
-                  dialogContext,
-                  true,
-                ),
+                onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('Delete'),
               ),
             ],
@@ -1342,16 +1244,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         return;
       }
 
-      _enqueueOperation(
-        type: OperationType.delete,
-        items: items,
-      );
+      _enqueueOperation(type: OperationType.delete, items: items);
     });
   }
 
-  Future<void> _openEntry(
-    FileSystemEntity entry,
-  ) async {
+  Future<void> _openEntry(FileSystemEntity entry) async {
     if (entry is Directory) {
       await _navigateToPath(entry.path);
       return;
@@ -1375,17 +1272,13 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           );
         }
       } catch (error) {
-        _showMessage(
-          'Unable to open file: $error',
-        );
+        _showMessage('Unable to open file: $error');
       }
 
       return;
     }
 
-    _showMessage(
-      'This item type is not supported.',
-    );
+    _showMessage('This item type is not supported.');
   }
 
   String _name(FileSystemEntity entity) {
@@ -1421,9 +1314,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
   }
 
-  Widget _buildLocationCard(
-    StorageLocation location,
-  ) {
+  Widget _buildLocationCard(StorageLocation location) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => _openLocation(location),
@@ -1432,11 +1323,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         decoration: BoxDecoration(
           gradient: Vault.panelGradient,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withValues(
-              alpha: 0.06,
-            ),
-          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
         child: Row(
           children: [
@@ -1444,15 +1331,10 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: _primary.withValues(
-                  alpha: 0.14,
-                ),
+                color: _primary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                _locationIcon(location.name),
-                color: _accent,
-              ),
+              child: Icon(_locationIcon(location.name), color: _accent),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1471,18 +1353,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     location.description,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: _muted, fontSize: 11),
                   ),
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white38,
-            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white38),
           ],
         ),
       ),
@@ -1498,19 +1374,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         decoration: BoxDecoration(
           gradient: Vault.panelGradient,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.white.withValues(
-              alpha: 0.06,
-            ),
-          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.storage_rounded,
-              color: _accent,
-              size: 26,
-            ),
+            const Icon(Icons.storage_rounded, color: _accent, size: 26),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -1521,10 +1389,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 ),
               ),
             ),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white38,
-            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white38),
           ],
         ),
       ),
@@ -1548,9 +1413,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           if (_locations.isEmpty)
             const Text(
               'No accessible folders found.',
-              style: TextStyle(
-                color: Vault.muted,
-              ),
+              style: TextStyle(color: Vault.muted),
             )
           else
             ..._locations.map(
@@ -1586,19 +1449,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Widget _buildSelectionToolbar() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: _accent.withValues(alpha: 0.20),
-        ),
+        border: Border.all(color: _accent.withValues(alpha: 0.20)),
       ),
       child: Wrap(
         spacing: 8,
@@ -1606,14 +1462,9 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 9,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: _accent.withValues(
-                alpha: 0.12,
-              ),
+              color: _accent.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(9),
             ),
             child: Text(
@@ -1631,10 +1482,14 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             onPressed: _toggleSelectAll,
           ),
           _selectionButton(
-              icon: Icons.folder_zip_outlined,
-              label: 'Create ZIP',
-              onPressed: () => fileTools(
-                  context, _selectedEntries.map((e) => e.path), 'compress')),
+            icon: Icons.folder_zip_outlined,
+            label: 'Create ZIP',
+            onPressed: () => fileTools(
+              context,
+              _selectedEntries.map((e) => e.path),
+              'compress',
+            ),
+          ),
           _selectionButton(
             icon: Icons.copy_rounded,
             label: 'Copy',
@@ -1679,13 +1534,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
       label: Text(label),
       style: TextButton.styleFrom(
         foregroundColor: color,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(9),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     );
   }
@@ -1699,7 +1549,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     final count = manager.activeOperations.length;
 
-    final attention = manager.attentionRequiredCount > 0 ||
+    final attention =
+        manager.attentionRequiredCount > 0 ||
         manager.persistenceError != null ||
         manager.activeOperations.any(
           (operation) => operation.status == OperationStatus.waitingForConflict,
@@ -1722,14 +1573,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             top: 3,
             child: IgnorePointer(
               child: Container(
-                constraints: const BoxConstraints(
-                  minWidth: 17,
-                  minHeight: 17,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 2,
-                ),
+                constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 decoration: BoxDecoration(
                   color: attention ? _warning : _accent,
                   borderRadius: BorderRadius.circular(10),
@@ -1738,8 +1583,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   attention
                       ? '!'
                       : count > 99
-                          ? '99+'
-                          : '$count',
+                      ? '99+'
+                      : '$count',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: _background,
@@ -1817,7 +1662,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
     final progressValue = progress?.byteProgress ?? progress?.itemProgress;
 
-    final indeterminate = active?.status == OperationStatus.preparing ||
+    final indeterminate =
+        active?.status == OperationStatus.preparing ||
         (active?.status == OperationStatus.running && progressValue == null);
 
     final String title;
@@ -1826,13 +1672,15 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     if (active != null) {
       title = active.request.title;
 
-      subtitle = '${active.statusLabel}'
+      subtitle =
+          '${active.statusLabel}'
           '${queued > 0 ? ' • $queued queued' : ''}';
     } else if (persistenceWarning) {
       title = 'Operation storage warning';
       subtitle = 'Open Operation Center for details.';
     } else if (attention > 0) {
-      title = '$attention '
+      title =
+          '$attention '
           '${attention == 1 ? 'operation needs' : 'operations need'} attention';
 
       subtitle = 'Review interrupted operations.';
@@ -1842,18 +1690,11 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
     }
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       decoration: BoxDecoration(
         color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: color.withValues(alpha: 0.18),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1894,10 +1735,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: color,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: color, fontSize: 11),
                           ),
                         ],
                       ),
@@ -1912,10 +1750,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                         ),
                       ),
                     const SizedBox(width: 10),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: color,
-                    ),
+                    Icon(Icons.chevron_right_rounded, color: color),
                   ],
                 ),
                 if (active != null && !active.isTerminal) ...[
@@ -1926,9 +1761,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                       value: indeterminate ? null : progressValue ?? 0,
                       minHeight: 5,
                       backgroundColor: Vault.border,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        color,
-                      ),
+                      valueColor: AlwaysStoppedAnimation<Color>(color),
                     ),
                   ),
                 ],
@@ -1938,10 +1771,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     progress!.currentItem!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: _muted, fontSize: 11),
                   ),
                 ],
                 if (active != null &&
@@ -1957,18 +1787,12 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                     children: [
                       Text(
                         '${_formatBytes(progress.bytesPerSecond.round())}/s',
-                        style: const TextStyle(
-                          color: _muted,
-                          fontSize: 11,
-                        ),
+                        style: const TextStyle(color: _muted, fontSize: 11),
                       ),
                       if (progress.estimatedRemaining != null)
                         Text(
                           '${_formatDuration(progress.estimatedRemaining!)} remaining',
-                          style: const TextStyle(
-                            color: _muted,
-                            fontSize: 11,
-                          ),
+                          style: const TextStyle(color: _muted, fontSize: 11),
                         ),
                     ],
                   ),
@@ -1978,10 +1802,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   const Text(
                     'Destination conflict. '
                     'Click to choose an action.',
-                    style: TextStyle(
-                      color: _warning,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: _warning, fontSize: 11),
                   ),
                 ],
                 if (active != null && attention > 0) ...[
@@ -1989,10 +1810,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   Text(
                     '$attention '
                     '${attention == 1 ? 'operation needs' : 'operations need'} review.',
-                    style: const TextStyle(
-                      color: _warning,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: _warning, fontSize: 11),
                   ),
                 ],
                 if (active != null && persistenceWarning) ...[
@@ -2000,10 +1818,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   const Text(
                     'Operation history storage '
                     'requires attention.',
-                    style: TextStyle(
-                      color: _warning,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: _warning, fontSize: 11),
                   ),
                 ],
               ],
@@ -2016,12 +1831,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Widget _buildSearchField() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: TextField(
         controller: _searchController,
         focusNode: _searchFocusNode,
@@ -2029,10 +1839,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         onChanged: _updateSearch,
         decoration: InputDecoration(
           hintText: 'Search this folder',
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            color: _accent,
-          ),
+          prefixIcon: const Icon(Icons.search_rounded, color: _accent),
           suffixIcon: _searchQuery.isEmpty
               ? null
               : IconButton(
@@ -2043,9 +1850,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                           _searchController.clear();
                           _updateSearch('');
                         },
-                  icon: const Icon(
-                    Icons.close_rounded,
-                  ),
+                  icon: const Icon(Icons.close_rounded),
                 ),
           filled: true,
           fillColor: _surface,
@@ -2053,9 +1858,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 12,
-          ),
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
       ),
     );
@@ -2063,20 +1866,15 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Widget _buildSelectionHint() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        18,
-        0,
-        18,
-        10,
-      ),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: Row(
         children: [
           Checkbox(
             value: _allVisibleSelected
                 ? true
                 : _hasSelection
-                    ? null
-                    : false,
+                ? null
+                : false,
             tristate: true,
             activeColor: _primary,
             onChanged: _submitting || _selectableEntries.isEmpty
@@ -2091,10 +1889,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               '  •  Ctrl + A for all',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: _muted,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: _muted, fontSize: 11),
             ),
           ),
         ],
@@ -2115,8 +1910,9 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         color: selected ? Vault.selected : _surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              selected ? _accent.withValues(alpha: 0.60) : Colors.transparent,
+          color: selected
+              ? _accent.withValues(alpha: 0.60)
+              : Colors.transparent,
         ),
       ),
       child: Material(
@@ -2164,9 +1960,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
-          subtitle: WindowsFileMetadata(
-            entity: entry,
-          ),
+          subtitle: WindowsFileMetadata(entity: entry),
           trailing: _hasSelection || _submitting || !selectable
               ? null
               : WindowsFileActionMenu(
@@ -2192,16 +1986,8 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
         _buildSelectionHint(),
         if (_submitting)
           const Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              0,
-              16,
-              8,
-            ),
-            child: LinearProgressIndicator(
-              minHeight: 2,
-              color: _accent,
-            ),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: LinearProgressIndicator(minHeight: 2, color: _accent),
           ),
         Expanded(
           child: entries.isEmpty
@@ -2222,9 +2008,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                           _searchQuery.isEmpty
                               ? 'This folder is empty'
                               : 'No matching files found',
-                          style: const TextStyle(
-                            color: Vault.muted,
-                          ),
+                          style: const TextStyle(color: Vault.muted),
                         ),
                         if (_searchQuery.isEmpty) ...[
                           const SizedBox(height: 14),
@@ -2234,9 +2018,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                               Icons.create_new_folder_outlined,
                               size: 18,
                             ),
-                            label: const Text(
-                              'New folder',
-                            ),
+                            label: const Text('New folder'),
                           ),
                         ],
                       ],
@@ -2244,32 +2026,22 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: entries.length,
                   itemBuilder: (context, index) {
-                    return _buildFileTile(
-                      entries[index],
-                    );
+                    return _buildFileTile(entries[index]);
                   },
                 ),
         ),
         if (_hasSelection)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
             color: _accent.withValues(alpha: 0.06),
             child: Text(
               '$_selectedCount of '
               '${entries.length} items selected',
-              style: const TextStyle(
-                color: _accent,
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: _accent, fontSize: 11),
             ),
           ),
         WindowsStorageStatusBar(
@@ -2290,36 +2062,24 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.folder_off_rounded,
-                color: _accent,
-                size: 48,
-              ),
+              const Icon(Icons.folder_off_rounded, color: _accent, size: 48),
               const SizedBox(height: 16),
               Text(
                 _error ?? 'Something went wrong.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white70,
-                ),
+                style: const TextStyle(color: Colors.white70),
               ),
               const SizedBox(height: 18),
               FilledButton.icon(
                 onPressed: _refreshCurrentDirectory,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                ),
+                icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Try again'),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: () => _loadLocations(),
-                icon: const Icon(
-                  Icons.home_outlined,
-                ),
-                label: const Text(
-                  'Return to This PC',
-                ),
+                icon: const Icon(Icons.home_outlined),
+                label: const Text('Return to This PC'),
               ),
             ],
           ),
@@ -2330,11 +2090,7 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
 
   Widget _buildBrowserContent() {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: _accent,
-        ),
-      );
+      return const Center(child: CircularProgressIndicator(color: _accent));
     }
 
     if (_error != null) {
@@ -2367,46 +2123,40 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
           leading: _hasSelection
               ? IconButton(
                   tooltip: 'Clear selection',
-                  icon: const Icon(
-                    Icons.close_rounded,
-                  ),
+                  icon: const Icon(Icons.close_rounded),
                   onPressed: _submitting ? null : _clearSelection,
                 )
               : _currentDirectory != null
-                  ? IconButton(
-                      tooltip: 'Go back',
-                      icon: const Icon(
-                        Icons.arrow_back_rounded,
-                      ),
-                      onPressed: _submitting ? null : _goBack,
-                    )
-                  : null,
+              ? IconButton(
+                  tooltip: 'Go back',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: _submitting ? null : _goBack,
+                )
+              : null,
           actions: [
             IconButton(
-                tooltip: 'Open workspace',
-                icon: const Icon(Icons.tab),
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) =>
-                            Workspace(initial: _currentDirectory?.path)))),
+              tooltip: 'Open workspace',
+              icon: const Icon(Icons.tab),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Workspace(initial: _currentDirectory?.path),
+                ),
+              ),
+            ),
             _buildOperationButton(),
             IconButton(
               tooltip: 'Sort',
               onPressed: _currentDirectory == null || _loading || _submitting
                   ? null
                   : _showSortOptions,
-              icon: const Icon(
-                Icons.sort_rounded,
-              ),
+              icon: const Icon(Icons.sort_rounded),
             ),
             if (_currentDirectory != null)
               IconButton(
                 tooltip: 'Select all (Ctrl+A)',
                 onPressed: _loading || _submitting ? null : _selectAllVisible,
-                icon: const Icon(
-                  Icons.select_all_rounded,
-                ),
+                icon: const Icon(Icons.select_all_rounded),
               ),
             if (_currentDirectory != null)
               IconButton(
@@ -2414,26 +2164,21 @@ class _WindowsStorageScreenState extends State<WindowsStorageScreen> {
                 onPressed: _submitting || _loading || _error != null
                     ? null
                     : _createFolder,
-                icon: const Icon(
-                  Icons.create_new_folder_outlined,
-                ),
+                icon: const Icon(Icons.create_new_folder_outlined),
               ),
             IconButton(
               tooltip: 'Refresh',
-              onPressed:
-                  _loading || _submitting ? null : _refreshCurrentDirectory,
-              icon: const Icon(
-                Icons.refresh_rounded,
-              ),
+              onPressed: _loading || _submitting
+                  ? null
+                  : _refreshCurrentDirectory,
+              icon: const Icon(Icons.refresh_rounded),
             ),
           ],
         ),
         body: Column(
           children: [
             _buildLiveOperationPanel(),
-            Expanded(
-              child: _buildBrowserContent(),
-            ),
+            Expanded(child: _buildBrowserContent()),
           ],
         ),
       ),

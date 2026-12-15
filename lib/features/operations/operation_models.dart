@@ -1,11 +1,4 @@
-enum OperationType {
-  copy,
-  move,
-  delete,
-  rename,
-  createFolder,
-  scan,
-}
+enum OperationType { copy, move, delete, rename, createFolder, scan }
 
 enum OperationStatus {
   queued,
@@ -70,12 +63,7 @@ extension OperationBackendDetails on OperationBackend {
   bool get isSafBackend => this == OperationBackend.androidSaf;
 }
 
-enum OperationConflictPolicy {
-  ask,
-  skip,
-  replace,
-  keepBoth,
-}
+enum OperationConflictPolicy { ask, skip, replace, keepBoth }
 
 class OperationItem {
   final String source;
@@ -129,8 +117,8 @@ class OperationRequest {
     this.retryOfOperationId,
     this.retryRootOperationId,
     this.retryAttempt = 0,
-  })  : items = List.unmodifiable(items),
-        createdAt = createdAt ?? DateTime.now() {
+  }) : items = List.unmodifiable(items),
+       createdAt = createdAt ?? DateTime.now() {
     _validateRetryRelationship();
   }
 
@@ -139,9 +127,7 @@ class OperationRequest {
     final rootId = retryRootOperationId;
 
     if (retryAttempt < 0) {
-      throw ArgumentError(
-        'Retry attempt cannot be negative.',
-      );
+      throw ArgumentError('Retry attempt cannot be negative.');
     }
 
     if (parentId == null) {
@@ -163,9 +149,7 @@ class OperationRequest {
     }
 
     if (parentId == id || rootId == id) {
-      throw ArgumentError(
-        'An operation cannot retry itself.',
-      );
+      throw ArgumentError('An operation cannot retry itself.');
     }
 
     if (retryAttempt < 1) {
@@ -213,7 +197,8 @@ class OperationRequest {
           : 'Cleanup · Permanent removal';
     if (backend == OperationBackend.document ||
         backend == OperationBackend.zipCreate ||
-        backend == OperationBackend.zipExtract) return backend.label;
+        backend == OperationBackend.zipExtract)
+      return backend.label;
     if (isImport) {
       return 'Import files';
     }
@@ -262,24 +247,18 @@ class OperationRequest {
   }) {
     if (reviewedCleanup) throw StateError('Rescan and review cleanup again.');
     if (newId.trim().isEmpty || newId == id) {
-      throw ArgumentError(
-        'A retry requires a new operation ID.',
-      );
+      throw ArgumentError('A retry requires a new operation ID.');
     }
 
     if (retryItems.isEmpty) {
-      throw ArgumentError(
-        'No retry items were provided.',
-      );
+      throw ArgumentError('No retry items were provided.');
     }
 
     final selectedSources = <String>{};
 
     for (final item in retryItems) {
       if (!selectedSources.add(item.source)) {
-        throw ArgumentError(
-          'Duplicate retry source: ${item.source}',
-        );
+        throw ArgumentError('Duplicate retry source: ${item.source}');
       }
 
       final belongsToOriginal = items.any(
@@ -390,9 +369,7 @@ class OperationProgress {
       return null;
     }
 
-    return Duration(
-      seconds: seconds.ceil(),
-    );
+    return Duration(seconds: seconds.ceil());
   }
 }
 
@@ -505,14 +482,10 @@ class OperationResult {
     this.cancelled = false,
     Iterable<String> successfulSources = const [],
     Iterable<String> resolvedRetrySources = const [],
-  })  : failures = List.unmodifiable(failures),
-        recoveryItems = List.unmodifiable(recoveryItems),
-        successfulSources = List.unmodifiable(
-          successfulSources.toSet(),
-        ),
-        resolvedRetrySources = List.unmodifiable(
-          resolvedRetrySources.toSet(),
-        ) {
+  }) : failures = List.unmodifiable(failures),
+       recoveryItems = List.unmodifiable(recoveryItems),
+       successfulSources = List.unmodifiable(successfulSources.toSet()),
+       resolvedRetrySources = List.unmodifiable(resolvedRetrySources.toSet()) {
     _validateSourceTracking();
   }
 
@@ -524,23 +497,13 @@ class OperationResult {
       );
     }
 
-    final failedSources = failures
-        .map(
-          (failure) => failure.source,
-        )
-        .toSet();
+    final failedSources = failures.map((failure) => failure.source).toSet();
 
-    final recoverySources = recoveryItems
-        .map(
-          (item) => item.source,
-        )
-        .toSet();
+    final recoverySources = recoveryItems.map((item) => item.source).toSet();
 
     for (final source in successfulSources) {
       if (source.trim().isEmpty) {
-        throw ArgumentError(
-          'A successful source cannot be empty.',
-        );
+        throw ArgumentError('A successful source cannot be empty.');
       }
 
       if (failedSources.contains(source) || recoverySources.contains(source)) {
@@ -552,12 +515,8 @@ class OperationResult {
     }
 
     final retryableSources = failures
-        .where(
-          (failure) => failure.retryable,
-        )
-        .map(
-          (failure) => failure.source,
-        )
+        .where((failure) => failure.retryable)
+        .map((failure) => failure.source)
         .toSet();
 
     for (final source in resolvedRetrySources) {
@@ -592,9 +551,8 @@ class OperationResult {
 
   bool get hasSuccessfulItems => successfulItems > 0;
 
-  bool get hasVerifiedDestinations => recoveryItems.any(
-        (item) => item.hasVerifiedDestination,
-      );
+  bool get hasVerifiedDestinations =>
+      recoveryItems.any((item) => item.hasVerifiedDestination);
 
   bool get isSuccessful => !cancelled && !hasErrors && !requiresRecovery;
 
@@ -612,11 +570,7 @@ class OperationResult {
   int get resolvedRetrySourceCount => resolvedRetrySources.length;
 
   List<OperationFailure> get originalRetryableFailures {
-    return List.unmodifiable(
-      failures.where(
-        (failure) => failure.retryable,
-      ),
-    );
+    return List.unmodifiable(failures.where((failure) => failure.retryable));
   }
 
   List<OperationFailure> get unresolvedRetryableFailures {
@@ -662,9 +616,7 @@ class OperationResult {
   // This method records the resolution. It does
   // not independently verify filesystem contents
   // or retry relationships.
-  OperationResult withResolvedRetrySources(
-    Iterable<String> sources,
-  ) {
+  OperationResult withResolvedRetrySources(Iterable<String> sources) {
     if (requiresRecovery) {
       throw StateError(
         'Retry failures cannot be resolved while '
@@ -673,14 +625,10 @@ class OperationResult {
     }
 
     final allowed = originalRetryableFailures
-        .map(
-          (failure) => failure.source,
-        )
+        .map((failure) => failure.source)
         .toSet();
 
-    final updated = <String>{
-      ...resolvedRetrySources,
-    };
+    final updated = <String>{...resolvedRetrySources};
 
     for (final source in sources) {
       if (!allowed.contains(source)) {
@@ -828,9 +776,7 @@ class OperationSnapshot {
 
   // Preserve historical operation details while
   // updating only retry resolution information.
-  OperationSnapshot withResolvedRetrySources(
-    Iterable<String> sources,
-  ) {
+  OperationSnapshot withResolvedRetrySources(Iterable<String> sources) {
     final currentResult = result;
 
     if (!isTerminal ||
@@ -843,9 +789,7 @@ class OperationSnapshot {
       );
     }
 
-    final updatedResult = currentResult.withResolvedRetrySources(
-      sources,
-    );
+    final updatedResult = currentResult.withResolvedRetrySources(sources);
 
     if (identical(updatedResult, currentResult)) {
       return this;

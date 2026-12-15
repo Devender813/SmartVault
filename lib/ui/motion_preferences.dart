@@ -44,8 +44,10 @@ class MotionPreferencesState extends State<MotionPreferences> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     return MediaQuery(
-        data: media.copyWith(
-            disableAnimations: reduced || media.disableAnimations),
-        child: widget.child);
+      data: media.copyWith(
+        disableAnimations: reduced || media.disableAnimations,
+      ),
+      child: widget.child,
+    );
   }
 }

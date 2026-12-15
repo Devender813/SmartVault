@@ -96,8 +96,8 @@ class _AndroidStorageOverviewScreenState
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildError()
-              : _buildContent(),
+          ? _buildError()
+          : _buildContent(),
     );
   }
 
@@ -108,18 +108,11 @@ class _AndroidStorageOverviewScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.storage_outlined,
-              size: 52,
-              color: Vault.muted,
-            ),
+            const Icon(Icons.storage_outlined, size: 52, color: Vault.muted),
             const SizedBox(height: 16),
             const Text(
               'Unable to load storage information',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -154,10 +147,7 @@ class _AndroidStorageOverviewScreenState
             widget.category == null
                 ? 'Storage categories'
                 : widget.category!.label,
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           const Text(
@@ -172,19 +162,17 @@ class _AndroidStorageOverviewScreenState
               style: TextStyle(color: Vault.muted),
             ),
           ..._categories
-              .where((item) =>
-                  widget.category == null || item.category == widget.category)
+              .where(
+                (item) =>
+                    widget.category == null || item.category == widget.category,
+              )
               .map(_buildCategoryTile),
           const SizedBox(height: 20),
           const Text(
             'Storage figures come from Android. Category totals are '
             'calculated from accessible files and may not equal total '
             'device storage usage.',
-            style: TextStyle(
-              color: Colors.white38,
-              fontSize: 12,
-              height: 1.5,
-            ),
+            style: TextStyle(color: Colors.white38, fontSize: 12, height: 1.5),
           ),
         ],
       ),
@@ -199,10 +187,7 @@ class _AndroidStorageOverviewScreenState
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: const LinearGradient(
-          colors: [
-            Vault.selected,
-            Vault.surface,
-          ],
+          colors: [Vault.selected, Vault.surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -213,27 +198,18 @@ class _AndroidStorageOverviewScreenState
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.phone_android,
-                color: Vault.highlight,
-              ),
+              Icon(Icons.phone_android, color: Vault.highlight),
               SizedBox(width: 10),
               Text(
                 'Internal storage',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ],
           ),
           const SizedBox(height: 24),
           Text(
             '${stats.usagePercentage.toStringAsFixed(1)}%',
-            style: const TextStyle(
-              fontSize: 38,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
@@ -246,11 +222,7 @@ class _AndroidStorageOverviewScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _storageValue(
-                'Used',
-                stats.formattedUsed,
-                Vault.accent,
-              ),
+              _storageValue('Used', stats.formattedUsed, Vault.accent),
               _storageValue(
                 'Available',
                 stats.formattedAvailable,
@@ -272,25 +244,16 @@ class _AndroidStorageOverviewScreenState
             Container(
               width: 8,
               height: 8,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 7),
-            Text(
-              label,
-              style: const TextStyle(color: Vault.muted),
-            ),
+            Text(label, style: const TextStyle(color: Vault.muted)),
           ],
         ),
         const SizedBox(height: 6),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -343,10 +306,7 @@ class _AndroidStorageOverviewScreenState
               color: color.withValues(alpha: 0.13),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(
-              item.category.icon,
-              color: color,
-            ),
+            child: Icon(item.category.icon, color: color),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -355,26 +315,19 @@ class _AndroidStorageOverviewScreenState
               children: [
                 Text(
                   item.category.label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${item.fileCount} files',
-                  style: const TextStyle(
-                    color: Vault.muted,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: Vault.muted, fontSize: 12),
                 ),
               ],
             ),
           ),
           Text(
             item.formattedSize,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ],
       ),

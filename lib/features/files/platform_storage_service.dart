@@ -67,9 +67,7 @@ class PlatformStorageService {
     for (final name in folderNames) {
       final possiblePaths = <String>[
         '$userProfile${Platform.pathSeparator}$name',
-        ...oneDrivePaths.map(
-          (path) => '$path${Platform.pathSeparator}$name',
-        ),
+        ...oneDrivePaths.map((path) => '$path${Platform.pathSeparator}$name'),
       ];
 
       String? existingPath;

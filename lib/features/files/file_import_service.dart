@@ -20,10 +20,8 @@ class PreparedImportBatch {
 
   int get totalItems => items.length;
 
-  int get totalBytes => items.fold<int>(
-        0,
-        (total, item) => total + (item.sizeBytes ?? 0),
-      );
+  int get totalBytes =>
+      items.fold<int>(0, (total, item) => total + (item.sizeBytes ?? 0));
 
   bool get isEmpty => items.isEmpty;
 }
@@ -41,10 +39,7 @@ class ImportCleanupFailure {
   final String path;
   final String message;
 
-  const ImportCleanupFailure({
-    required this.path,
-    required this.message,
-  });
+  const ImportCleanupFailure({required this.path, required this.message});
 }
 
 class ImportCleanupResult {
@@ -102,10 +97,7 @@ class FileImportService {
     final appDirectory = await getApplicationDocumentsDirectory();
 
     final importDirectory = Directory(
-      OperationPathUtils.join(
-        appDirectory.path,
-        _importFolderName,
-      ),
+      OperationPathUtils.join(appDirectory.path, _importFolderName),
     );
 
     return _ensureDirectory(importDirectory);
@@ -115,18 +107,13 @@ class FileImportService {
     final supportDirectory = await getApplicationSupportDirectory();
 
     final stagingDirectory = Directory(
-      OperationPathUtils.join(
-        supportDirectory.path,
-        _stagingFolderName,
-      ),
+      OperationPathUtils.join(supportDirectory.path, _stagingFolderName),
     );
 
     return _ensureDirectory(stagingDirectory);
   }
 
-  static Future<Directory> _ensureDirectory(
-    Directory directory,
-  ) async {
+  static Future<Directory> _ensureDirectory(Directory directory) async {
     final type = await FileSystemEntity.type(
       directory.path,
       followLinks: false,
@@ -135,9 +122,7 @@ class FileImportService {
     if (type == FileSystemEntityType.notFound) {
       await directory.create(recursive: true);
     } else if (type != FileSystemEntityType.directory) {
-      throw ImportPreparationException(
-        'Invalid directory: ${directory.path}',
-      );
+      throw ImportPreparationException('Invalid directory: ${directory.path}');
     }
 
     final verifiedType = await FileSystemEntity.type(
@@ -161,26 +146,20 @@ class FileImportService {
     bool Function()? isCancelled,
   }) async {
     if (selectedFiles.isEmpty) {
-      throw const ImportPreparationException(
-        'No files were selected.',
-      );
+      throw const ImportPreparationException('No files were selected.');
     }
 
     final files = List<PlatformFile>.of(selectedFiles);
 
     for (final file in files) {
-      OperationPathUtils.validateName(
-        file.name,
-      );
+      OperationPathUtils.validateName(file.name);
     }
 
     final destination = await getImportDirectory();
 
     final stagingDirectory = await getStagingDirectory();
 
-    final workspace = await stagingDirectory.createTemp(
-      _workspacePrefix,
-    );
+    final workspace = await stagingDirectory.createTemp(_workspacePrefix);
 
     final items = <OperationItem>[];
 
@@ -190,28 +169,18 @@ class FileImportService {
 
         final selectedFile = files[index];
 
-        onProgress?.call(
-          index,
-          files.length,
-          selectedFile.name,
-        );
+        onProgress?.call(index, files.length, selectedFile.name);
 
         // Separate directories allow files
         // with duplicate original names.
         final itemDirectory = Directory(
-          OperationPathUtils.join(
-            workspace.path,
-            'item_$index',
-          ),
+          OperationPathUtils.join(workspace.path, 'item_$index'),
         );
 
         await itemDirectory.create();
 
         final stagedFile = File(
-          OperationPathUtils.join(
-            itemDirectory.path,
-            selectedFile.name,
-          ),
+          OperationPathUtils.join(itemDirectory.path, selectedFile.name),
         );
 
         final writtenBytes = await _prepareSingleFile(
@@ -231,11 +200,7 @@ class FileImportService {
           ),
         );
 
-        onProgress?.call(
-          index + 1,
-          files.length,
-          selectedFile.name,
-        );
+        onProgress?.call(index + 1, files.length, selectedFile.name);
       }
 
       _checkCancellation(isCancelled);
@@ -247,9 +212,7 @@ class FileImportService {
       );
     } catch (error) {
       try {
-        await discardPreparedBatch(
-          workspace.path,
-        );
+        await discardPreparedBatch(workspace.path);
       } catch (cleanupError) {
         throw ImportPreparationException(
           'Import preparation failed: $error\n'
@@ -322,13 +285,9 @@ class FileImportService {
     var writtenBytes = 0;
 
     try {
-      await destination.create(
-        exclusive: true,
-      );
+      await destination.create(exclusive: true);
 
-      output = await destination.open(
-        mode: FileMode.write,
-      );
+      output = await destination.open(mode: FileMode.write);
 
       await for (final chunk in sourceStream) {
         _checkCancellation(isCancelled);
@@ -391,28 +350,20 @@ class FileImportService {
     }
   }
 
-  static void _checkCancellation(
-    bool Function()? isCancelled,
-  ) {
+  static void _checkCancellation(bool Function()? isCancelled) {
     if (isCancelled?.call() == true) {
-      throw const ImportPreparationException(
-        'Import preparation cancelled.',
-      );
+      throw const ImportPreparationException('Import preparation cancelled.');
     }
   }
 
-  static Future<void> validatePreparedItem(
-    OperationItem item,
-  ) async {
+  static Future<void> validatePreparedItem(OperationItem item) async {
     if (item.isDirectory) {
       throw const ImportPreparationException(
         'Folder imports are not supported.',
       );
     }
 
-    OperationPathUtils.validateName(
-      item.name,
-    );
+    OperationPathUtils.validateName(item.name);
 
     final stagingDirectory = await getStagingDirectory();
 
@@ -420,10 +371,7 @@ class FileImportService {
 
     final source = File(item.source);
 
-    final type = await FileSystemEntity.type(
-      source.path,
-      followLinks: false,
-    );
+    final type = await FileSystemEntity.type(source.path, followLinks: false);
 
     if (type != FileSystemEntityType.file) {
       throw ImportPreparationException(
@@ -434,10 +382,7 @@ class FileImportService {
 
     final resolvedSource = await source.resolveSymbolicLinks();
 
-    if (!OperationPathUtils.isInside(
-      resolvedSource,
-      stagingRoot,
-    )) {
+    if (!OperationPathUtils.isInside(resolvedSource, stagingRoot)) {
       throw const ImportPreparationException(
         'Import source is outside the staging area.',
       );
@@ -454,14 +399,10 @@ class FileImportService {
     );
 
     if (directoryType != FileSystemEntityType.directory) {
-      throw const ImportPreparationException(
-        'Invalid import item directory.',
-      );
+      throw const ImportPreparationException('Invalid import item directory.');
     }
 
-    final itemDirectoryName = OperationPathUtils.basename(
-      itemDirectory.path,
-    );
+    final itemDirectoryName = OperationPathUtils.basename(itemDirectory.path);
 
     if (!RegExp(r'^item_[0-9]+$').hasMatch(itemDirectoryName)) {
       throw const ImportPreparationException(
@@ -469,15 +410,9 @@ class FileImportService {
       );
     }
 
-    final expectedPath = OperationPathUtils.join(
-      itemDirectory.path,
-      item.name,
-    );
+    final expectedPath = OperationPathUtils.join(itemDirectory.path, item.name);
 
-    if (!OperationPathUtils.samePath(
-      source.path,
-      expectedPath,
-    )) {
+    if (!OperationPathUtils.samePath(source.path, expectedPath)) {
       throw const ImportPreparationException(
         'Prepared file name does not match.',
       );
@@ -506,13 +441,8 @@ class FileImportService {
       item.name,
     );
 
-    if (!OperationPathUtils.samePath(
-      resolvedSource,
-      expectedResolvedSource,
-    )) {
-      throw const ImportPreparationException(
-        'Prepared source was redirected.',
-      );
+    if (!OperationPathUtils.samePath(resolvedSource, expectedResolvedSource)) {
+      throw const ImportPreparationException('Prepared source was redirected.');
     }
 
     final actualSize = await source.length();
@@ -525,23 +455,16 @@ class FileImportService {
     }
   }
 
-  static Future<void> validateImportDestination(
-    String destinationPath,
-  ) async {
+  static Future<void> validateImportDestination(String destinationPath) async {
     final expected = await getImportDirectory();
 
-    if (!OperationPathUtils.samePath(
-      expected.path,
-      destinationPath,
-    )) {
+    if (!OperationPathUtils.samePath(expected.path, destinationPath)) {
       throw const ImportPreparationException(
         'Invalid SmartVault import destination.',
       );
     }
 
-    final directory = Directory(
-      destinationPath,
-    );
+    final directory = Directory(destinationPath);
 
     final type = await FileSystemEntity.type(
       directory.path,
@@ -558,24 +481,17 @@ class FileImportService {
 
     final actualResolved = await directory.resolveSymbolicLinks();
 
-    if (!OperationPathUtils.samePath(
-      expectedResolved,
-      actualResolved,
-    )) {
+    if (!OperationPathUtils.samePath(expectedResolved, actualResolved)) {
       throw const ImportPreparationException(
         'Import destination could not be verified.',
       );
     }
   }
 
-  static Future<Directory> _validateWorkspace(
-    String workspacePath,
-  ) async {
+  static Future<Directory> _validateWorkspace(String workspacePath) async {
     final stagingDirectory = await getStagingDirectory();
 
-    final workspace = Directory(
-      workspacePath,
-    );
+    final workspace = Directory(workspacePath);
 
     if (!OperationPathUtils.samePath(
       workspace.parent.path,
@@ -586,15 +502,11 @@ class FileImportService {
       );
     }
 
-    final name = OperationPathUtils.basename(
-      workspace.path,
-    );
+    final name = OperationPathUtils.basename(workspace.path);
 
     if (!name.startsWith(_workspacePrefix) ||
         name.length <= _workspacePrefix.length) {
-      throw const ImportPreparationException(
-        'Invalid import workspace name.',
-      );
+      throw const ImportPreparationException('Invalid import workspace name.');
     }
 
     final type = await FileSystemEntity.type(
@@ -612,15 +524,9 @@ class FileImportService {
 
     final resolvedWorkspace = await workspace.resolveSymbolicLinks();
 
-    final expectedWorkspace = OperationPathUtils.join(
-      resolvedRoot,
-      name,
-    );
+    final expectedWorkspace = OperationPathUtils.join(resolvedRoot, name);
 
-    if (!OperationPathUtils.samePath(
-      resolvedWorkspace,
-      expectedWorkspace,
-    )) {
+    if (!OperationPathUtils.samePath(resolvedWorkspace, expectedWorkspace)) {
       throw const ImportPreparationException(
         'Unsafe import workspace location.',
       );
@@ -668,9 +574,7 @@ class FileImportService {
 
       for (final item in items) {
         try {
-          final normalized = OperationPathUtils.normalize(
-            item.source,
-          );
+          final normalized = OperationPathUtils.normalize(item.source);
 
           if (!seen.add(normalized)) {
             continue;
@@ -686,10 +590,7 @@ class FileImportService {
 
           await _validateCleanupCandidate(item);
 
-          if (_isCleanupProtected(
-            source.path,
-            protectedPathsProvider,
-          )) {
+          if (_isCleanupProtected(source.path, protectedPathsProvider)) {
             protectedFiles++;
             continue;
           }
@@ -740,10 +641,7 @@ class FileImportService {
 
             // Recheck protection immediately
             // before requesting deletion.
-            if (_isCleanupProtected(
-              source.path,
-              protectedPathsProvider,
-            )) {
+            if (_isCleanupProtected(source.path, protectedPathsProvider)) {
               protectedFiles++;
               continue;
             }
@@ -781,10 +679,7 @@ class FileImportService {
           }
         } catch (error) {
           failures.add(
-            ImportCleanupFailure(
-              path: item.source,
-              message: error.toString(),
-            ),
+            ImportCleanupFailure(path: item.source, message: error.toString()),
           );
 
           // Stop when persistent recovery
@@ -830,9 +725,7 @@ class FileImportService {
       );
     }
 
-    final protectedPaths = <String>[
-      ...protectedPathsProvider(),
-    ];
+    final protectedPaths = <String>[...protectedPathsProvider()];
 
     for (final record in _journal.pendingRecords) {
       if (record.backend == OperationBackend.androidSaf) {
@@ -864,10 +757,7 @@ class FileImportService {
         );
       }
 
-      if (OperationPathUtils.pathsOverlap(
-        path,
-        protectedPath,
-      )) {
+      if (OperationPathUtils.pathsOverlap(path, protectedPath)) {
         return true;
       }
     }
@@ -875,9 +765,7 @@ class FileImportService {
     return false;
   }
 
-  static Future<void> _validateCleanupCandidate(
-    OperationItem item,
-  ) async {
+  static Future<void> _validateCleanupCandidate(OperationItem item) async {
     if (item.isDirectory) {
       throw const ImportPreparationException(
         'Only prepared files can be cleaned.',
@@ -894,13 +782,9 @@ class FileImportService {
 
     final workspace = itemDirectory.parent;
 
-    final workspaceName = OperationPathUtils.basename(
-      workspace.path,
-    );
+    final workspaceName = OperationPathUtils.basename(workspace.path);
 
-    final itemDirectoryName = OperationPathUtils.basename(
-      itemDirectory.path,
-    );
+    final itemDirectoryName = OperationPathUtils.basename(itemDirectory.path);
 
     if (!OperationPathUtils.samePath(
       workspace.parent.path,
@@ -914,15 +798,11 @@ class FileImportService {
 
     if (!workspaceName.startsWith(_workspacePrefix) ||
         workspaceName.length <= _workspacePrefix.length) {
-      throw const ImportPreparationException(
-        'Invalid cleanup workspace name.',
-      );
+      throw const ImportPreparationException('Invalid cleanup workspace name.');
     }
 
     if (!RegExp(r'^item_[0-9]+$').hasMatch(itemDirectoryName)) {
-      throw const ImportPreparationException(
-        'Invalid cleanup item directory.',
-      );
+      throw const ImportPreparationException('Invalid cleanup item directory.');
     }
 
     final expectedSource = OperationPathUtils.join(
@@ -930,10 +810,7 @@ class FileImportService {
       item.name,
     );
 
-    if (!OperationPathUtils.samePath(
-      source.path,
-      expectedSource,
-    )) {
+    if (!OperationPathUtils.samePath(source.path, expectedSource)) {
       throw const ImportPreparationException(
         'Cleanup source name does not match.',
       );
@@ -943,9 +820,7 @@ class FileImportService {
 
     final segments = normalizedSource.split('/');
 
-    if (segments.any(
-      (segment) => segment == '.' || segment == '..',
-    )) {
+    if (segments.any((segment) => segment == '.' || segment == '..')) {
       throw const ImportPreparationException(
         'Relative path segments are not '
         'allowed during cleanup.',
@@ -956,10 +831,7 @@ class FileImportService {
 
     // Fail closed if the staging root or
     // its ancestors have been redirected.
-    if (!OperationPathUtils.samePath(
-      resolvedRoot,
-      stagingDirectory.path,
-    )) {
+    if (!OperationPathUtils.samePath(resolvedRoot, stagingDirectory.path)) {
       throw const ImportPreparationException(
         'Import staging root was redirected.',
       );
@@ -967,8 +839,8 @@ class FileImportService {
 
     final importDirectory = await getImportDirectory();
 
-    final resolvedImportDirectory =
-        await importDirectory.resolveSymbolicLinks();
+    final resolvedImportDirectory = await importDirectory
+        .resolveSymbolicLinks();
 
     if (OperationPathUtils.pathsOverlap(
       resolvedRoot,
@@ -1001,9 +873,7 @@ class FileImportService {
     }
 
     if (itemDirectoryType != FileSystemEntityType.directory) {
-      throw const ImportPreparationException(
-        'Unsafe cleanup item directory.',
-      );
+      throw const ImportPreparationException('Unsafe cleanup item directory.');
     }
 
     final resolvedItemDirectory = await itemDirectory.resolveSymbolicLinks();
@@ -1027,26 +897,16 @@ class FileImportService {
     }
 
     if (sourceType != FileSystemEntityType.file) {
-      throw const ImportPreparationException(
-        'Unsafe cleanup source type.',
-      );
+      throw const ImportPreparationException('Unsafe cleanup source type.');
     }
 
     final resolvedSource = await source.resolveSymbolicLinks();
 
-    if (!OperationPathUtils.samePath(
-      resolvedSource,
-      source.path,
-    )) {
-      throw const ImportPreparationException(
-        'Cleanup source was redirected.',
-      );
+    if (!OperationPathUtils.samePath(resolvedSource, source.path)) {
+      throw const ImportPreparationException('Cleanup source was redirected.');
     }
 
-    if (!OperationPathUtils.isInside(
-      resolvedSource,
-      resolvedRoot,
-    )) {
+    if (!OperationPathUtils.isInside(resolvedSource, resolvedRoot)) {
       throw const ImportPreparationException(
         'Cleanup source is outside staging.',
       );
@@ -1065,19 +925,13 @@ class FileImportService {
 
     final resolvedRoot = await stagingDirectory.resolveSymbolicLinks();
 
-    if (!OperationPathUtils.samePath(
-      resolvedRoot,
-      stagingDirectory.path,
-    )) {
+    if (!OperationPathUtils.samePath(resolvedRoot, stagingDirectory.path)) {
       throw const ImportPreparationException(
         'Import staging root was redirected.',
       );
     }
 
-    if (_isCleanupProtected(
-      directory.path,
-      protectedPathsProvider,
-    )) {
+    if (_isCleanupProtected(directory.path, protectedPathsProvider)) {
       return false;
     }
 
@@ -1099,27 +953,17 @@ class FileImportService {
     await _validateWorkspace(workspace.path);
 
     if (isWorkspace) {
-      if (!OperationPathUtils.samePath(
-        directory.path,
-        workspace.path,
-      )) {
-        throw const ImportPreparationException(
-          'Invalid cleanup workspace.',
-        );
+      if (!OperationPathUtils.samePath(directory.path, workspace.path)) {
+        throw const ImportPreparationException('Invalid cleanup workspace.');
       }
     } else {
-      if (!OperationPathUtils.samePath(
-        directory.parent.path,
-        workspace.path,
-      )) {
+      if (!OperationPathUtils.samePath(directory.parent.path, workspace.path)) {
         throw const ImportPreparationException(
           'Invalid cleanup directory location.',
         );
       }
 
-      final name = OperationPathUtils.basename(
-        directory.path,
-      );
+      final name = OperationPathUtils.basename(directory.path);
 
       if (!RegExp(r'^item_[0-9]+$').hasMatch(name)) {
         throw const ImportPreparationException(
@@ -1130,19 +974,13 @@ class FileImportService {
 
     final resolved = await directory.resolveSymbolicLinks();
 
-    if (!OperationPathUtils.samePath(
-      resolved,
-      directory.path,
-    )) {
+    if (!OperationPathUtils.samePath(resolved, directory.path)) {
       throw const ImportPreparationException(
         'Cleanup directory was redirected.',
       );
     }
 
-    if (!OperationPathUtils.isInside(
-      resolved,
-      resolvedRoot,
-    )) {
+    if (!OperationPathUtils.isInside(resolved, resolvedRoot)) {
       throw const ImportPreparationException(
         'Cleanup directory is outside staging.',
       );
@@ -1159,18 +997,13 @@ class FileImportService {
 
     await _ensureCleanupJournalAvailable();
 
-    if (_isCleanupProtected(
-      directory.path,
-      protectedPathsProvider,
-    )) {
+    if (_isCleanupProtected(directory.path, protectedPathsProvider)) {
       return false;
     }
 
     // Non-recursive deletion fails if another
     // file has appeared inside the directory.
-    await directory.delete(
-      recursive: false,
-    );
+    await directory.delete(recursive: false);
 
     return true;
   }
@@ -1182,33 +1015,20 @@ class FileImportService {
   // by Operation Manager.
   // --------------------------------------------------
 
-  static Future<void> discardPreparedBatch(
-    String workspacePath,
-  ) async {
-    final workspace = await _validateWorkspace(
-      workspacePath,
-    );
+  static Future<void> discardPreparedBatch(String workspacePath) async {
+    final workspace = await _validateWorkspace(workspacePath);
 
     await _validateCleanupTree(workspace);
 
     await _deleteWorkspaceTree(workspace);
   }
 
-  static Future<void> _validateCleanupTree(
-    Directory directory,
-  ) async {
-    await for (final entity in directory.list(
-      followLinks: false,
-    )) {
-      final type = await FileSystemEntity.type(
-        entity.path,
-        followLinks: false,
-      );
+  static Future<void> _validateCleanupTree(Directory directory) async {
+    await for (final entity in directory.list(followLinks: false)) {
+      final type = await FileSystemEntity.type(entity.path, followLinks: false);
 
       if (type == FileSystemEntityType.directory) {
-        await _validateCleanupTree(
-          Directory(entity.path),
-        );
+        await _validateCleanupTree(Directory(entity.path));
       } else if (type != FileSystemEntityType.file) {
         throw ImportPreparationException(
           'Unexpected item in import workspace: '
@@ -1218,9 +1038,7 @@ class FileImportService {
     }
   }
 
-  static Future<void> _deleteWorkspaceTree(
-    Directory directory,
-  ) async {
+  static Future<void> _deleteWorkspaceTree(Directory directory) async {
     final directoryType = await FileSystemEntity.type(
       directory.path,
       followLinks: false,
@@ -1232,18 +1050,11 @@ class FileImportService {
       );
     }
 
-    await for (final entity in directory.list(
-      followLinks: false,
-    )) {
-      final type = await FileSystemEntity.type(
-        entity.path,
-        followLinks: false,
-      );
+    await for (final entity in directory.list(followLinks: false)) {
+      final type = await FileSystemEntity.type(entity.path, followLinks: false);
 
       if (type == FileSystemEntityType.directory) {
-        await _deleteWorkspaceTree(
-          Directory(entity.path),
-        );
+        await _deleteWorkspaceTree(Directory(entity.path));
       } else if (type == FileSystemEntityType.file) {
         await File(entity.path).delete();
       } else {
@@ -1276,14 +1087,9 @@ class FileImportService {
     final importedFiles = <File>[];
 
     for (final selectedFile in selectedFiles) {
-      OperationPathUtils.validateName(
-        selectedFile.name,
-      );
+      OperationPathUtils.validateName(selectedFile.name);
 
-      final target = await _createUniqueTarget(
-        destination,
-        selectedFile.name,
-      );
+      final target = await _createUniqueTarget(destination, selectedFile.name);
 
       var targetCreated = false;
 
@@ -1318,15 +1124,11 @@ class FileImportService {
           );
         }
 
-        await target.create(
-          exclusive: true,
-        );
+        await target.create(exclusive: true);
 
         targetCreated = true;
 
-        final output = await target.open(
-          mode: FileMode.write,
-        );
+        final output = await target.open(mode: FileMode.write);
 
         var writtenBytes = 0;
 
@@ -1391,9 +1193,7 @@ class FileImportService {
     Directory destination,
     String originalName,
   ) async {
-    OperationPathUtils.validateName(
-      originalName,
-    );
+    OperationPathUtils.validateName(originalName);
 
     final extensionIndex = originalName.lastIndexOf('.');
 
@@ -1401,30 +1201,23 @@ class FileImportService {
         extensionIndex > 0 && extensionIndex < originalName.length - 1;
 
     final baseName = hasExtension
-        ? originalName.substring(
-            0,
-            extensionIndex,
-          )
+        ? originalName.substring(0, extensionIndex)
         : originalName;
 
-    final extension =
-        hasExtension ? originalName.substring(extensionIndex) : '';
+    final extension = hasExtension
+        ? originalName.substring(extensionIndex)
+        : '';
 
     for (var counter = 0; counter <= 10000; counter++) {
-      final targetName =
-          counter == 0 ? originalName : '$baseName ($counter)$extension';
+      final targetName = counter == 0
+          ? originalName
+          : '$baseName ($counter)$extension';
 
       final target = File(
-        OperationPathUtils.join(
-          destination.path,
-          targetName,
-        ),
+        OperationPathUtils.join(destination.path, targetName),
       );
 
-      final type = await FileSystemEntity.type(
-        target.path,
-        followLinks: false,
-      );
+      final type = await FileSystemEntity.type(target.path, followLinks: false);
 
       if (type == FileSystemEntityType.notFound) {
         return target;

@@ -8,10 +8,7 @@ class OperationSafetyException implements Exception {
   final String message;
   final String? recoveryPath;
 
-  const OperationSafetyException(
-    this.message, {
-    this.recoveryPath,
-  });
+  const OperationSafetyException(this.message, {this.recoveryPath});
 
   @override
   String toString() {
@@ -81,13 +78,9 @@ class OperationDestinationBackup {
 
     try {
       if (isDirectory) {
-        await Directory(backupPath).rename(
-          originalPath,
-        );
+        await Directory(backupPath).rename(originalPath);
       } else {
-        await File(backupPath).rename(
-          originalPath,
-        );
+        await File(backupPath).rename(originalPath);
       }
 
       _closed = true;
@@ -141,10 +134,7 @@ class OperationDestinationBackup {
 
   Future<void> _removeEmptyWorkspace() async {
     try {
-      await OperationPathUtils.ensureSafeEntity(
-        workspacePath,
-        backend,
-      );
+      await OperationPathUtils.ensureSafeEntity(workspacePath, backend);
 
       await Directory(workspacePath).delete();
     } catch (_) {
@@ -170,19 +160,11 @@ class OperationSafetyService {
 
     final parent = Directory(destinationPath).parent;
 
-    await OperationPathUtils.ensureDestination(
-      parent.path,
-      backend,
-    );
+    await OperationPathUtils.ensureDestination(parent.path, backend);
 
-    final workspace = await parent.createTemp(
-      '.smartvault_backup_',
-    );
+    final workspace = await parent.createTemp('.smartvault_backup_');
 
-    final backupPath = OperationPathUtils.join(
-      workspace.path,
-      'original',
-    );
+    final backupPath = OperationPathUtils.join(workspace.path, 'original');
 
     final isDirectory = type == FileSystemEntityType.directory;
 
@@ -201,13 +183,9 @@ class OperationSafetyService {
       }
 
       if (isDirectory) {
-        await Directory(destinationPath).rename(
-          backupPath,
-        );
+        await Directory(destinationPath).rename(backupPath);
       } else {
-        await File(destinationPath).rename(
-          backupPath,
-        );
+        await File(destinationPath).rename(backupPath);
       }
 
       return OperationDestinationBackup(
@@ -237,19 +215,15 @@ class OperationSafetyService {
       await controller.checkpoint();
     }
 
-    final type = await OperationPathUtils.ensureSafeEntity(
-      path,
-      backend,
-    );
+    final type = await OperationPathUtils.ensureSafeEntity(path, backend);
 
     if (type == FileSystemEntityType.file) {
       return;
     }
 
-    await for (final child in Directory(path).list(
-      recursive: false,
-      followLinks: false,
-    )) {
+    await for (final child in Directory(
+      path,
+    ).list(recursive: false, followLinks: false)) {
       await validateTree(
         path: child.path,
         backend: backend,
@@ -264,11 +238,7 @@ class OperationSafetyService {
     OperationController? controller,
   }) async {
     // Validate the entire tree before deleting anything.
-    await validateTree(
-      path: path,
-      backend: backend,
-      controller: controller,
-    );
+    await validateTree(path: path, backend: backend, controller: controller);
 
     if (controller != null) {
       await controller.checkpoint();
@@ -276,20 +246,14 @@ class OperationSafetyService {
 
     // Once deletion starts, finish the current item
     // rather than deliberately leaving it half-deleted.
-    await _deleteValidatedTree(
-      path: path,
-      backend: backend,
-    );
+    await _deleteValidatedTree(path: path, backend: backend);
   }
 
   static Future<void> _deleteValidatedTree({
     required String path,
     required OperationBackend backend,
   }) async {
-    final type = await OperationPathUtils.ensureSafeEntity(
-      path,
-      backend,
-    );
+    final type = await OperationPathUtils.ensureSafeEntity(path, backend);
 
     if (type == FileSystemEntityType.file) {
       await File(path).delete();
@@ -303,10 +267,7 @@ class OperationSafetyService {
       recursive: false,
       followLinks: false,
     )) {
-      await _deleteValidatedTree(
-        path: child.path,
-        backend: backend,
-      );
+      await _deleteValidatedTree(path: child.path, backend: backend);
     }
 
     await directory.delete();
@@ -325,10 +286,7 @@ class OperationSafetyService {
       backend,
     );
 
-    OperationPathUtils.validatePath(
-      destinationPath,
-      backend,
-    );
+    OperationPathUtils.validatePath(destinationPath, backend);
 
     OperationPathUtils.validateName(
       OperationPathUtils.basename(destinationPath),
@@ -340,17 +298,9 @@ class OperationSafetyService {
       backend: backend,
     );
 
-    if (OperationPathUtils.samePath(
-          sourcePath,
-          destinationPath,
-        ) ||
-        OperationPathUtils.isInside(
-          destinationPath,
-          sourcePath,
-        )) {
-      throw const OperationSafetyException(
-        'Invalid move destination.',
-      );
+    if (OperationPathUtils.samePath(sourcePath, destinationPath) ||
+        OperationPathUtils.isInside(destinationPath, sourcePath)) {
+      throw const OperationSafetyException('Invalid move destination.');
     }
 
     await validateTree(
@@ -367,20 +317,14 @@ class OperationSafetyService {
     );
 
     if (destinationType != FileSystemEntityType.notFound) {
-      throw const OperationSafetyException(
-        'Move destination already exists.',
-      );
+      throw const OperationSafetyException('Move destination already exists.');
     }
 
     try {
       if (sourceType == FileSystemEntityType.directory) {
-        await Directory(sourcePath).rename(
-          destinationPath,
-        );
+        await Directory(sourcePath).rename(destinationPath);
       } else {
-        await File(sourcePath).rename(
-          destinationPath,
-        );
+        await File(sourcePath).rename(destinationPath);
       }
 
       return true;

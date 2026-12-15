@@ -21,8 +21,11 @@ abstract final class Vault {
   static const gap = 12.0;
   static const padding = 20.0;
   static const radius = 16.0;
-  static const heading =
-      TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.6);
+  static const heading = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+  );
   static const caption = TextStyle(fontSize: 13, color: muted);
   static const panelGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -68,13 +71,17 @@ abstract final class Vault {
       cardTheme: CardThemeData(color: surface, shape: shape, elevation: 0),
       dividerTheme: const DividerThemeData(color: border, thickness: 1),
       dialogTheme: DialogThemeData(
-          backgroundColor: surface, shape: shape, titleTextStyle: heading),
+        backgroundColor: surface,
+        shape: shape,
+        titleTextStyle: heading,
+      ),
       popupMenuTheme: PopupMenuThemeData(color: elevated, shape: shape),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: surface,
         modalBackgroundColor: surface,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
@@ -82,24 +89,31 @@ abstract final class Vault {
         hintStyle: caption,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: border)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: border),
+        ),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: highlight)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: highlight),
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-          color: accent, linearTrackColor: border),
+        color: accent,
+        linearTrackColor: border,
+      ),
       snackBarTheme: SnackBarThemeData(
-          backgroundColor: elevated,
-          contentTextStyle: const TextStyle(color: ink),
-          actionTextColor: highlight,
-          behavior: SnackBarBehavior.floating,
-          shape: shape),
-      pageTransitionsTheme: const PageTransitionsTheme(builders: {
-        TargetPlatform.android: _VaultTransitions(),
-        TargetPlatform.windows: _VaultTransitions(),
-      }),
+        backgroundColor: elevated,
+        contentTextStyle: const TextStyle(color: ink),
+        actionTextColor: highlight,
+        behavior: SnackBarBehavior.floating,
+        shape: shape,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _VaultTransitions(),
+          TargetPlatform.windows: _VaultTransitions(),
+        },
+      ),
     );
   }
 }
@@ -118,8 +132,9 @@ abstract final class VaultMotion {
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
   static AnimationStyle style(BuildContext context, Duration duration) =>
       AnimationStyle(
-          duration: of(context, duration),
-          reverseDuration: of(context, duration));
+        duration: of(context, duration),
+        reverseDuration: of(context, duration),
+      );
 }
 
 class _VaultTransitions extends PageTransitionsBuilder {
@@ -128,24 +143,27 @@ class _VaultTransitions extends PageTransitionsBuilder {
   Duration get transitionDuration => VaultMotion.page;
   @override
   Widget buildTransitions<T>(
-      PageRoute<T> route,
-      BuildContext context,
-      Animation<double> animation,
-      Animation<double> secondaryAnimation,
-      Widget child) {
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
     return FadeTransition(
-        opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
-        child: child);
+      opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
+      child: child,
+    );
   }
 }
 
 class GlassPanel extends StatelessWidget {
-  const GlassPanel(
-      {super.key,
-      required this.child,
-      this.padding = const EdgeInsets.all(Vault.padding),
-      this.frosted = false});
+  const GlassPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(Vault.padding),
+    this.frosted = false,
+  });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool frosted;
@@ -155,53 +173,64 @@ class GlassPanel extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: frosted
             ? const LinearGradient(
-                colors: [Color(0xDC35465D), Color(0xE81B2635)])
+                colors: [Color(0xDC35465D), Color(0xE81B2635)],
+              )
             : Vault.panelGradient,
         borderRadius: BorderRadius.circular(Vault.radius),
         border: Border.all(color: Vault.border),
       ),
       child: Material(
-          type: MaterialType.transparency,
-          child: Padding(padding: padding, child: child)),
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
     );
     if (!frosted) return panel;
     return ClipRRect(
-        borderRadius: BorderRadius.circular(Vault.radius),
-        child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7), child: panel));
+      borderRadius: BorderRadius.circular(Vault.radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+        child: panel,
+      ),
+    );
   }
 }
 
 class VaultGlyph extends StatelessWidget {
-  const VaultGlyph(this.icon,
-      {super.key, this.color = Vault.accent, this.size = 32});
+  const VaultGlyph(
+    this.icon, {
+    super.key,
+    this.color = Vault.accent,
+    this.size = 32,
+  });
   final IconData icon;
   final Color color;
   final double size;
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(size * 0.24),
-          gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.lerp(color, Colors.white, 0.16)!,
-                Color.lerp(color, Vault.background, 0.35)!
-              ]),
-        ),
-        child: Icon(icon, size: size * 0.70, color: Vault.ink),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(size * 0.24),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(color, Colors.white, 0.16)!,
+          Color.lerp(color, Vault.background, 0.35)!,
+        ],
+      ),
+    ),
+    child: Icon(icon, size: size * 0.70, color: Vault.ink),
+  );
 }
 
 class VaultAction extends StatefulWidget {
-  const VaultAction(
-      {super.key,
-      required this.child,
-      required this.onTap,
-      this.selected = false});
+  const VaultAction({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.selected = false,
+  });
   final Widget child;
   final VoidCallback? onTap;
   final bool selected;
@@ -214,50 +243,58 @@ class _VaultActionState extends State<VaultAction> {
   bool _hovered = false;
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: widget.selected,
-        child: AnimatedScale(
-          scale: _pressed ? 0.98 : 1,
-          duration: VaultMotion.of(context, VaultMotion.press),
-          child: AnimatedContainer(
-            duration: VaultMotion.of(context, VaultMotion.hover),
-            decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: widget.selected
-                    ? Vault.selected
-                    : _hovered
-                        ? Vault.elevated
-                        : Colors.transparent),
-            child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: widget.onTap,
-                    onHover: (value) => setState(() => _hovered = value),
-                    onHighlightChanged: (value) =>
-                        setState(() => _pressed = value),
-                    child: widget.child)),
+    button: true,
+    selected: widget.selected,
+    child: AnimatedScale(
+      scale: _pressed ? 0.98 : 1,
+      duration: VaultMotion.of(context, VaultMotion.press),
+      child: AnimatedContainer(
+        duration: VaultMotion.of(context, VaultMotion.hover),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: widget.selected
+              ? Vault.selected
+              : _hovered
+              ? Vault.elevated
+              : Colors.transparent,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: widget.onTap,
+            onHover: (value) => setState(() => _hovered = value),
+            onHighlightChanged: (value) => setState(() => _pressed = value),
+            child: widget.child,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class VaultProgress extends StatelessWidget {
-  const VaultProgress(this.value,
-      {super.key,
-      this.duration = VaultMotion.storage,
-      this.color = Vault.accent});
+  const VaultProgress(
+    this.value, {
+    super.key,
+    this.duration = VaultMotion.storage,
+    this.color = Vault.accent,
+  });
   final double value;
   final Duration duration;
   final Color color;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.clamp(0.0, 1.0).toDouble()),
-        duration: VaultMotion.of(context, duration),
-        curve: Curves.easeOutCubic,
-        builder: (context, fraction, _) => ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-                value: fraction, minHeight: 8, color: color)),
-      );
+    tween: Tween(begin: 0, end: value.clamp(0.0, 1.0).toDouble()),
+    duration: VaultMotion.of(context, duration),
+    curve: Curves.easeOutCubic,
+    builder: (context, fraction, _) => ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: LinearProgressIndicator(
+        value: fraction,
+        minHeight: 8,
+        color: color,
+      ),
+    ),
+  );
 }
