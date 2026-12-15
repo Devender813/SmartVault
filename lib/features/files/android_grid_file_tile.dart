@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../../ui/vault_design.dart';
 
 import '../../ui/file_glyph.dart';
-
 import 'package:flutter/services.dart';
-
 import 'android_shared_storage_service.dart';
 
 class AndroidGridFileTile extends StatelessWidget {
@@ -83,7 +81,10 @@ class AndroidGridFileTile extends StatelessWidget {
                     entry.isDirectory ? 'Folder' : _formatSize(entry.size),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Vault.muted, fontSize: 10),
+                    style: const TextStyle(
+                      color: Vault.muted,
+                      fontSize: 10,
+                    ),
                   ),
                 ],
               ),
@@ -105,10 +106,8 @@ class AndroidGridFileTile extends StatelessWidget {
                 top: 0,
                 right: 0,
                 child: PopupMenuButton<String>(
-                  popUpAnimationStyle: VaultMotion.style(
-                    context,
-                    VaultMotion.menu,
-                  ),
+                  popUpAnimationStyle:
+                      VaultMotion.style(context, VaultMotion.menu),
                   padding: EdgeInsets.zero,
                   icon: const Icon(
                     Icons.more_vert_rounded,
@@ -119,19 +118,13 @@ class AndroidGridFileTile extends StatelessWidget {
                   onSelected: onAction,
                   itemBuilder: (context) => [
                     const PopupMenuItem(
-                      value: 'preview',
-                      child: Text('Preview & properties'),
-                    ),
+                        value: 'preview', child: Text('Preview & properties')),
                     const PopupMenuItem(
-                      value: 'compress',
-                      child: Text('Create ZIP'),
-                    ),
+                        value: 'compress', child: Text('Create ZIP')),
                     if (!entry.isDirectory &&
                         entry.name.toLowerCase().endsWith('.zip'))
                       const PopupMenuItem(
-                        value: 'inspect',
-                        child: Text('Browse ZIP'),
-                      ),
+                          value: 'inspect', child: Text('Browse ZIP')),
                     const PopupMenuItem(
                       value: 'details',
                       child: Row(

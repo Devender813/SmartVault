@@ -45,7 +45,9 @@ class _AndroidStorageOverviewCardState
 
   void _openOverview() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AndroidStorageOverviewScreen()),
+      MaterialPageRoute(
+        builder: (_) => const AndroidStorageOverviewScreen(),
+      ),
     );
   }
 
@@ -112,7 +114,10 @@ class _AndroidStorageOverviewCardState
                 Text(
                   '${stats.formattedAvailable} available of '
                   '${stats.formattedTotal}',
-                  style: const TextStyle(color: Vault.muted, fontSize: 13),
+                  style: const TextStyle(
+                    color: Vault.muted,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(height: 15),
                 ClipRRect(
@@ -121,7 +126,9 @@ class _AndroidStorageOverviewCardState
                     value: stats.usagePercentage / 100,
                     minHeight: 9,
                     backgroundColor: Colors.white12,
-                    valueColor: const AlwaysStoppedAnimation(Vault.highlight),
+                    valueColor: const AlwaysStoppedAnimation(
+                      Vault.highlight,
+                    ),
                   ),
                 ),
               ],

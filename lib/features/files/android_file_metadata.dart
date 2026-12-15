@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
-
 import 'package:saf/saf.dart';
 
 class AndroidFileMetadata extends StatelessWidget {
   final SafDocumentFile entry;
 
-  const AndroidFileMetadata({super.key, required this.entry});
+  const AndroidFileMetadata({
+    super.key,
+    required this.entry,
+  });
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -49,7 +51,10 @@ class AndroidFileMetadata extends StatelessWidget {
       details.join('  •  '),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: Vault.muted, fontSize: 11),
+      style: const TextStyle(
+        color: Vault.muted,
+        fontSize: 11,
+      ),
     );
   }
 }

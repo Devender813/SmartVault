@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../../ui/vault_design.dart';
 
 import '../../ui/file_glyph.dart';
-
 import 'package:flutter/services.dart';
-
 import 'android_shared_storage_service.dart';
 
 class AndroidSelectableFileTile extends StatelessWidget {
@@ -44,14 +42,19 @@ class AndroidSelectableFileTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: VaultMotion.of(context, VaultMotion.selection),
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      margin: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
         color: selected
             ? Vault.accent.withValues(alpha: 0.16)
             : Colors.white.withValues(alpha: 0.035),
         borderRadius: BorderRadius.circular(14),
         border: selected
-            ? Border.all(color: Vault.highlight.withValues(alpha: 0.65))
+            ? Border.all(
+                color: Vault.highlight.withValues(alpha: 0.65),
+              )
             : null,
       ),
       child: ListTile(
@@ -81,32 +84,27 @@ class AndroidSelectableFileTile extends StatelessWidget {
         ),
         subtitle: Text(
           entry.isDirectory ? 'Folder' : _formatSize(entry.size),
-          style: const TextStyle(color: Vault.muted, fontSize: 11),
+          style: const TextStyle(
+            color: Vault.muted,
+            fontSize: 11,
+          ),
         ),
         trailing: selectionMode
             ? null
             : PopupMenuButton<String>(
-                popUpAnimationStyle: VaultMotion.style(
-                  context,
-                  VaultMotion.menu,
-                ),
+                popUpAnimationStyle:
+                    VaultMotion.style(context, VaultMotion.menu),
                 color: Vault.surface,
                 onSelected: onAction,
                 itemBuilder: (context) => [
                   const PopupMenuItem(
-                    value: 'preview',
-                    child: Text('Preview & properties'),
-                  ),
+                      value: 'preview', child: Text('Preview & properties')),
                   const PopupMenuItem(
-                    value: 'compress',
-                    child: Text('Create ZIP'),
-                  ),
+                      value: 'compress', child: Text('Create ZIP')),
                   if (!entry.isDirectory &&
                       entry.name.toLowerCase().endsWith('.zip'))
                     const PopupMenuItem(
-                      value: 'inspect',
-                      child: Text('Browse ZIP'),
-                    ),
+                        value: 'inspect', child: Text('Browse ZIP')),
                   const PopupMenuItem(
                     value: 'details',
                     child: Row(
@@ -118,9 +116,18 @@ class AndroidSelectableFileTile extends StatelessWidget {
                     ),
                   ),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                  const PopupMenuItem(value: 'copy', child: Text('Copy')),
-                  const PopupMenuItem(value: 'move', child: Text('Move')),
+                  const PopupMenuItem(
+                    value: 'rename',
+                    child: Text('Rename'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'copy',
+                    child: Text('Copy'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'move',
+                    child: Text('Move'),
+                  ),
                   const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'delete',

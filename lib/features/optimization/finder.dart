@@ -1,9 +1,6 @@
 import 'dart:io';
-
 import 'analysis.dart';
-
 import 'package:crypto/crypto.dart';
-
 import '../files/android_storage_category_service.dart';
 import '../operations/operation_path_utils.dart';
 import '../operations/operation_executor.dart';
@@ -18,20 +15,12 @@ const categories = [
   'Documents',
   'Archives',
   'Installers',
-  'Other',
+  'Other'
 ];
 String categoryOf(String path) {
   final name = PathRules.basename(path);
-  if ({
-    'apk',
-    'apks',
-    'exe',
-    'msi',
-    'msix',
-    'aab',
-    'appx',
-  }.contains(name.split('.').last.toLowerCase()))
-    return 'Installers';
+  if ({'apk', 'apks', 'exe', 'msi', 'msix', 'aab', 'appx'}
+      .contains(name.split('.').last.toLowerCase())) return 'Installers';
   final kind = AndroidStorageCategoryService.categoryFor(name).name;
   return kind[0].toUpperCase() + kind.substring(1);
 }
@@ -95,15 +84,13 @@ bool protectedPath(String path) {
     'efi',
     'ntuser.dat',
     'desktop.ini',
-    'thumbs.db',
+    'thumbs.db'
   };
-  return parts.any(
-    (s) =>
-        blocked.contains(s) ||
-        s.startsWith('.sv-') ||
-        s.startsWith('.smartvault') ||
-        s.startsWith('sv-preview-'),
-  );
+  return parts.any((s) =>
+      blocked.contains(s) ||
+      s.startsWith('.sv-') ||
+      s.startsWith('.smartvault') ||
+      s.startsWith('sv-preview-'));
 }
 
 bool protectedFolder(String path) {
@@ -130,7 +117,7 @@ bool protectedFolder(String path) {
         'podcasts',
         'alarms',
         'audiobooks',
-        'recordings',
+        'recordings'
       }.contains(PathRules.basename(path).toLowerCase());
 }
 
@@ -140,16 +127,15 @@ class ScanOptions {
   final int minimum;
   final bool hidden;
   final String mode;
-  ScanOptions(
-    Iterable<String> paths, {
-    this.mode = 'Selected folder',
-    this.minimum = 0,
-    this.hidden = false,
-    Iterable<String> exclude = const [],
-    Set<String> include = const {...categories},
-  }) : roots = distinctRoots(paths),
-       excluded = distinctRoots(exclude),
-       kinds = Set.of(include);
+  ScanOptions(Iterable<String> paths,
+      {this.mode = 'Selected folder',
+      this.minimum = 0,
+      this.hidden = false,
+      Iterable<String> exclude = const [],
+      Set<String> include = const {...categories}})
+      : roots = distinctRoots(paths),
+        excluded = distinctRoots(exclude),
+        kinds = Set.of(include);
   bool blocked(String path) =>
       protectedPath(path) ||
       covered(path, excluded) ||
@@ -186,16 +172,14 @@ class ScanFile {
     await validate();
     int read = 0;
     final value = await sha256
-        .bind(
-          File(path).openRead().asyncMap((chunk) async {
-            await check();
-            read += chunk.length;
-            if (read > size)
-              throw const FileSystemException('File grew while reading');
-            bytes?.call(chunk.length);
-            return chunk;
-          }),
-        )
+        .bind(File(path).openRead().asyncMap((chunk) async {
+          await check();
+          read += chunk.length;
+          if (read > size)
+            throw const FileSystemException('File grew while reading');
+          bytes?.call(chunk.length);
+          return chunk;
+        }))
         .single;
     if (read != size) throw const FileSystemException('Short read');
     await validate();
@@ -208,9 +192,7 @@ Future<void> checkPath(String path, {bool root = false}) async {
   if (Platform.isWindows || Platform.isAndroid) {
     await PathRules.ensureSafeEntity(path, localBackend, allowRoot: root);
   } else if (!PathRules.samePath(
-    await File(path).resolveSymbolicLinks(),
-    path,
-  )) {
+      await File(path).resolveSymbolicLinks(), path)) {
     throw const FileSystemException('Redirected path');
   }
 }
@@ -225,15 +207,15 @@ class MatchGroup {
     int rank(ScanFile f) => covered(f.path, favorites)
         ? 0
         : preferred != null && within(f.path, preferred)
-        ? 1
-        : 2;
+            ? 1
+            : 2;
     sorted.sort((a, b) {
       final priority = rank(a).compareTo(rank(b));
       if (priority != 0) return priority;
       final order = switch (rule) {
         'Oldest' => a.entry.modified.compareTo(b.entry.modified),
         'Newest' => b.entry.modified.compareTo(a.entry.modified),
-        _ => a.path.length.compareTo(b.path.length),
+        _ => a.path.length.compareTo(b.path.length)
       };
       return order != 0 ? order : a.path.compareTo(b.path);
     });
@@ -278,7 +260,7 @@ class DuplicateFinder {
   final Checkpoint checkpoint;
   final Map<int, List<ScanFile>> buckets = {};
   DuplicateFinder(ScanOptions options, this.checkpoint)
-    : data = Inventory(options);
+      : data = Inventory(options);
   Future<Inventory> run() async {
     final opts = data.options, stats = data.stats;
     final pending = [...opts.roots];
@@ -334,8 +316,7 @@ class DuplicateFinder {
     }
     if (stats.folders == 0)
       throw const FileSystemException(
-        'No readable scan locations. Check permissions and exclusions.',
-      );
+          'No readable scan locations. Check permissions and exclusions.');
     stats.phase = 'Verifying';
     stats.hashStarted = stats.elapsed;
     buckets.removeWhere((_, v) => v.length < 2);
@@ -349,10 +330,8 @@ class DuplicateFinder {
         stats.path = file.path;
         await checkpoint();
         try {
-          final digest = await file.hash(
-            checkpoint,
-            bytes: (n) => stats.hashed += n,
-          );
+          final digest =
+              await file.hash(checkpoint, bytes: (n) => stats.hashed += n);
           file.digest = digest;
           final copies = matches.putIfAbsent(digest, () => []);
           bool linked = false;

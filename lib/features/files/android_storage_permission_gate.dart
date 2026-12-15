@@ -7,7 +7,10 @@ import 'android_storage_permission.dart';
 class AndroidStoragePermissionGate extends StatefulWidget {
   final Widget child;
 
-  const AndroidStoragePermissionGate({super.key, required this.child});
+  const AndroidStoragePermissionGate({
+    super.key,
+    required this.child,
+  });
 
   @override
   State<AndroidStoragePermissionGate> createState() =>
@@ -15,8 +18,7 @@ class AndroidStoragePermissionGate extends StatefulWidget {
 }
 
 class _AndroidStoragePermissionGateState
-    extends State<AndroidStoragePermissionGate>
-    with WidgetsBindingObserver {
+    extends State<AndroidStoragePermissionGate> with WidgetsBindingObserver {
   bool _checking = true;
   bool _granted = false;
   bool _openingSettings = false;
@@ -100,7 +102,11 @@ class _AndroidStoragePermissionGateState
     if (_checking) {
       return const Scaffold(
         backgroundColor: Vault.background,
-        body: Center(child: CircularProgressIndicator(color: Vault.highlight)),
+        body: Center(
+          child: CircularProgressIndicator(
+            color: Vault.highlight,
+          ),
+        ),
       );
     }
 
@@ -175,18 +181,21 @@ class _AndroidStoragePermissionGateState
                     style: FilledButton.styleFrom(
                       backgroundColor: Vault.accent,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextButton(
-                  onPressed: _checking || _openingSettings
-                      ? null
-                      : _checkPermission,
+                  onPressed:
+                      _checking || _openingSettings ? null : _checkPermission,
                   child: const Text(
                     'I have enabled permission — check again',
-                    style: TextStyle(color: Vault.highlight),
+                    style: TextStyle(
+                      color: Vault.highlight,
+                    ),
                   ),
                 ),
               ],

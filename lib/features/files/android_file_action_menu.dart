@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
-
 import 'package:saf/saf.dart';
 
 import '../../main.dart';
@@ -46,7 +45,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(backgroundColor: Vault.elevated, content: Text(message)),
+        SnackBar(
+          backgroundColor: Vault.elevated,
+          content: Text(message),
+        ),
       );
   }
 
@@ -56,7 +58,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
     final manager = OperationManagerScope.read(context);
 
     if (!manager.isInitialized) {
-      _showMessage('Operation Manager is not ready.');
+      _showMessage(
+        'Operation Manager is not ready.',
+      );
 
       return false;
     }
@@ -73,7 +77,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
     return true;
   }
 
-  Future<void> _runPreparation(Future<void> Function() action) async {
+  Future<void> _runPreparation(
+    Future<void> Function() action,
+  ) async {
     if (!mounted || _busy) return;
 
     setState(() {
@@ -84,7 +90,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
       await action();
     } catch (error) {
       if (mounted) {
-        _showMessage('Unable to prepare operation: $error');
+        _showMessage(
+          'Unable to prepare operation: $error',
+        );
       }
     } finally {
       if (mounted) {
@@ -95,11 +103,17 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
     }
   }
 
-  OperationItem _toOperationItem(SafDocumentFile selectedEntry) {
-    final uri = Uri.tryParse(selectedEntry.uri);
+  OperationItem _toOperationItem(
+    SafDocumentFile selectedEntry,
+  ) {
+    final uri = Uri.tryParse(
+      selectedEntry.uri,
+    );
 
     if (uri == null || uri.scheme != 'content' || uri.authority.isEmpty) {
-      throw ArgumentError('Invalid Android document URI.');
+      throw ArgumentError(
+        'Invalid Android document URI.',
+      );
     }
 
     return OperationItem(
@@ -167,7 +181,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
 
       return true;
     } catch (error) {
-      _showMessage('Could not queue operation: $error');
+      _showMessage(
+        'Could not queue operation: $error',
+      );
 
       return false;
     }
@@ -207,7 +223,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
               return;
             }
 
-            Navigator.pop(dialogContext, enteredName.trim());
+            Navigator.pop(
+              dialogContext,
+              enteredName.trim(),
+            );
           }
 
           return AlertDialog(
@@ -217,7 +236,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
             ),
             title: const Row(
               children: [
-                Icon(Icons.edit_rounded, color: _accent),
+                Icon(
+                  Icons.edit_rounded,
+                  color: _accent,
+                ),
                 SizedBox(width: 10),
                 Text('Rename item'),
               ],
@@ -230,7 +252,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                 children: [
                   const Text(
                     'Enter a new name for this item.',
-                    style: TextStyle(color: _muted, fontSize: 12),
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -306,9 +331,14 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
             ),
             title: const Row(
               children: [
-                Icon(Icons.delete_outline_rounded, color: _danger),
+                Icon(
+                  Icons.delete_outline_rounded,
+                  color: _danger,
+                ),
                 SizedBox(width: 10),
-                Expanded(child: Text('Delete item?')),
+                Expanded(
+                  child: Text('Delete item?'),
+                ),
               ],
             ),
             content: SingleChildScrollView(
@@ -319,7 +349,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                   const Text(
                     'The following item will be '
                     'permanently deleted:',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Container(
@@ -329,7 +362,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                       color: Vault.errorSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _danger.withValues(alpha: 0.15),
+                        color: _danger.withValues(
+                          alpha: 0.15,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -363,7 +398,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                       'All files and subfolders '
                       'inside this folder will '
                       'also be deleted.',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 14),
@@ -380,7 +418,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  false,
+                ),
                 child: const Text('Cancel'),
               ),
               FilledButton(
@@ -388,7 +429,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
                   backgroundColor: _danger,
                   foregroundColor: Colors.black,
                 ),
-                onPressed: () => Navigator.pop(dialogContext, true),
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  true,
+                ),
                 child: const Text('Delete'),
               ),
             ],
@@ -407,7 +451,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
     });
   }
 
-  Future<void> _copyOrMove({required bool move}) async {
+  Future<void> _copyOrMove({
+    required bool move,
+  }) async {
     if (_busy || !_managerAvailable()) {
       return;
     }
@@ -433,7 +479,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
       if (parsedUri == null ||
           parsedUri.scheme != 'content' ||
           parsedUri.authority.isEmpty) {
-        _showMessage('Invalid destination folder.');
+        _showMessage(
+          'Invalid destination folder.',
+        );
 
         return;
       }
@@ -447,7 +495,9 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
         return;
       }
 
-      await AndroidStorageService.ensureAccessibleFolder(destinationUri);
+      await AndroidStorageService.ensureAccessibleFolder(
+        destinationUri,
+      );
 
       if (!mounted) return;
 
@@ -462,7 +512,10 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
   void _showProperties() {
     if (!mounted || _busy) return;
 
-    AndroidFileDetails.show(context, entry);
+    AndroidFileDetails.show(
+      context,
+      entry,
+    );
   }
 
   PopupMenuItem<String> _buildMenuItem({
@@ -488,8 +541,7 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
   Widget build(BuildContext context) {
     final manager = OperationManagerScope.maybeOf(context);
 
-    final canModify =
-        !_busy &&
+    final canModify = !_busy &&
         manager != null &&
         manager.isInitialized &&
         !manager.isPersistenceBlocked;
@@ -502,15 +554,25 @@ class _AndroidFileActionMenuState extends State<AndroidFileActionMenu> {
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+        side: BorderSide(
+          color: Colors.white.withValues(
+            alpha: 0.06,
+          ),
+        ),
       ),
       icon: _busy
           ? const SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: _accent,
+              ),
             )
-          : const Icon(Icons.more_vert_rounded, color: Vault.muted),
+          : const Icon(
+              Icons.more_vert_rounded,
+              color: Vault.muted,
+            ),
       onSelected: (value) {
         if (_busy) return;
 
@@ -601,7 +663,11 @@ class _MenuItem extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(icon, size: 19, color: color),
+        Icon(
+          icon,
+          size: 19,
+          color: color,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(

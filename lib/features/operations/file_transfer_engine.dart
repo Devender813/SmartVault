@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'operation_controller.dart';
 
-typedef FileTransferProgressCallback = void Function(int transferredBytes);
+typedef FileTransferProgressCallback = void Function(
+  int transferredBytes,
+);
 
 class FileTransferEngine {
   FileTransferEngine._();
@@ -26,7 +28,10 @@ class FileTransferEngine {
     );
 
     if (sourceType != FileSystemEntityType.file) {
-      throw FileSystemException('Source is not a regular file.', source.path);
+      throw FileSystemException(
+        'Source is not a regular file.',
+        source.path,
+      );
     }
 
     final destinationType = await FileSystemEntity.type(
@@ -68,9 +73,13 @@ class FileTransferEngine {
     try {
       await controller.checkpoint();
 
-      input = await source.open(mode: FileMode.read);
+      input = await source.open(
+        mode: FileMode.read,
+      );
 
-      output = await temporaryFile.open(mode: FileMode.write);
+      output = await temporaryFile.open(
+        mode: FileMode.write,
+      );
 
       while (true) {
         await controller.checkpoint();
@@ -159,7 +168,9 @@ class FileTransferEngine {
         }
       }
 
-      await _cleanupTemporaryDirectory(temporaryDirectory);
+      await _cleanupTemporaryDirectory(
+        temporaryDirectory,
+      );
     }
   }
 
@@ -169,21 +180,28 @@ class FileTransferEngine {
   }) async {
     await controller.checkpoint();
 
-    final type = await FileSystemEntity.type(entity.path, followLinks: false);
+    final type = await FileSystemEntity.type(
+      entity.path,
+      followLinks: false,
+    );
 
     if (type == FileSystemEntityType.file) {
       return File(entity.path).length();
     }
 
     if (type != FileSystemEntityType.directory) {
-      throw FileSystemException('Unsupported filesystem entity.', entity.path);
+      throw FileSystemException(
+        'Unsupported filesystem entity.',
+        entity.path,
+      );
     }
 
     int totalBytes = 0;
 
-    await for (final child in Directory(
-      entity.path,
-    ).list(recursive: true, followLinks: false)) {
+    await for (final child in Directory(entity.path).list(
+      recursive: true,
+      followLinks: false,
+    )) {
       await controller.checkpoint();
 
       final childType = await FileSystemEntity.type(
@@ -204,13 +222,17 @@ class FileTransferEngine {
     return totalBytes;
   }
 
-  static Future<Directory> _createTemporaryDirectory(Directory parent) async {
+  static Future<Directory> _createTemporaryDirectory(
+    Directory parent,
+  ) async {
     final prefix = '.smartvault_${_random.nextInt(0x7FFFFFFF)}_';
 
     return parent.createTemp(prefix);
   }
 
-  static Future<void> _cleanupTemporaryDirectory(Directory directory) async {
+  static Future<void> _cleanupTemporaryDirectory(
+    Directory directory,
+  ) async {
     try {
       final type = await FileSystemEntity.type(
         directory.path,

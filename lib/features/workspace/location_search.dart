@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-
 import '../../ui/file_glyph.dart';
 import '../../ui/vault_design.dart';
 import '../files/platform_storage_service.dart';
@@ -32,10 +30,8 @@ class _LocationSearchState extends State<LocationSearch> {
       status = null;
     });
     if (query.isNotEmpty)
-      debounce = Timer(
-        const Duration(milliseconds: 280),
-        () => scan(query, id),
-      );
+      debounce =
+          Timer(const Duration(milliseconds: 280), () => scan(query, id));
   }
 
   Future<void> scan(String query, int id) async {
@@ -43,8 +39,8 @@ class _LocationSearchState extends State<LocationSearch> {
       final pending = Platform.isAndroid
           ? [Directory(Paths.androidStorageRoot)]
           : (await PlatformStorageService.getQuickAccessLocations())
-                .map((r) => r.directory)
-                .toList();
+              .map((r) => r.directory)
+              .toList();
       final found = <Entry>[];
       while (pending.isNotEmpty && found.length < 500) {
         if (id != request) return;
@@ -93,54 +89,43 @@ class _LocationSearchState extends State<LocationSearch> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        Platform.isAndroid ? 'Search shared storage' : 'Search Quick Access',
-      ),
-    ),
-    body: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          TextField(
-            autofocus: true,
-            onChanged: update,
-            decoration: InputDecoration(
-              hintText: Platform.isAndroid
-                  ? 'Search accessible folders'
-                  : 'Search your Quick Access folders',
-              prefixIcon: Icon(Icons.search),
-            ),
-          ),
-          if (searching) const LinearProgressIndicator(),
-          if (status != null) Text(status!, style: Vault.caption),
-          Expanded(
-            child: ListView.builder(
-              itemCount: matches.length,
-              itemBuilder: (_, i) {
-                final entry = matches[i];
-                return ListTile(
-                  leading: FileGlyph(entry.name, folder: entry.folder),
-                  title: Text(entry.name),
-                  subtitle: Text(entry.path),
-                  onTap: () {
-                    if (entry.folder) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => Workspace(initial: entry.path),
-                        ),
-                      );
-                    } else {
-                      preview(context, entry);
-                    }
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+      appBar: AppBar(
+          title: Text(Platform.isAndroid
+              ? 'Search shared storage'
+              : 'Search Quick Access')),
+      body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            TextField(
+                autofocus: true,
+                onChanged: update,
+                decoration: InputDecoration(
+                    hintText: Platform.isAndroid
+                        ? 'Search accessible folders'
+                        : 'Search your Quick Access folders',
+                    prefixIcon: Icon(Icons.search))),
+            if (searching) const LinearProgressIndicator(),
+            if (status != null) Text(status!, style: Vault.caption),
+            Expanded(
+                child: ListView.builder(
+                    itemCount: matches.length,
+                    itemBuilder: (_, i) {
+                      final entry = matches[i];
+                      return ListTile(
+                          leading: FileGlyph(entry.name, folder: entry.folder),
+                          title: Text(entry.name),
+                          subtitle: Text(entry.path),
+                          onTap: () {
+                            if (entry.folder) {
+                              Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          Workspace(initial: entry.path)));
+                            } else {
+                              preview(context, entry);
+                            }
+                          });
+                    }))
+          ])));
 }

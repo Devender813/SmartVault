@@ -54,7 +54,11 @@ class AndroidFolderBreadcrumbs extends StatelessWidget {
         itemCount: segments.length,
         separatorBuilder: (_, __) => const Padding(
           padding: EdgeInsets.symmetric(horizontal: 5),
-          child: Icon(Icons.chevron_right, size: 18, color: Colors.white38),
+          child: Icon(
+            Icons.chevron_right,
+            size: 18,
+            color: Colors.white38,
+          ),
         ),
         itemBuilder: (context, index) {
           final segment = segments[index];
@@ -65,7 +69,10 @@ class AndroidFolderBreadcrumbs extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               onTap: isCurrent ? null : () => onNavigate(segment.value),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 8,
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -82,9 +89,8 @@ class AndroidFolderBreadcrumbs extends StatelessWidget {
                       style: TextStyle(
                         color: isCurrent ? Colors.white : Vault.muted,
                         fontSize: 13,
-                        fontWeight: isCurrent
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                        fontWeight:
+                            isCurrent ? FontWeight.w700 : FontWeight.w500,
                       ),
                     ),
                   ],

@@ -22,7 +22,9 @@ class OperationController {
   OperationConflict? _pendingConflict;
   OperationConflictPolicy? _rememberedConflictPolicy;
 
-  OperationController({required this.capabilities});
+  OperationController({
+    required this.capabilities,
+  });
 
   bool get isPaused => _paused;
 
@@ -115,7 +117,9 @@ class OperationController {
     }
 
     if (_conflictCompleter != null) {
-      throw StateError('Another conflict is already awaiting resolution.');
+      throw StateError(
+        'Another conflict is already awaiting resolution.',
+      );
     }
 
     final completer = Completer<OperationConflictPolicy>();
@@ -179,7 +183,9 @@ class OperationController {
     final conflictCompleter = _conflictCompleter;
 
     if (conflictCompleter != null && !conflictCompleter.isCompleted) {
-      conflictCompleter.complete(OperationConflictPolicy.skip);
+      conflictCompleter.complete(
+        OperationConflictPolicy.skip,
+      );
     }
   }
 

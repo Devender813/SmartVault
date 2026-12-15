@@ -32,10 +32,15 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
     return IgnorePointer(
       ignoring: isWorking,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
         decoration: const BoxDecoration(
           gradient: Vault.panelGradient,
-          border: Border(bottom: BorderSide(color: Colors.white12)),
+          border: Border(
+            bottom: BorderSide(color: Colors.white12),
+          ),
         ),
         child: Column(
           children: [
@@ -44,7 +49,10 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                 IconButton(
                   tooltip: 'Cancel selection',
                   onPressed: onCancel,
-                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white70,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -61,7 +69,9 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
                   onPressed: onSelectAll,
                   child: Text(
                     allSelected ? 'Clear all' : 'Select all',
-                    style: const TextStyle(color: Vault.highlight),
+                    style: const TextStyle(
+                      color: Vault.highlight,
+                    ),
                   ),
                 ),
               ],
@@ -107,7 +117,10 @@ class AndroidBulkSelectionToolbar extends StatelessWidget {
               const SizedBox(height: 5),
               const Text(
                 'Please wait…',
-                style: TextStyle(color: Vault.muted, fontSize: 12),
+                style: TextStyle(
+                  color: Vault.muted,
+                  fontSize: 12,
+                ),
               ),
             ],
           ],

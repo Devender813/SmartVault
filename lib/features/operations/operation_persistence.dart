@@ -8,7 +8,11 @@ import 'operation_models.dart';
 class OperationPersistence {
   static const int _schemaVersion = 3;
 
-  static const Set<int> _supportedVersions = {1, 2, 3};
+  static const Set<int> _supportedVersions = {
+    1,
+    2,
+    3,
+  };
 
   Future<void> _pendingWrite = Future<void>.value();
 
@@ -34,7 +38,9 @@ class OperationPersistence {
     );
   }
 
-  Future<void> save(Iterable<OperationSnapshot> operations) {
+  Future<void> save(
+    Iterable<OperationSnapshot> operations,
+  ) {
     final snapshots = operations.toList();
 
     _validateHistory(snapshots);
@@ -45,11 +51,16 @@ class OperationPersistence {
       'operations': snapshots.map(_encodeSnapshot).toList(),
     });
 
-    final write = _pendingWrite.then((_) => _write(data));
+    final write = _pendingWrite.then(
+      (_) => _write(data),
+    );
 
     _pendingWrite = write.then<void>(
       (_) {},
-      onError: (Object error, StackTrace stackTrace) {},
+      onError: (
+        Object error,
+        StackTrace stackTrace,
+      ) {},
     );
 
     return write;
@@ -61,7 +72,10 @@ class OperationPersistence {
     final temporary = File('${file.path}.tmp');
     final backup = File('${file.path}.bak');
 
-    await temporary.writeAsString(data, flush: true);
+    await temporary.writeAsString(
+      data,
+      flush: true,
+    );
 
     try {
       if (await file.exists()) {
@@ -92,7 +106,11 @@ class OperationPersistence {
 
     Object? lastError;
 
-    for (final candidate in [file, backup, temporary]) {
+    for (final candidate in [
+      file,
+      backup,
+      temporary,
+    ]) {
       if (!await candidate.exists()) {
         continue;
       }
@@ -100,7 +118,9 @@ class OperationPersistence {
       try {
         final content = await candidate.readAsString();
 
-        final decoded = _asMap(jsonDecode(content));
+        final decoded = _asMap(
+          jsonDecode(content),
+        );
 
         final version = decoded['schemaVersion'];
 
@@ -111,7 +131,9 @@ class OperationPersistence {
         final records = decoded['operations'];
 
         if (records is! List) {
-          throw const FormatException('Invalid operation history records.');
+          throw const FormatException(
+            'Invalid operation history records.',
+          );
         }
 
         final restored = <OperationSnapshot>[];
@@ -124,8 +146,12 @@ class OperationPersistence {
             schemaVersion: version,
           );
 
-          if (!operationIds.add(snapshot.request.id)) {
-            throw const FormatException('Duplicate operation history ID.');
+          if (!operationIds.add(
+            snapshot.request.id,
+          )) {
+            throw const FormatException(
+              'Duplicate operation history ID.',
+            );
           }
 
           restored.add(snapshot);
@@ -153,7 +179,9 @@ class OperationPersistence {
     return const [];
   }
 
-  Map<String, dynamic> _encodeSnapshot(OperationSnapshot snapshot) {
+  Map<String, dynamic> _encodeSnapshot(
+    OperationSnapshot snapshot,
+  ) {
     final request = snapshot.request;
     final progress = snapshot.progress;
     final result = snapshot.result;
@@ -195,9 +223,8 @@ class OperationPersistence {
         'skippedItems': progress.skippedItems,
         'recoveryRequiredItems': progress.recoveryRequiredItems,
         'totalItems': progress.totalItems,
-        'bytesPerSecond': progress.bytesPerSecond.isFinite
-            ? progress.bytesPerSecond
-            : 0,
+        'bytesPerSecond':
+            progress.bytesPerSecond.isFinite ? progress.bytesPerSecond : 0,
         'currentItem': progress.currentItem,
         'elapsedMilliseconds': progress.elapsed.inMilliseconds,
       },
@@ -211,7 +238,9 @@ class OperationPersistence {
     };
   }
 
-  Map<String, dynamic> _encodeResult(OperationResult result) {
+  Map<String, dynamic> _encodeResult(
+    OperationResult result,
+  ) {
     return {
       'successfulItems': result.successfulItems,
       'skippedItems': result.skippedItems,
@@ -256,30 +285,44 @@ class OperationPersistence {
 
     final capabilityData = _asMap(data['capabilities']);
 
-    final items = (requestData['items'] as List).map((value) {
-      final item = _asMap(value);
+    final items = (requestData['items'] as List).map(
+      (value) {
+        final item = _asMap(value);
 
-      return OperationItem(
-        source: item['source'] as String,
-        name: item['name'] as String,
-        isDirectory: item['isDirectory'] as bool,
-        sizeBytes: item['sizeBytes'] as int?,
-      );
-    }).toList();
+        return OperationItem(
+          source: item['source'] as String,
+          name: item['name'] as String,
+          isDirectory: item['isDirectory'] as bool,
+          sizeBytes: item['sizeBytes'] as int?,
+        );
+      },
+    ).toList();
 
     final supportsRetryTracking = schemaVersion >= 3;
 
     if (supportsRetryTracking &&
-        (!requestData.containsKey('retryOfOperationId') ||
-            !requestData.containsKey('retryRootOperationId') ||
-            !requestData.containsKey('retryAttempt'))) {
-      throw const FormatException('Missing persistent retry information.');
+        (!requestData.containsKey(
+              'retryOfOperationId',
+            ) ||
+            !requestData.containsKey(
+              'retryRootOperationId',
+            ) ||
+            !requestData.containsKey(
+              'retryAttempt',
+            ))) {
+      throw const FormatException(
+        'Missing persistent retry information.',
+      );
     }
 
     final request = OperationRequest(
       id: requestData['id'] as String,
-      type: OperationType.values.byName(requestData['type'] as String),
-      backend: OperationBackend.values.byName(requestData['backend'] as String),
+      type: OperationType.values.byName(
+        requestData['type'] as String,
+      ),
+      backend: OperationBackend.values.byName(
+        requestData['backend'] as String,
+      ),
       items: items,
       destination: requestData['destination'] as String?,
       newName: requestData['newName'] as String?,
@@ -287,7 +330,9 @@ class OperationPersistence {
       conflictPolicy: OperationConflictPolicy.values.byName(
         requestData['conflictPolicy'] as String,
       ),
-      createdAt: DateTime.parse(requestData['createdAt'] as String),
+      createdAt: DateTime.parse(
+        requestData['createdAt'] as String,
+      ),
 
       // Older schemas contain no retry metadata.
       retryOfOperationId: supportsRetryTracking
@@ -298,14 +343,18 @@ class OperationPersistence {
           ? requestData['retryRootOperationId'] as String?
           : null,
 
-      retryAttempt: supportsRetryTracking
-          ? requestData['retryAttempt'] as int
-          : 0,
+      retryAttempt:
+          supportsRetryTracking ? requestData['retryAttempt'] as int : 0,
     );
 
-    final result = _decodeResult(data['result'], schemaVersion: schemaVersion);
+    final result = _decodeResult(
+      data['result'],
+      schemaVersion: schemaVersion,
+    );
 
-    final savedStatus = OperationStatus.values.byName(data['status'] as String);
+    final savedStatus = OperationStatus.values.byName(
+      data['status'] as String,
+    );
 
     final interrupted = !_isTerminal(savedStatus);
 
@@ -314,21 +363,19 @@ class OperationPersistence {
     final restoredStatus = (result?.requiresRecovery ?? false)
         ? OperationStatus.requiresRecovery
         : interrupted
-        ? OperationStatus.interrupted
-        : savedStatus;
+            ? OperationStatus.interrupted
+            : savedStatus;
 
     final progress = OperationProgress(
       processedBytes: progressData['processedBytes'] as int? ?? 0,
       totalBytes: progressData['totalBytes'] as int?,
-      completedItems:
-          result?.successfulItems ??
+      completedItems: result?.successfulItems ??
           (progressData['completedItems'] as int? ?? 0),
       failedItems:
           result?.failedItems ?? (progressData['failedItems'] as int? ?? 0),
       skippedItems:
           result?.skippedItems ?? (progressData['skippedItems'] as int? ?? 0),
-      recoveryRequiredItems:
-          result?.recoveryRequiredItems ??
+      recoveryRequiredItems: result?.recoveryRequiredItems ??
           (progressData['recoveryRequiredItems'] as int? ?? 0),
       totalItems: progressData['totalItems'] as int? ?? request.totalItems,
       bytesPerSecond: 0,
@@ -361,8 +408,7 @@ class OperationPersistence {
       ].join('\n');
     } else if (restoredStatus == OperationStatus.requiresRecovery &&
         (savedError == null || savedError.isEmpty)) {
-      errorMessage =
-          'One or more items require recovery '
+      errorMessage = 'One or more items require recovery '
           'or additional finalization.';
     }
 
@@ -378,7 +424,10 @@ class OperationPersistence {
     );
   }
 
-  OperationResult? _decodeResult(dynamic value, {required int schemaVersion}) {
+  OperationResult? _decodeResult(
+    dynamic value, {
+    required int schemaVersion,
+  }) {
     if (value == null) {
       return null;
     }
@@ -438,7 +487,10 @@ class OperationPersistence {
     );
   }
 
-  List<String> _decodeSourceList(dynamic value, {required String fieldName}) {
+  List<String> _decodeSourceList(
+    dynamic value, {
+    required String fieldName,
+  }) {
     if (value is! List) {
       throw FormatException(
         'Invalid operation history field: '
@@ -452,11 +504,15 @@ class OperationPersistence {
 
     for (final source in value) {
       if (source is! String || source.trim().isEmpty) {
-        throw FormatException('Invalid source in $fieldName.');
+        throw FormatException(
+          'Invalid source in $fieldName.',
+        );
       }
 
       if (!seen.add(source)) {
-        throw FormatException('Duplicate source in $fieldName.');
+        throw FormatException(
+          'Duplicate source in $fieldName.',
+        );
       }
 
       sources.add(source);
@@ -465,18 +521,24 @@ class OperationPersistence {
     return List.unmodifiable(sources);
   }
 
-  void _validateHistory(List<OperationSnapshot> snapshots) {
+  void _validateHistory(
+    List<OperationSnapshot> snapshots,
+  ) {
     final byId = <String, OperationSnapshot>{};
 
     for (final snapshot in snapshots) {
       final request = snapshot.request;
 
       if (request.id.trim().isEmpty) {
-        throw const FormatException('Operation history contains an empty ID.');
+        throw const FormatException(
+          'Operation history contains an empty ID.',
+        );
       }
 
       if (byId.containsKey(request.id)) {
-        throw const FormatException('Duplicate operation history ID.');
+        throw const FormatException(
+          'Duplicate operation history ID.',
+        );
       }
 
       byId[request.id] = snapshot;
@@ -504,18 +566,29 @@ class OperationPersistence {
       // incomplete chain without further checks.
 
       if (parent != null) {
-        _validateRetryParent(child: snapshot, parent: parent);
+        _validateRetryParent(
+          child: snapshot,
+          parent: parent,
+        );
       }
 
       if (root != null) {
-        _validateRetryRoot(child: snapshot, root: root);
+        _validateRetryRoot(
+          child: snapshot,
+          root: root,
+        );
       }
 
-      _validateRetryChain(snapshot, byId);
+      _validateRetryChain(
+        snapshot,
+        byId,
+      );
     }
   }
 
-  void _validateSnapshot(OperationSnapshot snapshot) {
+  void _validateSnapshot(
+    OperationSnapshot snapshot,
+  ) {
     final request = snapshot.request;
     final result = snapshot.result;
 
@@ -592,23 +665,34 @@ class OperationPersistence {
     }
 
     if (childRequest.retryOfOperationId != parentRequest.id) {
-      throw const FormatException('Invalid retry parent relationship.');
+      throw const FormatException(
+        'Invalid retry parent relationship.',
+      );
     }
 
     if (childRequest.rootOperationId != parentRequest.rootOperationId) {
-      throw const FormatException('Retry root does not match its parent.');
+      throw const FormatException(
+        'Retry root does not match its parent.',
+      );
     }
 
     if (childRequest.retryAttempt != parentRequest.retryAttempt + 1) {
-      throw const FormatException('Invalid retry attempt sequence.');
+      throw const FormatException(
+        'Invalid retry attempt sequence.',
+      );
     }
 
-    _validateRelatedRequests(childRequest, parentRequest);
+    _validateRelatedRequests(
+      childRequest,
+      parentRequest,
+    );
 
     final parentResult = parent.result;
 
     if (parentResult == null) {
-      throw const FormatException('Retry parent has no recorded result.');
+      throw const FormatException(
+        'Retry parent has no recorded result.',
+      );
     }
 
     // Use original failures rather than
@@ -619,7 +703,9 @@ class OperationPersistence {
         .toSet();
 
     for (final item in childRequest.items) {
-      if (!originalRetryableSources.contains(item.source)) {
+      if (!originalRetryableSources.contains(
+        item.source,
+      )) {
         throw const FormatException(
           'Retry contains a source that was '
           'not retryable in its parent.',
@@ -636,14 +722,21 @@ class OperationPersistence {
     final rootRequest = root.request;
 
     if (rootRequest.isRetry || rootRequest.retryAttempt != 0) {
-      throw const FormatException('Retry root must be an original operation.');
+      throw const FormatException(
+        'Retry root must be an original operation.',
+      );
     }
 
     if (childRequest.rootOperationId != rootRequest.id) {
-      throw const FormatException('Invalid retry root relationship.');
+      throw const FormatException(
+        'Invalid retry root relationship.',
+      );
     }
 
-    _validateRelatedRequests(childRequest, rootRequest);
+    _validateRelatedRequests(
+      childRequest,
+      rootRequest,
+    );
 
     final rootResult = root.result;
 
@@ -662,7 +755,9 @@ class OperationPersistence {
         .toSet();
 
     for (final item in childRequest.items) {
-      if (!rootRetryableSources.contains(item.source)) {
+      if (!rootRetryableSources.contains(
+        item.source,
+      )) {
         throw const FormatException(
           'Retry source does not belong to '
           'the original retryable failures.',
@@ -689,7 +784,9 @@ class OperationPersistence {
 
     for (final item in child.items) {
       if (!selectedSources.add(item.source)) {
-        throw const FormatException('Retry contains duplicate sources.');
+        throw const FormatException(
+          'Retry contains duplicate sources.',
+        );
       }
 
       final matches = related.items.any(
@@ -721,7 +818,9 @@ class OperationPersistence {
       final request = current.request;
 
       if (!visited.add(request.id)) {
-        throw const FormatException('Circular operation retry relationship.');
+        throw const FormatException(
+          'Circular operation retry relationship.',
+        );
       }
 
       if (!request.isRetry) {
@@ -768,14 +867,18 @@ class OperationPersistence {
 
   Map<String, dynamic> _asMap(dynamic value) {
     if (value is! Map) {
-      throw const FormatException('Invalid operation history record.');
+      throw const FormatException(
+        'Invalid operation history record.',
+      );
     }
 
     return Map<String, dynamic>.from(value);
   }
 
   Future<void> clear() {
-    return save(const <OperationSnapshot>[]);
+    return save(
+      const <OperationSnapshot>[],
+    );
   }
 }
 
