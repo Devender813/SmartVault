@@ -16,8 +16,8 @@ and privacy tools into one powerful application.
 
 | Property | Status |
 |---|---|
-| Target Version | v0.6.0 |
-| Release Name | Storage Optimization Update |
+| Target Version | v0.7.0 |
+| Release Name | Document Studio Update |
 | Development Status | Active Development |
 | Platforms | Android and Windows |
 | Framework | Flutter |
@@ -39,7 +39,7 @@ and privacy tools into one powerful application.
 | 4 | Archive Manager | ZIP verification pending |
 | 5 | Duplicate Finder | Verification pending |
 | 6 | Storage Analyzer and Cleaner | Verification pending |
-| 7 | Document Studio | Planned |
+| 7 | Document Studio | Candidate, partial support |
 | 8 | File Conversion | Planned |
 | 9 | Smart Search | Planned |
 | 10 | Privacy and Security | Planned |
@@ -480,48 +480,48 @@ Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md
 
 ## Stage 7 — Document Studio
 
-**Status: Planned**
+**Unreleased candidate.** Checked items have source implementations. See the [compatibility and verification matrix](RELEASE-0.7.0.md).
 
 ### PDF Tools
 
-- [ ] PDF viewing
-- [ ] Image to PDF conversion
-- [ ] Text to PDF conversion
-- [ ] Multiple images into one PDF
-- [ ] PDF merging
-- [ ] PDF splitting
-- [ ] PDF compression
-- [ ] PDF page reordering
-- [ ] PDF page removal
-- [ ] PDF quality settings
-- [ ] PDF export
+- [x] PDF viewing
+- [x] Image to PDF conversion
+- [x] Text to PDF conversion
+- [x] Multiple images into one PDF
+- [x] PDF merging
+- [x] PDF splitting
+- [x] PDF compression with confirmed image-only output
+- [x] PDF page reordering
+- [x] PDF page removal
+- [x] PDF quality settings
+- [x] PDF export
 
 ### Word Documents
 
-- [ ] DOCX document creation
-- [ ] Basic text formatting
-- [ ] Image insertion
-- [ ] Basic document editing where supported
-- [ ] Document preview
-- [ ] DOCX export
+- [x] DOCX document creation
+- [x] Basic text formatting
+- [x] Image insertion
+- [x] Basic document editing where supported
+- [x] Basic text or paragraph preview
+- [x] DOCX export
 
 ### Presentations
 
-- [ ] PPTX presentation creation
-- [ ] Slide creation
-- [ ] Text and image insertion
-- [ ] Basic slide layouts
-- [ ] Presentation preview
-- [ ] PPTX export
+- [x] PPTX presentation creation
+- [x] Slide creation
+- [x] Text and image insertion
+- [x] Basic slide layouts
+- [x] Presentation preview
+- [x] PPTX export
 
 ### Document Workspace
 
-- [ ] Dedicated Document Studio
-- [ ] Document templates
-- [ ] Save and export controls
-- [ ] Output destination selection
+- [x] Dedicated Document Studio
+- [x] Document templates
+- [x] Save and export controls
+- [x] Output destination selection
 - [ ] Document sharing where supported
-- [ ] Operation Manager integration
+- [x] Operation Manager integration for exports
 - [ ] Android testing
 - [ ] Windows testing
 

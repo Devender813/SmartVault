@@ -6,6 +6,14 @@ SmartVault is actively developed for Android and Windows using Flutter and Dart.
 
 ---
 
+## [0.7.0] — Document Studio Update (unreleased)
+
+- Added a local PDF reader, creation from text and photos, page assembly, splitting, rotation and extraction. Compression and watermarking require acceptance of an image-only preview.
+- Added authorized export of unprotected copies when the PDF handler grants full permissions. Password creation remains unavailable.
+- Added a UTF-8 editor, DOCX and PPTX creation, editable templates, local drafts, and read-only Office text extraction.
+- Routed file exports through Operations and added synthetic and fixture-based tests. Raised the minimum Flutter and Dart versions for the PDF backend.
+- See [candidate report](RELEASE-0.7.0.md) for unsupported cases and pending checks.
+
 ## [0.6.0] — Storage Optimization Update (unreleased)
 
 - Combined Duplicate Finder and Storage Analyzer in build 6. Added configurable read-only scans, streamed SHA-256 verification, protected retention choices, optional visual photo comparisons and scan summaries.

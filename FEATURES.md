@@ -9,7 +9,7 @@ In the v0.4.0 baseline, open Workspace from navigation or the current file brows
 - Windows supports Ctrl-click, Shift-click, draggable selections, confirmed Explorer imports and adjustable split view above 1,000 logical pixels.
 - Android uses long press, horizontal tabs and full-screen previews. Existing shared storage permissions apply. The new tools require direct filesystem access.
 - Use Ctrl+F for the current folder and Ctrl+K for Quick Access search. Ctrl+T/W manage tabs. Alt+Left/Right navigate. Ctrl+A/C/X/V select and transfer within Workspace. F2 renames, F5 refreshes and Ctrl+Shift+N creates a folder.
-- Preview common images or read the first 128 KiB of text, JSON, XML or source. Use an installed handler for PDF and media. Properties show available metadata, folder totals and a copy-path button.
+- Preview common images or read the first 128 KiB of text, JSON, XML or source. Read PDFs in Studio and use an installed handler for media. Properties show available metadata, folder totals and a copy-path button.
 - Delete in Workspace offers SmartVault Trash. A writable sibling folder holds each item. Keep its parent intact. Restore keeps both copies on conflict. Permanent removal and emptying require confirmation. Classic permanent deletion remains separate.
 
 ## 2. Archive Manager
@@ -46,27 +46,29 @@ The sections below describe longer-term product goals. They do not establish ava
 
 ## 3. Document Studio
 
-### PDF Creator
-- Convert multiple images into a single PDF.
-- Convert TXT files into PDF.
-- Reorder PDF pages.
-- Merge PDF files.
-- Compress PDF documents.
-- Select page size and orientation.
+The v0.7.0 candidate is awaiting CI and device checks. Open **Document Studio** from Tools or Home, or choose **New document** inside Workspace. Workspace also supports folder actions, favorites, properties, multi-image PDF creation and merging selected PDFs. The Studio history shows up to 16 available paths. A file picker cache copy on Android can expire.
 
-### Word Creator
-- Generate DOCX documents from text.
-- Insert selected images into documents.
-- Support headings, paragraphs and basic formatting.
-- Add page numbers.
+### PDF
 
-### PowerPoint Creator
-- Generate PPTX presentations from selected images.
-- Generate slides from text files.
-- Add titles and descriptions.
-- Choose presentation layouts.
-- Reorder slides.
-- Export presentations as PPTX.
+Read with continuously scrolling pages or switch to a single page. Use page numbers, thumbnails, keyboard Page Up and Page Down, F11 and Ctrl+F. In continuous mode, search existing text or select text from unencrypted PDFs. Single-page mode supports pinch zoom and edge taps. Use Open externally when another reader is needed.
+
+Create blank pages or import still images or UTF-8 text. Choose paper size, margins and orientation. Preview the actual PDF and check glyph coverage. Noto Sans covers part of Unicode. Times and Courier accept ASCII. Choose a different font or edit unsupported characters. Use Fit to preserve the full image, Fill for a crop, or Center to avoid upscaling.
+
+Merge lets you group source files and choose ranges. Organize, duplicate, insert, rotate and reorder pages. Split by interval, page, parity, selection or groups. For example, entering `1-3;4,6` in Ranges produces two files. Compress and Watermark create flattened image copies. Text selection, signatures, form fields, links and other interactive features can be lost. Compare the actual sizes before accepting. Keep the original for any signed or interactive PDF.
+
+Open protected files with the password. Remove password requires full permissions and confirmation and creates a separate unprotected file. Adding encryption, editing metadata and saving annotations are unsupported.
+
+### Text and Office
+
+Edit UTF-8 notes under the 1 MiB limit with undo, redo, find, replace all, wrap and counts. Office creation produces genuine ZIP/XML packages. Word controls apply to entire paragraphs. Insert a simple table with one row per line and a vertical bar between cells. Slides contain title, body and optional second column or photo. Swipe or use the arrow keys to present. Verify final layout externally.
+
+Only matching Studio packages reopen for editing. Modified or external packages use a limited read-only text view or an explicit external opener. Studio ignores document links and does not run macros, scripts or embedded programs. Opening externally hands the file to a separate application.
+
+### Saving
+
+Save As creates a copy. The original path is protected. A single unrelated file can be replaced after confirmation. Batch outputs keep both copies. Review the names, progress and any incomplete files in Operations. The export queue has cancellation checkpoints. Preview rendering occurs before submission. TXT, Word and presentation drafts use local app preferences with one recovery slot per format. Return to Create for that format to restore or discard the draft. Drafts and recent paths are local and unencrypted. Use disposable files during testing.
+
+Windows accepts dropped photos. Android uses the file picker and shared storage. Direct writes to arbitrary Android content URIs are unsupported. See the [release report](RELEASE-0.7.0.md) for library licenses, caps and platform testing.
 
 ## 4. File Conversion Studio
 
