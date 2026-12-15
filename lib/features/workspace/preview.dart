@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
+
 import '../../ui/vault_design.dart';
 import '../../ui/file_glyph.dart';
 import '../dashboard/dashboard_service.dart';
@@ -33,7 +35,7 @@ const textTypes = {
   'log',
   'ini',
   'sh',
-  'ps1'
+  'ps1',
 };
 
 class Preview extends StatefulWidget {
@@ -54,7 +56,8 @@ class _PreviewState extends State<Preview> {
     if (e.folder) {
       final totals = await measure([e], stop: () => !mounted);
       return Text(
-          '${totals.items} items · ${DashboardService.formatBytes(totals.bytes)}');
+        '${totals.items} items · ${DashboardService.formatBytes(totals.bytes)}',
+      );
     }
     final file = File(e.path);
     if (textTypes.contains(e.extension)) {
@@ -62,9 +65,10 @@ class _PreviewState extends State<Preview> {
       try {
         final bytes = await stream.read(128 * 1024);
         return SelectableText(
-            utf8.decode(bytes, allowMalformed: true) +
-                (stat.size > bytes.length ? '\n… First 128 KiB only' : ''),
-            style: const TextStyle(fontFamily: 'monospace'));
+          utf8.decode(bytes, allowMalformed: true) +
+              (stat.size > bytes.length ? '\n… First 128 KiB only' : ''),
+          style: const TextStyle(fontFamily: 'monospace'),
+        );
       } finally {
         await stream.close();
       }
@@ -77,16 +81,22 @@ class _PreviewState extends State<Preview> {
           final w = descriptor.width, h = descriptor.height;
           if (w * h > 64000000)
             return Text('$w × $h · Image exceeds preview limit');
-          return Column(children: [
-            Text('$w × $h pixels'),
-            SizedBox(
+          return Column(
+            children: [
+              Text('$w × $h pixels'),
+              SizedBox(
                 height: 360,
                 child: InteractiveViewer(
-                    maxScale: 8,
-                    child: Image.file(file,
-                        fit: BoxFit.contain,
-                        cacheWidth: w > 1600 ? 1600 : null)))
-          ]);
+                  maxScale: 8,
+                  child: Image.file(
+                    file,
+                    fit: BoxFit.contain,
+                    cacheWidth: w > 1600 ? 1600 : null,
+                  ),
+                ),
+              ),
+            ],
+          );
         } finally {
           descriptor.dispose();
         }
@@ -101,17 +111,21 @@ class _PreviewState extends State<Preview> {
   Widget build(BuildContext context) {
     final e = widget.entry;
     return Scaffold(
-        appBar: AppBar(title: Text(e.name)),
-        body: ListView(padding: const EdgeInsets.all(18), children: [
+      appBar: AppBar(title: Text(e.name)),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
           GlassPanel(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 FileGlyph(e.name, folder: e.folder),
                 const SizedBox(height: 12),
-                SelectableText(e.folder
-                    ? 'Folder'
-                    : '${e.extension.toUpperCase()} file · ${DashboardService.formatBytes(e.size)}'),
+                SelectableText(
+                  e.folder
+                      ? 'Folder'
+                      : '${e.extension.toUpperCase()} file · ${DashboardService.formatBytes(e.size)}',
+                ),
                 if (widget.temporary)
                   const Text('Temporary ZIP preview', style: Vault.caption)
                 else
@@ -119,24 +133,31 @@ class _PreviewState extends State<Preview> {
                 if (!widget.temporary) ...[
                   SelectableText(e.path),
                   TextButton.icon(
-                      onPressed: () =>
-                          Clipboard.setData(ClipboardData(text: e.path)),
-                      icon: const Icon(Icons.copy),
-                      label: const Text('Copy path'))
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: e.path)),
+                    icon: const Icon(Icons.copy),
+                    label: const Text('Copy path'),
+                  ),
                 ],
                 if (!widget.temporary)
                   FutureBuilder<FileStat>(
-                      future: FileStat.stat(e.path),
-                      builder: (_, s) => Text(s.data?.modeString() ?? '')),
-              ])),
+                    future: FileStat.stat(e.path),
+                    builder: (_, s) => Text(s.data?.modeString() ?? ''),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
           GlassPanel(
-              child: FutureBuilder<Widget>(
-                  future: info,
-                  builder: (_, s) => s.hasError
-                      ? const Text(
-                          'Preview unavailable. Check access or file integrity.')
-                      : s.data ?? const LinearProgressIndicator())),
+            child: FutureBuilder<Widget>(
+              future: info,
+              builder: (_, s) => s.hasError
+                  ? const Text(
+                      'Preview unavailable. Check access or file integrity.',
+                    )
+                  : s.data ?? const LinearProgressIndicator(),
+            ),
+          ),
           if (!e.folder &&
               !widget.temporary &&
               !{
@@ -179,25 +200,30 @@ class _PreviewState extends State<Preview> {
                 'js',
                 'jar',
                 'apk',
-                'url'
+                'url',
               }.contains(e.extension))
             TextButton.icon(
-                onPressed: () async {
-                  try {
-                    await OperationPathUtils.ensureSafeEntity(
-                        e.path, localBackend);
-                    final result = await OpenFilex.open(e.path);
-                    if (result.type != ResultType.done)
-                      throw StateError(result.message);
-                  } catch (error) {
-                    if (context.mounted)
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text('$error')));
-                  }
-                },
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Open externally')),
-        ]));
+              onPressed: () async {
+                try {
+                  await OperationPathUtils.ensureSafeEntity(
+                    e.path,
+                    localBackend,
+                  );
+                  final result = await OpenFilex.open(e.path);
+                  if (result.type != ResultType.done)
+                    throw StateError(result.message);
+                } catch (error) {
+                  if (context.mounted)
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('$error')));
+                }
+              },
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Open externally'),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -205,10 +231,11 @@ Future<void> preview(BuildContext context, Entry e, {bool temporary = false}) {
   final page = Preview(e, temporary: temporary);
   if (Platform.isWindows)
     return showDialog<void>(
-        context: context,
-        animationStyle: VaultMotion.style(context, VaultMotion.page),
-        builder: (_) =>
-            Dialog(child: SizedBox(width: 760, height: 640, child: page)));
+      context: context,
+      animationStyle: VaultMotion.style(context, VaultMotion.page),
+      builder: (_) =>
+          Dialog(child: SizedBox(width: 760, height: 640, child: page)),
+    );
   return Navigator.of(context)
       .push<void>(MaterialPageRoute(builder: (_) => page));
 }

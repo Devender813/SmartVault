@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
+
 import 'package:saf/saf.dart';
 
 import 'android_file_operations_service.dart';
@@ -42,10 +43,7 @@ class AndroidBulkFileAction {
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Vault.muted),
-              ),
+              child: const Text('Cancel', style: TextStyle(color: Vault.muted)),
             ),
             FilledButton(
               onPressed: () {
@@ -92,11 +90,8 @@ class AndroidBulkFileAction {
     } catch (error) {
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$action failed: $error'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$action failed: $error')));
     }
   }
 }

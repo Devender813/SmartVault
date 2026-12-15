@@ -13,10 +13,7 @@ class OperationVerificationException implements Exception {
   final String message;
   final String? path;
 
-  const OperationVerificationException(
-    this.message, {
-    this.path,
-  });
+  const OperationVerificationException(this.message, {this.path});
 
   @override
   String toString() {
@@ -52,10 +49,7 @@ class OperationVerificationService {
   }) async {
     await controller.checkpoint();
 
-    if (OperationPathUtils.samePath(
-      sourcePath,
-      destinationPath,
-    )) {
+    if (OperationPathUtils.samePath(sourcePath, destinationPath)) {
       throw const OperationVerificationException(
         'Source and destination cannot be identical.',
       );
@@ -172,13 +166,9 @@ class OperationVerificationService {
     int comparedBytes = 0;
 
     try {
-      sourceHandle = await source.open(
-        mode: FileMode.read,
-      );
+      sourceHandle = await source.open(mode: FileMode.read);
 
-      destinationHandle = await destination.open(
-        mode: FileMode.read,
-      );
+      destinationHandle = await destination.open(mode: FileMode.read);
 
       while (comparedBytes < sourceBefore.size) {
         await controller.checkpoint();
@@ -187,13 +177,9 @@ class OperationVerificationService {
 
         final requestedBytes = remaining < chunkSize ? remaining : chunkSize;
 
-        final sourceBytes = await sourceHandle.read(
-          requestedBytes,
-        );
+        final sourceBytes = await sourceHandle.read(requestedBytes);
 
-        final destinationBytes = await destinationHandle.read(
-          requestedBytes,
-        );
+        final destinationBytes = await destinationHandle.read(requestedBytes);
 
         if (sourceBytes.length != requestedBytes ||
             destinationBytes.length != requestedBytes) {
@@ -215,10 +201,7 @@ class OperationVerificationService {
         comparedBytes += sourceBytes.length;
         state.verifiedBytes += sourceBytes.length;
 
-        onProgress?.call(
-          state.verifiedBytes,
-          source.path,
-        );
+        onProgress?.call(state.verifiedBytes, source.path);
       }
 
       final sourceExtra = await sourceHandle.read(1);
@@ -293,11 +276,7 @@ class OperationVerificationService {
       controller: controller,
     );
 
-    _ensureMatchingEntries(
-      sourceEntries,
-      destinationEntries,
-      destination.path,
-    );
+    _ensureMatchingEntries(sourceEntries, destinationEntries, destination.path);
 
     for (final entry in sourceEntries.entries) {
       await controller.checkpoint();
@@ -326,11 +305,7 @@ class OperationVerificationService {
       controller: controller,
     );
 
-    _ensureMatchingEntries(
-      sourceEntries,
-      sourceAfterEntries,
-      source.path,
-    );
+    _ensureMatchingEntries(sourceEntries, sourceAfterEntries, source.path);
 
     _ensureMatchingEntries(
       destinationEntries,
@@ -385,9 +360,7 @@ class OperationVerificationService {
         backend,
       );
 
-      final name = OperationPathUtils.basename(
-        entity.path,
-      );
+      final name = OperationPathUtils.basename(entity.path);
 
       final key = Platform.isWindows ? name.toLowerCase() : name;
 
@@ -398,10 +371,7 @@ class OperationVerificationService {
         );
       }
 
-      entries[key] = _VerificationEntry(
-        path: entity.path,
-        type: entityType,
-      );
+      entries[key] = _VerificationEntry(path: entity.path, type: entityType);
     }
 
     return entries;
@@ -452,10 +422,7 @@ class _VerificationEntry {
   final String path;
   final FileSystemEntityType type;
 
-  const _VerificationEntry({
-    required this.path,
-    required this.type,
-  });
+  const _VerificationEntry({required this.path, required this.type});
 }
 
 class _VerificationState {

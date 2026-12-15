@@ -14,9 +14,7 @@ typedef TransactionProgressCallback = void Function(
   String currentItem,
 );
 
-typedef TransactionPhaseCallback = void Function(
-  RecoveryPhase phase,
-);
+typedef TransactionPhaseCallback = void Function(RecoveryPhase phase);
 
 class TransferTransactionResult {
   final String destinationPath;
@@ -49,9 +47,8 @@ class TransferTransactionResult {
 class OperationTransferTransaction {
   final OperationRecoveryJournal journal;
 
-  OperationTransferTransaction({
-    OperationRecoveryJournal? journal,
-  }) : journal = journal ?? OperationRecoveryJournal.instance;
+  OperationTransferTransaction({OperationRecoveryJournal? journal})
+    : journal = journal ?? OperationRecoveryJournal.instance;
 
   Future<TransferTransactionResult> execute({
     required String operationId,
@@ -66,9 +63,7 @@ class OperationTransferTransaction {
     bool replaceExisting = false,
   }) async {
     if (type != OperationType.copy && type != OperationType.move) {
-      throw ArgumentError(
-        'Only copy and move transactions are supported.',
-      );
+      throw ArgumentError('Only copy and move transactions are supported.');
     }
 
     await controller.checkpoint();
@@ -82,10 +77,7 @@ class OperationTransferTransaction {
 
     final isDirectory = sourceType == FileSystemEntityType.directory;
 
-    OperationPathUtils.validatePath(
-      destinationPath,
-      backend,
-    );
+    OperationPathUtils.validatePath(destinationPath, backend);
 
     OperationPathUtils.validateName(
       OperationPathUtils.basename(destinationPath),
@@ -101,10 +93,7 @@ class OperationTransferTransaction {
       backend,
     );
 
-    _ensureNoOverlap(
-      sourcePath,
-      destinationPath,
-    );
+    _ensureNoOverlap(sourcePath, destinationPath);
 
     _ensureNoPendingRecovery(
       backend: backend,
@@ -124,9 +113,7 @@ class OperationTransferTransaction {
 
     if (hasExistingDestination) {
       if (!replaceExisting) {
-        throw const OperationSafetyException(
-          'Destination already exists.',
-        );
+        throw const OperationSafetyException('Destination already exists.');
       }
 
       if (existingType != sourceType) {
@@ -150,15 +137,9 @@ class OperationTransferTransaction {
       '.smartvault_transaction_',
     );
 
-    final stagingPath = OperationPathUtils.join(
-      workspace.path,
-      'payload',
-    );
+    final stagingPath = OperationPathUtils.join(workspace.path, 'payload');
 
-    final backupPath = OperationPathUtils.join(
-      workspace.path,
-      'original',
-    );
+    final backupPath = OperationPathUtils.join(workspace.path, 'original');
 
     OperationRecoveryRecord record;
 
@@ -195,10 +176,7 @@ class OperationTransferTransaction {
 
     int transferredBytes = 0;
 
-    Future<void> setPhase(
-      RecoveryPhase phase, {
-      String? message,
-    }) async {
+    Future<void> setPhase(RecoveryPhase phase, {String? message}) async {
       record = await journal.update(
         id: record.id,
         phase: phase,
@@ -208,9 +186,7 @@ class OperationTransferTransaction {
       onPhase?.call(phase);
     }
 
-    TransferTransactionResult recoveryResult(
-      String warning,
-    ) {
+    TransferTransactionResult recoveryResult(String warning) {
       return TransferTransactionResult(
         destinationPath: destinationPath,
         transferredBytes: transferredBytes,
@@ -240,10 +216,7 @@ class OperationTransferTransaction {
           onProgress: (bytes, currentItem) {
             transferredBytes = bytes;
 
-            onProgress(
-              bytes,
-              currentItem,
-            );
+            onProgress(bytes, currentItem);
           },
         );
 
@@ -256,10 +229,7 @@ class OperationTransferTransaction {
           onProgress: (bytes) {
             transferredBytes = bytes;
 
-            onProgress(
-              bytes,
-              OperationPathUtils.basename(sourcePath),
-            );
+            onProgress(bytes, OperationPathUtils.basename(sourcePath));
           },
         );
       }
@@ -285,9 +255,7 @@ class OperationTransferTransaction {
       );
 
       if (hasExistingDestination) {
-        await setPhase(
-          RecoveryPhase.backupPending,
-        );
+        await setPhase(RecoveryPhase.backupPending);
 
         await controller.checkpoint();
 
@@ -304,10 +272,7 @@ class OperationTransferTransaction {
 
         final currentStat = await FileStat.stat(destinationPath);
 
-        if (!_sameStat(
-          originalDestinationStat!,
-          currentStat,
-        )) {
+        if (!_sameStat(originalDestinationStat!, currentStat)) {
           throw const OperationSafetyException(
             'Destination changed during transfer.',
           );
@@ -329,19 +294,14 @@ class OperationTransferTransaction {
 
         backupCreated = true;
 
-        await setPhase(
-          RecoveryPhase.backupCreated,
-        );
+        await setPhase(RecoveryPhase.backupCreated);
       }
 
       await setPhase(RecoveryPhase.publishing);
 
       await controller.checkpoint();
 
-      await OperationPathUtils.ensureSafeEntity(
-        stagingPath,
-        backend,
-      );
+      await OperationPathUtils.ensureSafeEntity(stagingPath, backend);
 
       await _ensureMissing(destinationPath);
 
@@ -353,9 +313,7 @@ class OperationTransferTransaction {
 
       published = true;
 
-      record = await journal.markDestinationPublished(
-        record.id,
-      );
+      record = await journal.markDestinationPublished(record.id);
 
       onPhase?.call(RecoveryPhase.published);
 
@@ -370,9 +328,7 @@ class OperationTransferTransaction {
 
       destinationVerified = true;
 
-      record = await journal.markDestinationVerified(
-        record.id,
-      );
+      record = await journal.markDestinationVerified(record.id);
 
       onPhase?.call(RecoveryPhase.verified);
 
@@ -383,14 +339,9 @@ class OperationTransferTransaction {
       // Keep the original source until the published
       // destination has been verified successfully.
       if (type == OperationType.move) {
-        await OperationPathUtils.ensureDestination(
-          sourceParent.path,
-          backend,
-        );
+        await OperationPathUtils.ensureDestination(sourceParent.path, backend);
 
-        sourceWorkspace = await sourceParent.createTemp(
-          '.smartvault_source_',
-        );
+        sourceWorkspace = await sourceParent.createTemp('.smartvault_source_');
 
         quarantinePath = OperationPathUtils.join(
           sourceWorkspace.path,
@@ -405,9 +356,7 @@ class OperationTransferTransaction {
           sourceWorkspacePath: sourceWorkspace.path,
         );
 
-        onPhase?.call(
-          RecoveryPhase.sourceRemovalPending,
-        );
+        onPhase?.call(RecoveryPhase.sourceRemovalPending);
 
         await controller.checkpoint();
 
@@ -434,9 +383,7 @@ class OperationTransferTransaction {
 
         sourceQuarantined = true;
 
-        record = await journal.markSourceQuarantined(
-          record.id,
-        );
+        record = await journal.markSourceQuarantined(record.id);
 
         // Verify the quarantined original against
         // the actual published destination.
@@ -467,34 +414,20 @@ class OperationTransferTransaction {
 
         // Record destructive intent before
         // removing any quarantined data.
-        record = await journal.markSourceRemovalStarted(
-          record.id,
-        );
+        record = await journal.markSourceRemovalStarted(record.id);
 
         sourceRemovalStarted = true;
 
-        await OperationPathUtils.ensureSafeEntity(
-          quarantinePath,
-          backend,
-        );
+        await OperationPathUtils.ensureSafeEntity(quarantinePath, backend);
 
-        await OperationPathUtils.ensureSafeEntity(
-          destinationPath,
-          backend,
-        );
+        await OperationPathUtils.ensureSafeEntity(destinationPath, backend);
 
         final sourceAfter = await FileStat.stat(quarantinePath);
 
         final destinationAfter = await FileStat.stat(destinationPath);
 
-        if (!_sameStat(
-              sourceBefore,
-              sourceAfter,
-            ) ||
-            !_sameStat(
-              destinationBefore,
-              destinationAfter,
-            )) {
+        if (!_sameStat(sourceBefore, sourceAfter) ||
+            !_sameStat(destinationBefore, destinationAfter)) {
           destinationVerified = false;
 
           throw const OperationSafetyException(
@@ -525,13 +458,9 @@ class OperationTransferTransaction {
 
         sourceRemoved = true;
 
-        record = await journal.markSourceRemoved(
-          record.id,
-        );
+        record = await journal.markSourceRemoved(record.id);
 
-        onPhase?.call(
-          RecoveryPhase.sourceRemoved,
-        );
+        onPhase?.call(RecoveryPhase.sourceRemoved);
 
         final sourceWorkspaceRemoved = await _removeEmptyWorkspace(
           sourceWorkspace,
@@ -546,9 +475,7 @@ class OperationTransferTransaction {
         }
       }
 
-      await setPhase(
-        RecoveryPhase.cleanupPending,
-      );
+      await setPhase(RecoveryPhase.cleanupPending);
 
       // Replacement finalization.
       //
@@ -559,10 +486,7 @@ class OperationTransferTransaction {
         await controller.checkpoint();
 
         final currentDestinationType =
-            await OperationPathUtils.ensureSafeEntity(
-          destinationPath,
-          backend,
-        );
+            await OperationPathUtils.ensureSafeEntity(destinationPath, backend);
 
         if (currentDestinationType != sourceType) {
           destinationVerified = false;
@@ -610,21 +534,17 @@ class OperationTransferTransaction {
         // for comparison. Preserve the old
         // destination for explicit recovery review.
         if (type == OperationType.move) {
-          final warning = 'Move completed. Previous destination '
+          final warning =
+              'Move completed. Previous destination '
               'backup retained at $backupPath '
               'for recovery review.';
 
-          await setPhase(
-            RecoveryPhase.needsAttention,
-            message: warning,
-          );
+          await setPhase(RecoveryPhase.needsAttention, message: warning);
 
           return recoveryResult(warning);
         }
 
-        record = await journal.markBackupCleanupStarted(
-          record.id,
-        );
+        record = await journal.markBackupCleanupStarted(record.id);
 
         backupCleanupStarted = true;
 
@@ -650,9 +570,7 @@ class OperationTransferTransaction {
 
         backupRemoved = true;
 
-        record = await journal.markBackupRemoved(
-          record.id,
-        );
+        record = await journal.markBackupRemoved(record.id);
       }
 
       final workspaceRemoved = await _removeEmptyWorkspace(workspace);
@@ -699,12 +617,11 @@ class OperationTransferTransaction {
           recoveryMessage += ' Original source restored.';
 
           if (sourceWorkspace != null) {
-            await _removeEmptyWorkspace(
-              sourceWorkspace,
-            );
+            await _removeEmptyWorkspace(sourceWorkspace);
           }
         } catch (restoreError) {
-          recoveryMessage += ' Source restoration failed: '
+          recoveryMessage +=
+              ' Source restoration failed: '
               '$restoreError';
         }
       }
@@ -724,7 +641,8 @@ class OperationTransferTransaction {
 
           recoveryMessage += ' Original destination restored.';
         } catch (restoreError) {
-          recoveryMessage += ' Backup restoration failed: '
+          recoveryMessage +=
+              ' Backup restoration failed: '
               '$restoreError';
         }
       }
@@ -734,7 +652,8 @@ class OperationTransferTransaction {
       }
 
       if (sourceQuarantined && !sourceRemoved) {
-        recoveryMessage += ' Quarantined source retained at '
+        recoveryMessage +=
+            ' Quarantined source retained at '
             '$quarantinePath.';
       }
 
@@ -743,7 +662,8 @@ class OperationTransferTransaction {
       }
 
       if (backupCreated && !backupRemoved) {
-        recoveryMessage += ' Original backup requires inspection '
+        recoveryMessage +=
+            ' Original backup requires inspection '
             'at $backupPath.';
       }
 
@@ -752,9 +672,7 @@ class OperationTransferTransaction {
       }
 
       if (sourceWorkspace != null && !sourceQuarantined) {
-        await _removeEmptyWorkspace(
-          sourceWorkspace,
-        );
+        await _removeEmptyWorkspace(sourceWorkspace);
       }
 
       try {
@@ -764,41 +682,24 @@ class OperationTransferTransaction {
           message: recoveryMessage,
         );
 
-        onPhase?.call(
-          RecoveryPhase.needsAttention,
-        );
+        onPhase?.call(RecoveryPhase.needsAttention);
       } catch (journalError) {
-        recoveryMessage += ' Recovery journal update failed: '
+        recoveryMessage +=
+            ' Recovery journal update failed: '
             '$journalError';
       }
 
       // Preserve the recovery record even when
       // cancellation interrupted finalization.
-      return recoveryResult(
-        recoveryMessage,
-      );
+      return recoveryResult(recoveryMessage);
     }
   }
 
-  void _ensureNoOverlap(
-    String sourcePath,
-    String destinationPath,
-  ) {
-    if (OperationPathUtils.samePath(
-          sourcePath,
-          destinationPath,
-        ) ||
-        OperationPathUtils.isInside(
-          destinationPath,
-          sourcePath,
-        ) ||
-        OperationPathUtils.isInside(
-          sourcePath,
-          destinationPath,
-        )) {
-      throw const OperationSafetyException(
-        'Source and destination overlap.',
-      );
+  void _ensureNoOverlap(String sourcePath, String destinationPath) {
+    if (OperationPathUtils.samePath(sourcePath, destinationPath) ||
+        OperationPathUtils.isInside(destinationPath, sourcePath) ||
+        OperationPathUtils.isInside(sourcePath, destinationPath)) {
+      throw const OperationSafetyException('Source and destination overlap.');
     }
   }
 
@@ -823,14 +724,8 @@ class OperationTransferTransaction {
       ];
 
       for (final protectedPath in protectedPaths) {
-        if (_pathsOverlap(
-              sourcePath,
-              protectedPath,
-            ) ||
-            _pathsOverlap(
-              destinationPath,
-              protectedPath,
-            )) {
+        if (_pathsOverlap(sourcePath, protectedPath) ||
+            _pathsOverlap(destinationPath, protectedPath)) {
           throw OperationSafetyException(
             'An unresolved recovery record protects '
             'this source or destination. '
@@ -842,28 +737,13 @@ class OperationTransferTransaction {
     }
   }
 
-  bool _pathsOverlap(
-    String first,
-    String second,
-  ) {
-    return OperationPathUtils.samePath(
-          first,
-          second,
-        ) ||
-        OperationPathUtils.isInside(
-          first,
-          second,
-        ) ||
-        OperationPathUtils.isInside(
-          second,
-          first,
-        );
+  bool _pathsOverlap(String first, String second) {
+    return OperationPathUtils.samePath(first, second) ||
+        OperationPathUtils.isInside(first, second) ||
+        OperationPathUtils.isInside(second, first);
   }
 
-  bool _sameStat(
-    FileStat first,
-    FileStat second,
-  ) {
+  bool _sameStat(FileStat first, FileStat second) {
     return first.type == second.type &&
         first.size == second.size &&
         first.modified == second.modified &&
@@ -876,10 +756,7 @@ class OperationTransferTransaction {
     required OperationBackend backend,
     required bool isDirectory,
   }) async {
-    final type = await OperationPathUtils.ensureSafeEntity(
-      storedPath,
-      backend,
-    );
+    final type = await OperationPathUtils.ensureSafeEntity(storedPath, backend);
 
     final expectedType = isDirectory
         ? FileSystemEntityType.directory
@@ -911,23 +788,14 @@ class OperationTransferTransaction {
     required bool isDirectory,
   }) async {
     if (isDirectory) {
-      await Directory(sourcePath).rename(
-        destinationPath,
-      );
+      await Directory(sourcePath).rename(destinationPath);
     } else {
-      await File(sourcePath).rename(
-        destinationPath,
-      );
+      await File(sourcePath).rename(destinationPath);
     }
   }
 
-  Future<void> _ensureMissing(
-    String path,
-  ) async {
-    final type = await FileSystemEntity.type(
-      path,
-      followLinks: false,
-    );
+  Future<void> _ensureMissing(String path) async {
+    final type = await FileSystemEntity.type(path, followLinks: false);
 
     if (type != FileSystemEntityType.notFound) {
       throw OperationSafetyException(
@@ -937,9 +805,7 @@ class OperationTransferTransaction {
     }
   }
 
-  Future<bool> _removeEmptyWorkspace(
-    Directory workspace,
-  ) async {
+  Future<bool> _removeEmptyWorkspace(Directory workspace) async {
     try {
       final type = await FileSystemEntity.type(
         workspace.path,

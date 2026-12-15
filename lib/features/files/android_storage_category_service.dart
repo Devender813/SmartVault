@@ -188,15 +188,15 @@ class AndroidStorageCategoryService {
             );
 
             if (type == FileSystemEntityType.directory) {
-              final name =
-                  entity.path.split(Platform.pathSeparator).last.toLowerCase();
+              final name = entity.path
+                  .split(Platform.pathSeparator)
+                  .last
+                  .toLowerCase();
 
               // Android/data and Android/obb are protected on
               // modern Android versions and are not scanned.
               if (name == 'data' || name == 'obb') {
-                final parentName = Directory(entity.path)
-                    .parent
-                    .path
+                final parentName = Directory(entity.path).parent.path
                     .split(Platform.pathSeparator)
                     .last
                     .toLowerCase();
@@ -243,12 +243,14 @@ class AndroidStorageCategoryService {
 
     onProgress?.call(scannedFiles);
 
-    return AndroidStorageCategory.values.map((category) {
-      return AndroidStorageCategoryStats(
-        category: category,
-        fileCount: counts[category] ?? 0,
-        totalBytes: sizes[category] ?? 0,
-      );
-    }).toList(growable: false);
+    return AndroidStorageCategory.values
+        .map((category) {
+          return AndroidStorageCategoryStats(
+            category: category,
+            fileCount: counts[category] ?? 0,
+            totalBytes: sizes[category] ?? 0,
+          );
+        })
+        .toList(growable: false);
   }
 }

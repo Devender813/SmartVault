@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:archive/archive_io.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,9 +36,15 @@ void main() {
   });
   String create({String? password, int level = 6}) {
     ZipService.create(
-        ZipPlan([source.path],
-            create: true, output: 'test.zip', level: level, password: password),
-        stage);
+      ZipPlan(
+        [source.path],
+        create: true,
+        output: 'test.zip',
+        level: level,
+        password: password,
+      ),
+      stage,
+    );
     return path(stage, 'test.zip');
   }
 
@@ -54,25 +61,32 @@ void main() {
 
     final events = <(int, int, String)>[];
     final second = await base.createTemp('with-progress-');
-    ZipService.extract(plan, second,
-        previewLimit: 5,
-        progress: (bytes, count, name) => events.add((bytes, count, name)));
+    ZipService.extract(
+      plan,
+      second,
+      previewLimit: 5,
+      progress: (bytes, count, name) => events.add((bytes, count, name)),
+    );
     expect(events, [(5, 1, 'note.txt')]);
     expect(await File(path(second, 'note.txt')).readAsString(), 'hello');
   });
 
   for (final level in [0, 1, 6, 9]) {
-    test('ZIP level $level preserves Unicode, content and empty folders',
-        () async {
-      final zip = create(level: level);
-      final list = await ZipService.inspect(zip);
-      expect(list.map((e) => e.name), contains('资料/a.txt'));
-      ZipService.extract(ZipPlan([zip]), out);
-      final folder = Directory(path(out, '资料'));
-      expect(await Directory(path(folder, 'empty')).exists(), isTrue);
-      expect(await File(path(folder, 'a.txt')).readAsBytes(),
-          await sample.readAsBytes());
-    });
+    test(
+      'ZIP level $level preserves Unicode, content and empty folders',
+      () async {
+        final zip = create(level: level);
+        final list = await ZipService.inspect(zip);
+        expect(list.map((e) => e.name), contains('资料/a.txt'));
+        ZipService.extract(ZipPlan([zip]), out);
+        final folder = Directory(path(out, '资料'));
+        expect(await Directory(path(folder, 'empty')).exists(), isTrue);
+        expect(
+          await File(path(folder, 'a.txt')).readAsBytes(),
+          await sample.readAsBytes(),
+        );
+      },
+    );
   }
   test('selective extraction and existing output protection', () async {
     final zip = create();
@@ -80,16 +94,22 @@ void main() {
     ZipService.extract(plan, out);
     final folder = Directory(path(out, '资料'));
     expect(await Directory(path(folder, 'empty')).exists(), isFalse);
-    expect(() => ZipService.extract(plan, out),
-        throwsA(isA<FileSystemException>()));
+    expect(
+      () => ZipService.extract(plan, out),
+      throwsA(isA<FileSystemException>()),
+    );
     expect(await File(path(folder, 'a.txt')).readAsString(), 'hello');
   });
   test('preview rechecks the member limit at extraction', () async {
     final zip = create();
     expect(
-        () => ZipService.extract(ZipPlan([zip], selection: {'资料/a.txt'}), out,
-            previewLimit: 4),
-        throwsFormatException);
+      () => ZipService.extract(
+        ZipPlan([zip], selection: {'资料/a.txt'}),
+        out,
+        previewLimit: 4,
+      ),
+      throwsFormatException,
+    );
     expect(await out.list().isEmpty, isTrue);
   });
   test('reject traversal, device names and unsafe depth', () {
@@ -102,112 +122,144 @@ void main() {
       'AUX.txt',
       'bad.',
       'a//b',
-      'a/b/c'
+      'a/b/c',
     ]) {
       expect(() => limits.validate(name), throwsA(anything), reason: name);
     }
   });
-  test('reject damaged bytes, links and malicious names before publication',
-      () async {
-    final file = File(path(stage, 'bad.zip'));
-    await file.writeAsBytes([1, 2, 3]);
-    expect(() => ZipService.read(file.path, const ZipLimits()),
-        throwsFormatException);
-    for (final bad in [
-      ArchiveFile.string('../outside', 'data'),
-      ArchiveFile.symlink('unsafe', '../out')
-    ]) {
-      final archive = Archive()..add(bad);
-      final data = ZipEncoder().encode(archive);
-      if (bad.isSymbolicLink) {
-        // Mark the central directory as a Unix link even on Windows writers.
-        final at = ByteData.sublistView(Uint8List.fromList(data))
-            .getUint32(data.length - 6, Endian.little);
-        expect(at, greaterThan(0));
-        data[at + 5] = 3;
-        data[at + 41] = 0xa1;
+  test(
+    'reject damaged bytes, links and malicious names before publication',
+    () async {
+      final file = File(path(stage, 'bad.zip'));
+      await file.writeAsBytes([1, 2, 3]);
+      expect(
+        () => ZipService.read(file.path, const ZipLimits()),
+        throwsFormatException,
+      );
+      for (final bad in [
+        ArchiveFile.string('../outside', 'data'),
+        ArchiveFile.symlink('unsafe', '../out'),
+      ]) {
+        final archive = Archive()..add(bad);
+        final data = ZipEncoder().encode(archive);
+        if (bad.isSymbolicLink) {
+          // Mark the central directory as a Unix link even on Windows writers.
+          final at = ByteData.sublistView(Uint8List.fromList(data))
+              .getUint32(data.length - 6, Endian.little);
+          expect(at, greaterThan(0));
+          data[at + 5] = 3;
+          data[at + 41] = 0xa1;
+        }
+        await file.writeAsBytes(data);
+        expect(
+          () => ZipService.extract(ZipPlan([file.path]), out),
+          throwsA(anything),
+        );
+        expect(await File(path(base, 'outside')).exists(), isFalse);
       }
-      await file.writeAsBytes(data);
-      expect(() => ZipService.extract(ZipPlan([file.path]), out),
-          throwsA(anything));
-      expect(await File(path(base, 'outside')).exists(), isFalse);
-    }
-  });
+    },
+  );
   test('bounds extracted bytes, count and cancellation', () {
     final zip = create();
     for (final limit in [
       const ZipLimits(bytes: 4),
-      const ZipLimits(count: 1)
+      const ZipLimits(count: 1),
     ]) {
-      expect(() => ZipService.extract(ZipPlan([zip], limits: limit), out),
-          throwsFormatException);
+      expect(
+        () => ZipService.extract(ZipPlan([zip], limits: limit), out),
+        throwsFormatException,
+      );
     }
     expect(
-        () => ZipService.extract(ZipPlan([zip]), out,
-            check: () => throw const OperationCancelledException()),
-        throwsA(isA<OperationCancelledException>()));
-  });
-  test('wrong password is rejected and retry succeeds in a clean directory',
-      () async {
-    final zip = create(password: 'test-only');
-    expect(() => ZipService.extract(ZipPlan([zip], password: 'incorrect'), out),
-        throwsA(isA<ArchiveException>()));
-    final retry = await base.createTemp('retry-');
-    ZipService.extract(ZipPlan([zip], password: 'test-only'), retry);
-    expect(
-        await File(path(Directory(path(retry, '资料')), 'a.txt')).readAsString(),
-        'hello');
+      () => ZipService.extract(
+        ZipPlan([zip]),
+        out,
+        check: () => throw const OperationCancelledException(),
+      ),
+      throwsA(isA<OperationCancelledException>()),
+    );
   });
   test(
-      'queued publication, keep both, staging cleanup and restart reconciliation',
-      () async {
-    const channel = MethodChannel('plugins.flutter.io/path_provider');
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    final app = await base.createTemp('app-');
-    messenger.setMockMethodCallHandler(channel, (call) async => app.path);
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    final persistence = OperationPersistence();
-    final manager = OperationManager(
+    'wrong password is rejected and retry succeeds in a clean directory',
+    () async {
+      final zip = create(password: 'test-only');
+      expect(
+        () => ZipService.extract(ZipPlan([zip], password: 'incorrect'), out),
+        throwsA(isA<ArchiveException>()),
+      );
+      final retry = await base.createTemp('retry-');
+      ZipService.extract(ZipPlan([zip], password: 'test-only'), retry);
+      expect(
+        await File(path(Directory(path(retry, '资料')), 'a.txt')).readAsString(),
+        'hello',
+      );
+    },
+  );
+  test(
+    'queued publication, keep both, staging cleanup and restart reconciliation',
+    () async {
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final app = await base.createTemp('app-');
+      messenger.setMockMethodCallHandler(channel, (call) async => app.path);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final persistence = OperationPersistence();
+      final manager = OperationManager(
         persistence: persistence,
         registry: OperationExecutorRegistry()
-          ..register(ZipExecutor(OperationBackend.zipCreate)));
-    await manager.initialize();
-    final original = await File(path(out, 'data.zip')).writeAsString('keep');
-    final id = await ZipExecutor.submit(
+          ..register(ZipExecutor(OperationBackend.zipCreate)),
+      );
+      await manager.initialize();
+      final original = await File(path(out, 'data.zip')).writeAsString('keep');
+      final id = await ZipExecutor.submit(
         manager,
-        ZipPlan([sample.path],
-            create: true, output: 'data.zip', password: 'private-test-token'),
+        ZipPlan(
+          [sample.path],
+          create: true,
+          output: 'data.zip',
+          password: 'private-test-token',
+        ),
         out.path,
         [(await Entry.read(sample.path)).item],
-        OperationConflictPolicy.keepBoth);
-    for (int i = 0;
+        OperationConflictPolicy.keepBoth,
+      );
+      for (
+        int i = 0;
         i < 500 && manager.operationById(id)?.isTerminal != true;
-        i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    final snapshot = manager.operationById(id)!;
-    expect(snapshot.status, OperationStatus.completed,
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final snapshot = manager.operationById(id)!;
+      expect(
+        snapshot.status,
+        OperationStatus.completed,
         reason: [
           if (snapshot.errorMessage != null) snapshot.errorMessage!,
           for (final failure
               in snapshot.result?.failures ?? <OperationFailure>[])
-            failure.message
-        ].join('\n'));
-    await manager.flushPersistence();
-    expect(await original.readAsString(), 'keep');
-    expect(await out.list().length, 2);
-    final saved = await OperationPersistence().load();
-    expect(
+            failure.message,
+        ].join('\n'),
+      );
+      await manager.flushPersistence();
+      expect(await original.readAsString(), 'keep');
+      expect(await out.list().length, 2);
+      final saved = await OperationPersistence().load();
+      expect(
         OperationReconciliationService.reconcile(
-                operations: saved, journal: OperationRecoveryJournal.instance)
-            .issues,
-        isEmpty);
-    final history = await File(
-            path(Directory(path(app, 'operations')), 'operation_history.json'))
-        .readAsString();
-    expect(history, isNot(contains('private-test-token')));
-    manager.dispose();
-    await persistence.save(saved);
-  }, skip: !Platform.isWindows);
+          operations: saved,
+          journal: OperationRecoveryJournal.instance,
+        ).issues,
+        isEmpty,
+      );
+      final history = await File(
+        path(Directory(path(app, 'operations')), 'operation_history.json'),
+      ).readAsString();
+      expect(history, isNot(contains('private-test-token')));
+      manager.dispose();
+      await persistence.save(saved);
+    },
+    skip: !Platform.isWindows,
+  );
 }

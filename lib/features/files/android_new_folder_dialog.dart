@@ -87,9 +87,7 @@ class AndroidNewFolderDialog {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Folder created successfully'),
-        ),
+        const SnackBar(content: Text('Folder created successfully')),
       );
 
       onCreated();
@@ -97,9 +95,7 @@ class AndroidNewFolderDialog {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not create folder: $error'),
-        ),
+        SnackBar(content: Text('Could not create folder: $error')),
       );
     } finally {
       controller.dispose();

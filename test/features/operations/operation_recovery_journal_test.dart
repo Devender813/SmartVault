@@ -9,9 +9,7 @@ import 'package:smartvault/features/operations/operation_recovery_journal.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const pathProviderChannel = MethodChannel(
-    'plugins.flutter.io/path_provider',
-  );
+  const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
 
   final journal = OperationRecoveryJournal.instance;
 
@@ -25,31 +23,25 @@ void main() {
     );
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      pathProviderChannel,
-      (call) async {
-        switch (call.method) {
-          case 'getApplicationSupportDirectory':
-          case 'getApplicationDocumentsDirectory':
-            return testRoot.path;
+        .setMockMethodCallHandler(pathProviderChannel, (call) async {
+          switch (call.method) {
+            case 'getApplicationSupportDirectory':
+            case 'getApplicationDocumentsDirectory':
+              return testRoot.path;
 
-          default:
-            throw MissingPluginException(
-              'Unsupported method: ${call.method}',
-            );
-        }
-      },
-    );
+            default:
+              throw MissingPluginException(
+                'Unsupported method: ${call.method}',
+              );
+          }
+        });
 
     await journal.initialize();
   });
 
   tearDownAll(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      pathProviderChannel,
-      null,
-    );
+        .setMockMethodCallHandler(pathProviderChannel, null);
 
     if (await testRoot.exists()) {
       await testRoot.delete(recursive: true);
@@ -127,19 +119,14 @@ void main() {
     test('finds records by operation ID', () async {
       final record = await createRecord();
 
-      final records = journal.recordsForOperation(
-        record.operationId,
-      );
+      final records = journal.recordsForOperation(record.operationId);
 
       expect(records, hasLength(1));
       expect(records.first.id, record.id);
     });
 
     test('returns null for an unknown record', () {
-      expect(
-        journal.recordById('unknown_record'),
-        isNull,
-      );
+      expect(journal.recordById('unknown_record'), isNull);
     });
   });
 
@@ -191,15 +178,9 @@ void main() {
     test('rejects completion before destination verification', () async {
       final record = await createRecord();
 
-      await expectLater(
-        journal.complete(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.complete(record.id), throwsStateError);
 
-      expect(
-        journal.recordById(record.id)!.isTerminal,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.isTerminal, isFalse);
     });
 
     test('completes a verified copy operation', () async {
@@ -215,18 +196,13 @@ void main() {
       expect(completed.isTerminal, isTrue);
       expect(completed.hasVerifiedDestination, isTrue);
 
-      expect(
-        journal.pendingForOperation(record.operationId),
-        isEmpty,
-      );
+      expect(journal.pendingForOperation(record.operationId), isEmpty);
     });
   });
 
   group('Move operation safety', () {
     test('rejects source removal before quarantine', () async {
-      final record = await createRecord(
-        type: OperationType.move,
-      );
+      final record = await createRecord(type: OperationType.move);
 
       await verifyDestination(record.id);
 
@@ -235,50 +211,29 @@ void main() {
         throwsStateError,
       );
 
-      expect(
-        journal.recordById(record.id)!.sourceRemovalStarted,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.sourceRemovalStarted, isFalse);
     });
 
     test('rejects source removal without recorded intent', () async {
-      final record = await createRecord(
-        type: OperationType.move,
-      );
+      final record = await createRecord(type: OperationType.move);
 
-      await expectLater(
-        journal.markSourceRemoved(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.markSourceRemoved(record.id), throwsStateError);
 
-      expect(
-        journal.recordById(record.id)!.sourceRemoved,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.sourceRemoved, isFalse);
     });
 
     test('rejects move completion while source remains', () async {
-      final record = await createRecord(
-        type: OperationType.move,
-      );
+      final record = await createRecord(type: OperationType.move);
 
       await verifyDestination(record.id);
 
-      await expectLater(
-        journal.complete(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.complete(record.id), throwsStateError);
 
-      expect(
-        journal.recordById(record.id)!.isTerminal,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.isTerminal, isFalse);
     });
 
     test('records a complete move finalization sequence', () async {
-      final record = await createRecord(
-        type: OperationType.move,
-      );
+      final record = await createRecord(type: OperationType.move);
 
       await verifyDestination(record.id);
 
@@ -306,9 +261,7 @@ void main() {
     });
 
     test('rejects rollback after destructive finalization begins', () async {
-      final record = await createRecord(
-        type: OperationType.move,
-      );
+      final record = await createRecord(type: OperationType.move);
 
       await verifyDestination(record.id);
 
@@ -322,80 +275,48 @@ void main() {
 
       await journal.markSourceRemovalStarted(record.id);
 
-      await expectLater(
-        journal.markRolledBack(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.markRolledBack(record.id), throwsStateError);
 
-      expect(
-        journal.recordById(record.id)!.sourceRemovalStarted,
-        isTrue,
-      );
+      expect(journal.recordById(record.id)!.sourceRemovalStarted, isTrue);
 
-      expect(
-        journal.recordById(record.id)!.isTerminal,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.isTerminal, isFalse);
     });
   });
 
   group('Replacement backup safety', () {
     test('rejects backup cleanup before verification', () async {
-      final record = await createRecord(
-        withBackup: true,
-      );
+      final record = await createRecord(withBackup: true);
 
       await expectLater(
         journal.markBackupCleanupStarted(record.id),
         throwsStateError,
       );
 
-      expect(
-        journal.recordById(record.id)!.backupCleanupStarted,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.backupCleanupStarted, isFalse);
     });
 
     test('rejects backup removal without recorded intent', () async {
-      final record = await createRecord(
-        withBackup: true,
-      );
+      final record = await createRecord(withBackup: true);
 
       await verifyDestination(record.id);
 
-      await expectLater(
-        journal.markBackupRemoved(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.markBackupRemoved(record.id), throwsStateError);
 
-      expect(
-        journal.recordById(record.id)!.backupRemoved,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.backupRemoved, isFalse);
     });
 
     test('rejects completion while backup remains', () async {
-      final record = await createRecord(
-        withBackup: true,
-      );
+      final record = await createRecord(withBackup: true);
 
       await verifyDestination(record.id);
 
-      await expectLater(
-        journal.complete(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.complete(record.id), throwsStateError);
 
-      expect(
-        journal.recordById(record.id)!.isTerminal,
-        isFalse,
-      );
+      expect(journal.recordById(record.id)!.isTerminal, isFalse);
     });
 
     test('completes verified replacement finalization', () async {
-      final record = await createRecord(
-        withBackup: true,
-      );
+      final record = await createRecord(withBackup: true);
 
       await verifyDestination(record.id);
 
@@ -428,10 +349,7 @@ void main() {
       expect(updated.requiresAttention, isTrue);
       expect(updated.isTerminal, isFalse);
 
-      expect(
-        updated.message,
-        'Interrupted destination publication.',
-      );
+      expect(updated.message, 'Interrupted destination publication.');
 
       expect(
         journal.pendingForOperation(record.operationId).map((item) => item.id),
@@ -469,10 +387,7 @@ void main() {
         throwsStateError,
       );
 
-      expect(
-        journal.recordById(record.id)!.phase,
-        RecoveryPhase.completed,
-      );
+      expect(journal.recordById(record.id)!.phase, RecoveryPhase.completed);
     });
 
     test('retains completed and pending recovery evidence', () async {
@@ -490,29 +405,17 @@ void main() {
 
       await journal.removeCompletedRecords();
 
-      expect(
-        journal.recordById(completed.id),
-        isNotNull,
-      );
+      expect(journal.recordById(completed.id), isNotNull);
 
-      expect(
-        journal.recordById(pending.id),
-        isNotNull,
-      );
+      expect(journal.recordById(pending.id), isNotNull);
 
-      expect(
-        journal.recordById(rolledBack.id),
-        isNotNull,
-      );
+      expect(journal.recordById(rolledBack.id), isNotNull);
     });
 
     test('validation errors do not block subsequent writes', () async {
       final record = await createRecord();
 
-      await expectLater(
-        journal.markSourceRemoved(record.id),
-        throwsStateError,
-      );
+      await expectLater(journal.markSourceRemoved(record.id), throwsStateError);
 
       expect(journal.isWriteBlocked, isFalse);
 
@@ -520,10 +423,7 @@ void main() {
 
       await journal.complete(record.id);
 
-      expect(
-        journal.recordById(record.id)!.phase,
-        RecoveryPhase.completed,
-      );
+      expect(journal.recordById(record.id)!.phase, RecoveryPhase.completed);
     });
   });
 }

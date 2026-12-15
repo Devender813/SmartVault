@@ -40,23 +40,17 @@ class WindowsFolderService {
     }
 
     if (folderName.contains(RegExp(r'[<>:"/\\|?*]'))) {
-      throw ArgumentError(
-        'Folder name contains invalid characters.',
-      );
+      throw ArgumentError('Folder name contains invalid characters.');
     }
 
     if (folderName.endsWith('.') || folderName.endsWith(' ')) {
-      throw ArgumentError(
-        'Folder names cannot end with a dot or space.',
-      );
+      throw ArgumentError('Folder names cannot end with a dot or space.');
     }
 
     final baseName = folderName.split('.').first.toUpperCase();
 
     if (_reservedNames.contains(baseName)) {
-      throw ArgumentError(
-        'This folder name is reserved by Windows.',
-      );
+      throw ArgumentError('This folder name is reserved by Windows.');
     }
 
     return folderName;

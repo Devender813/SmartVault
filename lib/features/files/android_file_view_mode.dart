@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
 
-enum AndroidFileViewMode {
-  list,
-  grid,
-}
+enum AndroidFileViewMode { list, grid }
 
 class AndroidFileViewModeButton extends StatelessWidget {
   final AndroidFileViewMode mode;
@@ -38,10 +35,7 @@ class AndroidFileViewModeButton extends StatelessWidget {
             children: [
               Icon(Icons.view_list_rounded, color: Colors.white70),
               SizedBox(width: 12),
-              Text(
-                'List view',
-                style: TextStyle(color: Colors.white),
-              ),
+              Text('List view', style: TextStyle(color: Colors.white)),
             ],
           ),
         ),
@@ -51,10 +45,7 @@ class AndroidFileViewModeButton extends StatelessWidget {
             children: [
               Icon(Icons.grid_view_rounded, color: Colors.white70),
               SizedBox(width: 12),
-              Text(
-                'Grid view',
-                style: TextStyle(color: Colors.white),
-              ),
+              Text('Grid view', style: TextStyle(color: Colors.white)),
             ],
           ),
         ),
