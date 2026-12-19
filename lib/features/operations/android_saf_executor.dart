@@ -13,7 +13,9 @@ class AndroidSafExecutor extends OperationExecutor {
   OperationBackend get backend => OperationBackend.androidSaf;
 
   @override
-  Future<void> validate(OperationRequest request) async {
+  Future<void> validate(
+    OperationRequest request,
+  ) async {
     if (!Platform.isAndroid) {
       throw const OperationValidationException(
         'SAF operations are only supported on Android.',
@@ -21,11 +23,15 @@ class AndroidSafExecutor extends OperationExecutor {
     }
 
     if (!supports(request)) {
-      throw const OperationValidationException('Incorrect operation backend.');
+      throw const OperationValidationException(
+        'Incorrect operation backend.',
+      );
     }
 
     if (request.items.isEmpty) {
-      throw const OperationValidationException('No items selected.');
+      throw const OperationValidationException(
+        'No items selected.',
+      );
     }
 
     if ((request.type == OperationType.rename ||
@@ -63,7 +69,9 @@ class AndroidSafExecutor extends OperationExecutor {
         );
       }
 
-      await AndroidStorageService.ensureAccessibleFolder(destination);
+      await AndroidStorageService.ensureAccessibleFolder(
+        destination,
+      );
     }
 
     if (request.type == OperationType.rename ||
@@ -71,7 +79,9 @@ class AndroidSafExecutor extends OperationExecutor {
       final name = request.newName;
 
       if (name == null) {
-        throw const OperationValidationException('A name is required.');
+        throw const OperationValidationException(
+          'A name is required.',
+        );
       }
 
       OperationPathUtils.validateName(name);
@@ -79,7 +89,9 @@ class AndroidSafExecutor extends OperationExecutor {
   }
 
   @override
-  OperationCapabilities capabilitiesFor(OperationRequest request) {
+  OperationCapabilities capabilitiesFor(
+    OperationRequest request,
+  ) {
     return const OperationCapabilities(
       supportsByteProgress: false,
       supportsPause: false,
@@ -106,7 +118,9 @@ class AndroidSafExecutor extends OperationExecutor {
 
     final recoveryItems = <OperationRecoveryItem>[];
 
-    final items = _removeDuplicateSelections(request.items);
+    final items = _removeDuplicateSelections(
+      request.items,
+    );
 
     int completedItems = 0;
 
@@ -116,7 +130,9 @@ class AndroidSafExecutor extends OperationExecutor {
 
     context.start();
 
-    void report({String? currentItem}) {
+    void report({
+      String? currentItem,
+    }) {
       context.reportProgress(
         completedItems: completedItems,
         skippedItems: skippedItems,
@@ -132,7 +148,9 @@ class AndroidSafExecutor extends OperationExecutor {
       for (final item in items) {
         await context.checkpoint();
 
-        report(currentItem: item.name);
+        report(
+          currentItem: item.name,
+        );
 
         bool nativeOperationStarted = false;
 
@@ -171,7 +189,10 @@ class AndroidSafExecutor extends OperationExecutor {
 
           nativeOperationStarted = true;
 
-          await _executeItem(item: item, request: request);
+          await _executeItem(
+            item: item,
+            request: request,
+          );
 
           completedItems++;
         } on OperationCancelledException {
@@ -183,8 +204,7 @@ class AndroidSafExecutor extends OperationExecutor {
                 source: item.source,
                 name: item.name,
                 destination: request.destination,
-                message:
-                    'The document provider returned an '
+                message: 'The document provider returned an '
                     'error after the operation started. '
                     'Inspect the affected documents '
                     'before retrying. $error',
@@ -242,7 +262,9 @@ class AndroidSafExecutor extends OperationExecutor {
       isDirectory: item.isDirectory,
     );
 
-    OperationPathUtils.validateName(item.name);
+    OperationPathUtils.validateName(
+      item.name,
+    );
 
     final matches = await AndroidStorageService.findChildrenByName(
       parentUri: destination,
@@ -276,7 +298,9 @@ class AndroidSafExecutor extends OperationExecutor {
           );
 
         case OperationConflictPolicy.ask:
-          throw StateError('Conflict was not resolved.');
+          throw StateError(
+            'Conflict was not resolved.',
+          );
       }
     }
 
@@ -305,7 +329,9 @@ class AndroidSafExecutor extends OperationExecutor {
   }) async {
     switch (request.type) {
       case OperationType.delete:
-        await AndroidFileOperationsService.delete(uri: item.source);
+        await AndroidFileOperationsService.delete(
+          uri: item.source,
+        );
 
         return;
 
@@ -380,7 +406,10 @@ class AndroidSafExecutor extends OperationExecutor {
           ? '${uri.authority}|$documentId'
           : item.source;
 
-      unique.putIfAbsent(key, () => item);
+      unique.putIfAbsent(
+        key,
+        () => item,
+      );
     }
 
     final candidates = unique.values.toList();
@@ -438,7 +467,9 @@ class AndroidSafExecutor extends OperationExecutor {
 
   void _validateUri(String value) {
     if (value.trim().isEmpty || value.contains('\u0000')) {
-      throw const OperationValidationException('Invalid document URI.');
+      throw const OperationValidationException(
+        'Invalid document URI.',
+      );
     }
 
     final uri = Uri.tryParse(value);

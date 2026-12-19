@@ -164,8 +164,8 @@ class OperationRecoveryRecord {
     final lastPhase = nextPhase == this.phase
         ? previousPhase
         : this.phase == RecoveryPhase.needsAttention
-        ? previousPhase ?? this.phase
-        : this.phase;
+            ? previousPhase ?? this.phase
+            : this.phase;
 
     return OperationRecoveryRecord(
       id: id,
@@ -224,14 +224,20 @@ class OperationRecoveryRecord {
     };
   }
 
-  factory OperationRecoveryRecord.fromJson(Map<String, dynamic> data) {
+  factory OperationRecoveryRecord.fromJson(
+    Map<String, dynamic> data,
+  ) {
     final previousPhaseName = data['previousPhase'] as String?;
 
     return OperationRecoveryRecord(
       id: data['id'] as String,
       operationId: data['operationId'] as String,
-      type: OperationType.values.byName(data['type'] as String),
-      backend: OperationBackend.values.byName(data['backend'] as String),
+      type: OperationType.values.byName(
+        data['type'] as String,
+      ),
+      backend: OperationBackend.values.byName(
+        data['backend'] as String,
+      ),
       sourcePath: data['sourcePath'] as String,
       destinationPath: data['destinationPath'] as String,
       stagingPath: data['stagingPath'] as String?,
@@ -247,12 +253,20 @@ class OperationRecoveryRecord {
       sourceRemoved: data['sourceRemoved'] as bool? ?? false,
       backupCleanupStarted: data['backupCleanupStarted'] as bool? ?? false,
       backupRemoved: data['backupRemoved'] as bool? ?? false,
-      phase: RecoveryPhase.values.byName(data['phase'] as String),
+      phase: RecoveryPhase.values.byName(
+        data['phase'] as String,
+      ),
       previousPhase: previousPhaseName == null
           ? null
-          : RecoveryPhase.values.byName(previousPhaseName),
-      createdAt: DateTime.parse(data['createdAt'] as String),
-      updatedAt: DateTime.parse(data['updatedAt'] as String),
+          : RecoveryPhase.values.byName(
+              previousPhaseName,
+            ),
+      createdAt: DateTime.parse(
+        data['createdAt'] as String,
+      ),
+      updatedAt: DateTime.parse(
+        data['updatedAt'] as String,
+      ),
       message: data['message'] as String?,
     );
   }
@@ -261,7 +275,10 @@ class OperationRecoveryRecord {
 class OperationRecoveryJournal {
   static const int _schemaVersion = 2;
 
-  static const Set<int> _supportedVersions = {1, 2};
+  static const Set<int> _supportedVersions = {
+    1,
+    2,
+  };
 
   static final Random _random = Random.secure();
 
@@ -282,14 +299,18 @@ class OperationRecoveryJournal {
 
   List<OperationRecoveryRecord> get records {
     final values = _records.values.toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      ..sort(
+        (a, b) => b.updatedAt.compareTo(a.updatedAt),
+      );
 
     return List.unmodifiable(values);
   }
 
   List<OperationRecoveryRecord> get pendingRecords {
     return List.unmodifiable(
-      records.where((record) => record.requiresAttention),
+      records.where(
+        (record) => record.requiresAttention,
+      ),
     );
   }
 
@@ -301,13 +322,17 @@ class OperationRecoveryJournal {
   // for startup reconciliation and retry protection.
   List<OperationRecoveryRecord> get completedRecords {
     return List.unmodifiable(
-      records.where((record) => record.hasVerifiedCompletion),
+      records.where(
+        (record) => record.hasVerifiedCompletion,
+      ),
     );
   }
 
   List<OperationRecoveryRecord> get rolledBackRecords {
     return List.unmodifiable(
-      records.where((record) => record.phase == RecoveryPhase.rolledBack),
+      records.where(
+        (record) => record.phase == RecoveryPhase.rolledBack,
+      ),
     );
   }
 
@@ -315,30 +340,49 @@ class OperationRecoveryJournal {
     return _records[id];
   }
 
-  List<OperationRecoveryRecord> recordsForOperation(String operationId) {
+  List<OperationRecoveryRecord> recordsForOperation(
+    String operationId,
+  ) {
     return List.unmodifiable(
-      records.where((record) => record.operationId == operationId),
+      records.where(
+        (record) => record.operationId == operationId,
+      ),
     );
   }
 
-  List<OperationRecoveryRecord> pendingForOperation(String operationId) {
+  List<OperationRecoveryRecord> pendingForOperation(
+    String operationId,
+  ) {
     return List.unmodifiable(
-      pendingRecords.where((record) => record.operationId == operationId),
+      pendingRecords.where(
+        (record) => record.operationId == operationId,
+      ),
     );
   }
 
-  List<OperationRecoveryRecord> completedForOperation(String operationId) {
+  List<OperationRecoveryRecord> completedForOperation(
+    String operationId,
+  ) {
     return List.unmodifiable(
-      completedRecords.where((record) => record.operationId == operationId),
+      completedRecords.where(
+        (record) => record.operationId == operationId,
+      ),
     );
   }
 
-  Future<T> _serialize<T>(Future<T> Function() action) {
-    final task = _pending.then((_) => action());
+  Future<T> _serialize<T>(
+    Future<T> Function() action,
+  ) {
+    final task = _pending.then(
+      (_) => action(),
+    );
 
     _pending = task.then<void>(
       (_) {},
-      onError: (Object error, StackTrace stackTrace) {},
+      onError: (
+        Object error,
+        StackTrace stackTrace,
+      ) {},
     );
 
     return task;
@@ -386,7 +430,9 @@ class OperationRecoveryJournal {
 
   void _ensureInitialized() {
     if (!_initialized) {
-      throw StateError('Recovery journal has not been initialized.');
+      throw StateError(
+        'Recovery journal has not been initialized.',
+      );
     }
 
     if (_writeBlocked) {
@@ -434,7 +480,9 @@ class OperationRecoveryJournal {
       if (operationId.trim().isEmpty ||
           sourcePath.trim().isEmpty ||
           destinationPath.trim().isEmpty) {
-        throw ArgumentError('Recovery record contains empty required fields.');
+        throw ArgumentError(
+          'Recovery record contains empty required fields.',
+        );
       }
 
       final now = DateTime.now();
@@ -459,7 +507,9 @@ class OperationRecoveryJournal {
 
       _validateRecord(record);
 
-      final updated = Map<String, OperationRecoveryRecord>.from(_records);
+      final updated = Map<String, OperationRecoveryRecord>.from(
+        _records,
+      );
 
       updated[record.id] = record;
 
@@ -498,7 +548,9 @@ class OperationRecoveryJournal {
       final existing = _records[id];
 
       if (existing == null) {
-        throw StateError('Recovery record was not found.');
+        throw StateError(
+          'Recovery record was not found.',
+        );
       }
 
       if (existing.isTerminal) {
@@ -527,7 +579,9 @@ class OperationRecoveryJournal {
 
       _validateRecord(record);
 
-      final updated = Map<String, OperationRecoveryRecord>.from(_records);
+      final updated = Map<String, OperationRecoveryRecord>.from(
+        _records,
+      );
 
       updated[id] = record;
 
@@ -552,7 +606,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markSourceQuarantined(String id) {
+  Future<OperationRecoveryRecord> markSourceQuarantined(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.sourceRemovalPending,
@@ -560,7 +616,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markSourceRemovalStarted(String id) {
+  Future<OperationRecoveryRecord> markSourceRemovalStarted(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.sourceRemovalPending,
@@ -568,7 +626,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markSourceRemoved(String id) {
+  Future<OperationRecoveryRecord> markSourceRemoved(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.sourceRemoved,
@@ -576,7 +636,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markDestinationPublished(String id) {
+  Future<OperationRecoveryRecord> markDestinationPublished(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.published,
@@ -585,7 +647,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markDestinationVerified(String id) {
+  Future<OperationRecoveryRecord> markDestinationVerified(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.verified,
@@ -594,7 +658,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markBackupCleanupStarted(String id) {
+  Future<OperationRecoveryRecord> markBackupCleanupStarted(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.cleanupPending,
@@ -602,7 +668,9 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> markBackupRemoved(String id) {
+  Future<OperationRecoveryRecord> markBackupRemoved(
+    String id,
+  ) {
     return update(
       id: id,
       phase: RecoveryPhase.cleanupPending,
@@ -610,14 +678,26 @@ class OperationRecoveryJournal {
     );
   }
 
-  Future<OperationRecoveryRecord> complete(String id) {
+  Future<OperationRecoveryRecord> complete(
+    String id,
+  ) {
     // Completion is validated centrally before
     // the terminal record is persisted.
-    return update(id: id, phase: RecoveryPhase.completed);
+    return update(
+      id: id,
+      phase: RecoveryPhase.completed,
+    );
   }
 
-  Future<OperationRecoveryRecord> markRolledBack(String id, {String? message}) {
-    return update(id: id, phase: RecoveryPhase.rolledBack, message: message);
+  Future<OperationRecoveryRecord> markRolledBack(
+    String id, {
+    String? message,
+  }) {
+    return update(
+      id: id,
+      phase: RecoveryPhase.rolledBack,
+      message: message,
+    );
   }
 
   Future<OperationRecoveryRecord> markNeedsAttention(
@@ -635,16 +715,22 @@ class OperationRecoveryJournal {
   // Recovery record safety validation.
   // --------------------------------------------------
 
-  void _validateRecord(OperationRecoveryRecord record) {
+  void _validateRecord(
+    OperationRecoveryRecord record,
+  ) {
     if (record.id.trim().isEmpty ||
         record.operationId.trim().isEmpty ||
         record.sourcePath.trim().isEmpty ||
         record.destinationPath.trim().isEmpty) {
-      throw const FormatException('Invalid recovery record fields.');
+      throw const FormatException(
+        'Invalid recovery record fields.',
+      );
     }
 
     if (record.destinationVerified && !record.destinationPublished) {
-      throw StateError('An unpublished destination cannot be verified.');
+      throw StateError(
+        'An unpublished destination cannot be verified.',
+      );
     }
 
     if (record.sourceQuarantined &&
@@ -652,7 +738,9 @@ class OperationRecoveryJournal {
             !record.hasSourceQuarantine ||
             record.sourceWorkspacePath == null ||
             record.sourceWorkspacePath!.trim().isEmpty)) {
-      throw StateError('Invalid source quarantine state.');
+      throw StateError(
+        'Invalid source quarantine state.',
+      );
     }
 
     if (record.sourceRemovalStarted &&
@@ -666,7 +754,9 @@ class OperationRecoveryJournal {
     }
 
     if (record.sourceRemoved && !record.sourceRemovalStarted) {
-      throw StateError('Source removal was not recorded before completion.');
+      throw StateError(
+        'Source removal was not recorded before completion.',
+      );
     }
 
     if (record.backupCleanupStarted &&
@@ -680,7 +770,9 @@ class OperationRecoveryJournal {
     }
 
     if (record.backupRemoved && !record.backupCleanupStarted) {
-      throw StateError('Backup cleanup was not recorded before completion.');
+      throw StateError(
+        'Backup cleanup was not recorded before completion.',
+      );
     }
 
     // A terminal completion record must never
@@ -746,7 +838,9 @@ class OperationRecoveryJournal {
   // Persistent recovery journal storage.
   // --------------------------------------------------
 
-  Future<void> _save(Map<String, OperationRecoveryRecord> records) async {
+  Future<void> _save(
+    Map<String, OperationRecoveryRecord> records,
+  ) async {
     try {
       await _writeJournal(records);
     } catch (_) {
@@ -777,7 +871,10 @@ class OperationRecoveryJournal {
       'records': records.values.map((record) => record.toJson()).toList(),
     });
 
-    await temporary.writeAsString(data, flush: true);
+    await temporary.writeAsString(
+      data,
+      flush: true,
+    );
 
     try {
       if (await file.exists()) {
@@ -827,26 +924,34 @@ class OperationRecoveryJournal {
     final decoded = jsonDecode(content);
 
     if (decoded is! Map) {
-      throw const FormatException('Invalid recovery journal.');
+      throw const FormatException(
+        'Invalid recovery journal.',
+      );
     }
 
     final version = decoded['schemaVersion'];
 
     if (version is! int || !_supportedVersions.contains(version)) {
-      throw const FormatException('Unsupported recovery journal version.');
+      throw const FormatException(
+        'Unsupported recovery journal version.',
+      );
     }
 
     final values = decoded['records'];
 
     if (values is! List) {
-      throw const FormatException('Invalid recovery journal records.');
+      throw const FormatException(
+        'Invalid recovery journal records.',
+      );
     }
 
     final restored = <String, OperationRecoveryRecord>{};
 
     for (final value in values) {
       if (value is! Map) {
-        throw const FormatException('Invalid recovery record.');
+        throw const FormatException(
+          'Invalid recovery record.',
+        );
       }
 
       final record = OperationRecoveryRecord.fromJson(
@@ -856,7 +961,9 @@ class OperationRecoveryJournal {
       _validateRecord(record);
 
       if (restored.containsKey(record.id)) {
-        throw const FormatException('Duplicate recovery record ID.');
+        throw const FormatException(
+          'Duplicate recovery record ID.',
+        );
       }
 
       restored[record.id] = record;

@@ -11,12 +11,18 @@ class OperationPathUtils {
   static String normalize(String path) {
     var normalized = File(path).absolute.path.replaceAll('\\', '/');
 
-    normalized = normalized.replaceAll(RegExp(r'/+'), '/');
+    normalized = normalized.replaceAll(
+      RegExp(r'/+'),
+      '/',
+    );
 
     while (normalized.length > 1 &&
         normalized.endsWith('/') &&
         !RegExp(r'^[A-Za-z]:/$').hasMatch(normalized)) {
-      normalized = normalized.substring(0, normalized.length - 1);
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
     }
 
     if (Platform.isWindows) {
@@ -26,11 +32,17 @@ class OperationPathUtils {
     return normalized;
   }
 
-  static bool samePath(String first, String second) {
+  static bool samePath(
+    String first,
+    String second,
+  ) {
     return normalize(first) == normalize(second);
   }
 
-  static bool isInside(String path, String parent) {
+  static bool isInside(
+    String path,
+    String parent,
+  ) {
     final normalizedPath = normalize(path);
 
     final normalizedParent = normalize(parent);
@@ -43,13 +55,19 @@ class OperationPathUtils {
         normalizedPath != normalizedParent;
   }
 
-  static bool pathsOverlap(String first, String second) {
+  static bool pathsOverlap(
+    String first,
+    String second,
+  ) {
     return samePath(first, second) ||
         isInside(first, second) ||
         isInside(second, first);
   }
 
-  static String join(String parent, String name) {
+  static String join(
+    String parent,
+    String name,
+  ) {
     validateName(name);
 
     final separator = Platform.pathSeparator;
@@ -65,7 +83,10 @@ class OperationPathUtils {
     var normalized = path.replaceAll('\\', '/');
 
     while (normalized.length > 1 && normalized.endsWith('/')) {
-      normalized = normalized.substring(0, normalized.length - 1);
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
     }
 
     return normalized.split('/').last;
@@ -79,10 +100,14 @@ class OperationPathUtils {
     }
 
     if (name == '.' || name == '..') {
-      throw const OperationValidationException('Invalid file or folder name.');
+      throw const OperationValidationException(
+        'Invalid file or folder name.',
+      );
     }
 
-    if (name.contains(RegExp(r'[<>:"/\\|?*\x00-\x1F]'))) {
+    if (name.contains(
+      RegExp(r'[<>:"/\\|?*\x00-\x1F]'),
+    )) {
       throw const OperationValidationException(
         'The name contains invalid characters.',
       );
@@ -114,7 +139,9 @@ class OperationPathUtils {
     bool allowRoot = false,
   }) {
     if (path.trim().isEmpty || path.contains('\u0000')) {
-      throw const OperationValidationException('Invalid filesystem path.');
+      throw const OperationValidationException(
+        'Invalid filesystem path.',
+      );
     }
 
     if (backend == OperationBackend.androidSaf) {
@@ -138,7 +165,9 @@ class OperationPathUtils {
 
     final raw = path.replaceAll('\\', '/');
 
-    if (raw.split('/').any((segment) => segment == '.' || segment == '..')) {
+    if (raw.split('/').any(
+          (segment) => segment == '.' || segment == '..',
+        )) {
       throw const OperationValidationException(
         'Relative path segments are not allowed.',
       );
@@ -208,34 +237,49 @@ class OperationPathUtils {
     OperationBackend backend, {
     bool allowRoot = false,
   }) async {
-    validatePath(path, backend, allowRoot: allowRoot);
+    validatePath(
+      path,
+      backend,
+      allowRoot: allowRoot,
+    );
 
-    final type = await FileSystemEntity.type(path, followLinks: false);
+    final type = await FileSystemEntity.type(
+      path,
+      followLinks: false,
+    );
 
     if (type == FileSystemEntityType.notFound) {
-      throw FileSystemException('The selected item no longer exists.', path);
+      throw FileSystemException(
+        'The selected item no longer exists.',
+        path,
+      );
     }
 
     if (type != FileSystemEntityType.file &&
         type != FileSystemEntityType.directory) {
-      throw FileSystemException('Unsupported filesystem item.', path);
+      throw FileSystemException(
+        'Unsupported filesystem item.',
+        path,
+      );
     }
 
-    final entity = type == FileSystemEntityType.directory
-        ? Directory(path)
-        : File(path);
+    final entity =
+        type == FileSystemEntityType.directory ? Directory(path) : File(path);
 
     final resolved = await entity.resolveSymbolicLinks();
 
     if (backend == OperationBackend.androidSharedStorage) {
-      final resolvedRoot = await Directory(androidStorageRoot)
-          .resolveSymbolicLinks();
+      final resolvedRoot = await Directory(
+        androidStorageRoot,
+      ).resolveSymbolicLinks();
 
       final normalizedPath = normalize(path);
 
       final normalizedRoot = normalize(androidStorageRoot);
 
-      final suffix = normalizedPath.substring(normalizedRoot.length);
+      final suffix = normalizedPath.substring(
+        normalizedRoot.length,
+      );
 
       final expected = '${normalize(resolvedRoot)}$suffix';
 
@@ -259,10 +303,17 @@ class OperationPathUtils {
     String path,
     OperationBackend backend,
   ) async {
-    final type = await ensureSafeEntity(path, backend, allowRoot: true);
+    final type = await ensureSafeEntity(
+      path,
+      backend,
+      allowRoot: true,
+    );
 
     if (type != FileSystemEntityType.directory) {
-      throw FileSystemException('The destination is not a folder.', path);
+      throw FileSystemException(
+        'The destination is not a folder.',
+        path,
+      );
     }
 
     return Directory(path);
@@ -278,9 +329,15 @@ class OperationPathUtils {
     required String destinationFolder,
     required OperationBackend backend,
   }) async {
-    final sourceType = await ensureSafeEntity(source, backend);
+    final sourceType = await ensureSafeEntity(
+      source,
+      backend,
+    );
 
-    final destination = await ensureDestination(destinationFolder, backend);
+    final destination = await ensureDestination(
+      destinationFolder,
+      backend,
+    );
 
     final sourceEntity = sourceType == FileSystemEntityType.directory
         ? Directory(source)
@@ -291,8 +348,14 @@ class OperationPathUtils {
     final resolvedDestination = await destination.resolveSymbolicLinks();
 
     if (sourceType == FileSystemEntityType.directory &&
-        (samePath(resolvedSource, resolvedDestination) ||
-            isInside(resolvedDestination, resolvedSource))) {
+        (samePath(
+              resolvedSource,
+              resolvedDestination,
+            ) ||
+            isInside(
+              resolvedDestination,
+              resolvedSource,
+            ))) {
       throw const OperationValidationException(
         'A folder cannot be transferred into itself '
         'or one of its subfolders.',
@@ -320,9 +383,15 @@ class OperationPathUtils {
 
     validateName(name);
 
-    final target = join(destinationFolder, name);
+    final target = join(
+      destinationFolder,
+      name,
+    );
 
-    validatePath(target, backend);
+    validatePath(
+      target,
+      backend,
+    );
 
     if (samePath(source, target)) {
       throw const OperationValidationException(
@@ -350,9 +419,15 @@ class OperationPathUtils {
     );
 
     if (existingType != FileSystemEntityType.notFound) {
-      await ensureSafeEntity(target, backend);
+      await ensureSafeEntity(
+        target,
+        backend,
+      );
 
-      final sourceType = await ensureSafeEntity(source, backend);
+      final sourceType = await ensureSafeEntity(
+        source,
+        backend,
+      );
 
       final sourceEntity = sourceType == FileSystemEntityType.directory
           ? Directory(source)
@@ -366,7 +441,10 @@ class OperationPathUtils {
 
       final resolvedTarget = await targetEntity.resolveSymbolicLinks();
 
-      if (pathsOverlap(resolvedSource, resolvedTarget)) {
+      if (pathsOverlap(
+        resolvedSource,
+        resolvedTarget,
+      )) {
         throw const OperationValidationException(
           'The resolved source and destination overlap.',
         );
@@ -379,7 +457,10 @@ class OperationPathUtils {
     required String destinationPath,
     required OperationBackend backend,
   }) async {
-    validatePath(destinationPath, backend);
+    validatePath(
+      destinationPath,
+      backend,
+    );
 
     await validateTransferDestination(
       source: source,
@@ -395,20 +476,29 @@ class OperationPathUtils {
     final unique = <String, OperationItem>{};
 
     for (final item in items) {
-      unique.putIfAbsent(normalize(item.source), () => item);
+      unique.putIfAbsent(
+        normalize(item.source),
+        () => item,
+      );
     }
 
     final sorted = unique.values.toList()
       ..sort(
-        (a, b) =>
-            normalize(a.source).length.compareTo(normalize(b.source).length),
+        (a, b) => normalize(a.source).length.compareTo(
+              normalize(b.source).length,
+            ),
       );
 
     final selected = <OperationItem>[];
 
     for (final item in sorted) {
       final nested = selected.any(
-        (parent) => parent.isDirectory && isInside(item.source, parent.source),
+        (parent) =>
+            parent.isDirectory &&
+            isInside(
+              item.source,
+              parent.source,
+            ),
       );
 
       if (!nested) {
@@ -433,12 +523,18 @@ class OperationPathUtils {
         return false;
       }
 
-      final type = await FileSystemEntity.type(path, followLinks: false);
+      final type = await FileSystemEntity.type(
+        path,
+        followLinks: false,
+      );
 
       return type == FileSystemEntityType.notFound;
     }
 
-    final originalPath = join(destinationFolder, originalName);
+    final originalPath = join(
+      destinationFolder,
+      originalName,
+    );
 
     if (!forceSuffix && await isAvailable(originalPath)) {
       return originalPath;
@@ -452,14 +548,20 @@ class OperationPathUtils {
       final dot = originalName.lastIndexOf('.');
 
       if (dot > 0) {
-        baseName = originalName.substring(0, dot);
+        baseName = originalName.substring(
+          0,
+          dot,
+        );
 
         extension = originalName.substring(dot);
       }
     }
 
     for (int index = 1; index <= 10000; index++) {
-      final candidate = join(destinationFolder, '$baseName ($index)$extension');
+      final candidate = join(
+        destinationFolder,
+        '$baseName ($index)$extension',
+      );
 
       if (await isAvailable(candidate)) {
         return candidate;

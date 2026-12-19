@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../operations/operation_models.dart';
 import '../operations/operation_path_utils.dart';
 import '../files/android_storage_category_service.dart';
@@ -37,15 +35,14 @@ class Entry {
   final DateTime modified;
   final String name;
   Entry(this.path, this.folder, this.size, this.modified)
-    : name = OperationPathUtils.basename(path);
+      : name = OperationPathUtils.basename(path);
   String get extension =>
       folder || !name.contains('.') ? '' : name.split('.').last.toLowerCase();
   OperationItem get item => OperationItem(
-    source: path,
-    name: name,
-    isDirectory: folder,
-    sizeBytes: folder ? null : size,
-  );
+      source: path,
+      name: name,
+      isDirectory: folder,
+      sizeBytes: folder ? null : size);
   static Future<Entry> read(String path) async {
     final type = await FileSystemEntity.type(path, followLinks: false);
     if (type != FileSystemEntityType.directory &&
@@ -54,11 +51,7 @@ class Entry {
     final stat = await FileStat.stat(path);
     if (stat.type != type) throw const FileSystemException('Item changed');
     return Entry(
-      path,
-      type == FileSystemEntityType.directory,
-      stat.size,
-      stat.modified,
-    );
+        path, type == FileSystemEntityType.directory, stat.size, stat.modified);
   }
 }
 
@@ -81,26 +74,23 @@ class FolderView {
         .firstOrNull;
   }
   List<String> get settings => [
-    '$grid',
-    '$hidden',
-    '$descending',
-    '$foldersFirst',
-    '$width',
-    sort,
-    category?.name ?? '',
-  ];
+        '$grid',
+        '$hidden',
+        '$descending',
+        '$foldersFirst',
+        '$width',
+        sort,
+        category?.name ?? ''
+      ];
   List<Entry> apply(List<Entry> input, String query) {
     final word = query.toLowerCase();
     final result = input
-        .where(
-          (e) =>
-              (hidden || !e.name.startsWith('.')) &&
-              e.name.toLowerCase().contains(word) &&
-              (category == null ||
-                  e.folder ||
-                  AndroidStorageCategoryService.categoryFor(e.name) ==
-                      category),
-        )
+        .where((e) =>
+            (hidden || !e.name.startsWith('.')) &&
+            e.name.toLowerCase().contains(word) &&
+            (category == null ||
+                e.folder ||
+                AndroidStorageCategoryService.categoryFor(e.name) == category))
         .toList();
     result.sort((a, b) {
       if (foldersFirst && a.folder != b.folder) return a.folder ? -1 : 1;
@@ -108,7 +98,7 @@ class FolderView {
         'Size' => a.size.compareTo(b.size),
         'Modified' => a.modified.compareTo(b.modified),
         'Type' => a.extension.compareTo(b.extension),
-        _ => 0,
+        _ => 0
       };
       final order = diff == 0
           ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
@@ -120,14 +110,12 @@ class FolderView {
 }
 
 Set<String> inverse(Iterable<Entry> entries, Set<String> selected) => {
-  for (final e in entries)
-    if (!selected.contains(e.path)) e.path,
-};
+      for (final e in entries)
+        if (!selected.contains(e.path)) e.path
+    };
 
-Future<({int bytes, int items})> measure(
-  List<Entry> entries, {
-  bool Function()? stop,
-}) async {
+Future<({int bytes, int items})> measure(List<Entry> entries,
+    {bool Function()? stop}) async {
   int bytes = 0, items = 0;
   for (final e in entries) {
     if (!e.folder) {
@@ -135,9 +123,8 @@ Future<({int bytes, int items})> measure(
       items++;
       continue;
     }
-    await for (final child in Directory(
-      e.path,
-    ).list(recursive: true, followLinks: false)) {
+    await for (final child
+        in Directory(e.path).list(recursive: true, followLinks: false)) {
       if (stop?.call() == true) throw const FileSystemException('Cancelled');
       if (child is File) bytes += await child.length();
       if (child is! Link) items++;
@@ -161,26 +148,22 @@ class Library {
         in prefs.getStringList('workspace.favorites') ?? <String>[]) {
       final data = jsonDecode(raw) as List;
       list.add(
-        Bookmark(data[0] as String, data[1] as String, pin: data[2] as bool),
-      );
+          Bookmark(data[0] as String, data[1] as String, pin: data[2] as bool));
     }
-    return list..sort(
-      (a, b) => a.pin == b.pin
+    return list
+      ..sort((a, b) => a.pin == b.pin
           ? a.label.compareTo(b.label)
           : a.pin
-          ? -1
-          : 1,
-    );
+              ? -1
+              : 1);
   }
 
   Future<void> save(Bookmark item, {bool remove = false}) async {
     final updated = favorites
       ..removeWhere((e) => OperationPathUtils.samePath(e.path, item.path));
     if (!remove) updated.add(item);
-    if (!await prefs.setStringList(
-      'workspace.favorites',
-      updated.map((e) => jsonEncode([e.path, e.label, e.pin])).toList(),
-    ))
+    if (!await prefs.setStringList('workspace.favorites',
+        updated.map((e) => jsonEncode([e.path, e.label, e.pin])).toList()))
       throw StateError('Could not save favorites');
   }
 }
@@ -194,9 +177,7 @@ class TrashRecord {
   String get key => 'trash.v1.$slot';
   Future<void> persist(SharedPreferences prefs) async {
     if (!await prefs.setString(
-      key,
-      jsonEncode([original, date.toIso8601String()]),
-    ))
+        key, jsonEncode([original, date.toIso8601String()])))
       throw StateError('Trash metadata unavailable');
   }
 
@@ -208,13 +189,9 @@ class TrashRecord {
       final source = data.first as String;
       if (!OperationPathUtils.basename(slot).startsWith('.sv-trash-') ||
           !OperationPathUtils.samePath(
-            Directory(slot).parent.path,
-            File(source).parent.path,
-          ))
-        continue;
-      records.add(
-        TrashRecord(source, slot, DateTime.parse(data.last as String)),
-      );
+              Directory(slot).parent.path, File(source).parent.path)) continue;
+      records
+          .add(TrashRecord(source, slot, DateTime.parse(data.last as String)));
     }
     return records;
   }

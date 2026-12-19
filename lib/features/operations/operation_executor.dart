@@ -1,9 +1,13 @@
 import 'operation_controller.dart';
 import 'operation_models.dart';
 
-typedef OperationProgressCallback = void Function(OperationProgress progress);
+typedef OperationProgressCallback = void Function(
+  OperationProgress progress,
+);
 
-typedef OperationConflictCallback = void Function(OperationConflict conflict);
+typedef OperationConflictCallback = void Function(
+  OperationConflict conflict,
+);
 
 abstract class OperationExecutor {
   OperationBackend get backend;
@@ -12,9 +16,13 @@ abstract class OperationExecutor {
     return request.backend == backend;
   }
 
-  OperationCapabilities capabilitiesFor(OperationRequest request);
+  OperationCapabilities capabilitiesFor(
+    OperationRequest request,
+  );
 
-  Future<void> validate(OperationRequest request);
+  Future<void> validate(
+    OperationRequest request,
+  );
 
   Future<OperationResult> execute({
     required OperationRequest request,
@@ -71,8 +79,7 @@ class OperationExecutionContext {
     double bytesPerSecond = 0,
     String? currentItem,
   }) {
-    final safeSpeed =
-        bytesPerSecond.isFinite &&
+    final safeSpeed = bytesPerSecond.isFinite &&
             bytesPerSecond > 0 &&
             !controller.isPaused &&
             !controller.isCancelled
@@ -174,7 +181,9 @@ class OperationExecutorRegistry {
     return executor != null && executor.supports(request);
   }
 
-  OperationExecutor executorFor(OperationRequest request) {
+  OperationExecutor executorFor(
+    OperationRequest request,
+  ) {
     final executor = _executors[request.backend];
 
     if (executor == null) {
@@ -201,7 +210,9 @@ class OperationExecutorRegistry {
 class OperationValidationException implements Exception {
   final String message;
 
-  const OperationValidationException(this.message);
+  const OperationValidationException(
+    this.message,
+  );
 
   @override
   String toString() => message;
