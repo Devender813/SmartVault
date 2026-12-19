@@ -14,9 +14,7 @@ class AndroidStoragePermission {
     if (!isAndroid) return false;
 
     try {
-      final result = await _channel.invokeMethod<bool>(
-        'hasAllFilesAccess',
-      );
+      final result = await _channel.invokeMethod<bool>('hasAllFilesAccess');
 
       return result ?? false;
     } on PlatformException {

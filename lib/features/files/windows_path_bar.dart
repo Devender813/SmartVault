@@ -33,12 +33,7 @@ class WindowsPathBar extends StatelessWidget {
             : '$currentPath${Platform.pathSeparator}${parts[i]}';
       }
 
-      segments.add(
-        _PathSegment(
-          label: parts[i],
-          path: currentPath,
-        ),
-      );
+      segments.add(_PathSegment(label: parts[i], path: currentPath));
     }
 
     return segments;
@@ -55,16 +50,11 @@ class WindowsPathBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 11,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.06),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -120,8 +110,5 @@ class _PathSegment {
   final String label;
   final String path;
 
-  const _PathSegment({
-    required this.label,
-    required this.path,
-  });
+  const _PathSegment({required this.label, required this.path});
 }

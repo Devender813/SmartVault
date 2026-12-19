@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../files/android_storage_stats_service.dart';
 import '../operations/operation_manager.dart';
 import '../search/search_engine.dart';
@@ -67,20 +69,25 @@ class DropSession extends ChangeNotifier {
       }
       if (await platformDrop.invokeMethod<bool>('dropNearby') != true)
         throw const FormatException(
-            'Allow Nearby devices or use your phone hotspot in Settings.');
+          'Allow Nearby devices or use your phone hotspot in Settings.',
+        );
       final prior = await NetworkInterface.list(type: InternetAddressType.IPv4);
       if (disposed || generation != request) return;
-      final previous =
-          prior.expand((i) => i.addresses).map((a) => a.address).toSet();
-      final details =
-          await platformDrop.invokeMapMethod<String, String>('dropHotspot');
+      final previous = prior
+          .expand((i) => i.addresses)
+          .map((a) => a.address)
+          .toSet();
+      final details = await platformDrop.invokeMapMethod<String, String>(
+        'dropHotspot',
+      );
       if (disposed || generation != request) {
         await stopHotspot();
         return;
       }
       if (details == null)
         throw const FormatException(
-            'Hotspot unavailable. Try your phone hotspot in Settings.');
+          'Hotspot unavailable. Try your phone hotspot in Settings.',
+        );
       hotspotName = details['name'];
       hotspotPassword = details['password'];
       changed();
@@ -159,57 +166,67 @@ class DropSession extends ChangeNotifier {
       if (Platform.isAndroid &&
           await platformDrop.invokeMethod<bool>('dropNetwork') != true)
         throw const FormatException('Allow local network access and retry');
-      final interfaces =
-          (await NetworkInterface.list(type: InternetAddressType.IPv4))
-              .toList();
+      final interfaces = (await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+      )).toList();
       if (g != generation) return;
-      interfaces
-          .sort((a, b) => adapterRank(a.name).compareTo(adapterRank(b.name)));
+      interfaces.sort(
+        (a, b) => adapterRank(a.name).compareTo(adapterRank(b.name)),
+      );
       addresses
         ..clear()
-        ..addAll(interfaces
-            .expand((e) => e.addresses)
-            .map((a) => a.address)
-            .where(privateAddress)
-            .toSet());
-      requireDrop(addresses.isNotEmpty,
-          'Connect to a private Wi-Fi or Ethernet network');
+        ..addAll(
+          interfaces
+              .expand((e) => e.addresses)
+              .map((a) => a.address)
+              .where(privateAddress)
+              .toSet(),
+        );
+      requireDrop(
+        addresses.isNotEmpty,
+        'Connect to a private Wi-Fi or Ethernet network',
+      );
       if (!addresses.contains(preferred)) preferred = null;
       if (!addresses.contains(local)) local = addresses.first;
       if (preferred == null && hotspotName == null) local = addresses.first;
       try {
         final socket = await RawDatagramSocket.bind(
-            InternetAddress.anyIPv4, dropPort,
-            reuseAddress: false);
+          InternetAddress.anyIPv4,
+          dropPort,
+          reuseAddress: false,
+        );
         if (g != generation) {
           socket.close();
           return;
         }
         udp = socket;
-        socket.listen((event) {
-          if (event != RawSocketEvent.read || g != generation) return;
-          final d = socket.receive();
-          if (d != null && !addresses.contains(d.address.address)) {
-            final now = DateTime.now();
-            if (visible &&
-                (routeFor(addresses, d.address.address) ?? local) == local &&
-                d.port == dropPort &&
-                privateAddress(d.address.address) &&
-                d.data.length == query.length &&
-                String.fromCharCodes(d.data) == query &&
-                now.difference(lastReply).inMilliseconds > 350) {
-              lastReply = now;
-              try {
-                socket.send(packet(), d.address, d.port);
-              } catch (_) {}
-            } else {
-              nearby.ingest(d.address.address, d.data, now);
+        socket.listen(
+          (event) {
+            if (event != RawSocketEvent.read || g != generation) return;
+            final d = socket.receive();
+            if (d != null && !addresses.contains(d.address.address)) {
+              final now = DateTime.now();
+              if (visible &&
+                  (routeFor(addresses, d.address.address) ?? local) == local &&
+                  d.port == dropPort &&
+                  privateAddress(d.address.address) &&
+                  d.data.length == query.length &&
+                  String.fromCharCodes(d.data) == query &&
+                  now.difference(lastReply).inMilliseconds > 350) {
+                lastReply = now;
+                try {
+                  socket.send(packet(), d.address, d.port);
+                } catch (_) {}
+              } else {
+                nearby.ingest(d.address.address, d.data, now);
+              }
             }
-          }
-        }, onError: (_) {
-          hint = 'Discovery unavailable. Use the other device’s IP.';
-          changed();
-        });
+          },
+          onError: (_) {
+            hint = 'Discovery unavailable. Use the other device’s IP.';
+            changed();
+          },
+        );
       } catch (_) {
         hint = 'Discovery unavailable. Use the other device’s IP.';
       }
@@ -244,8 +261,9 @@ class DropSession extends ChangeNotifier {
         say('Android stopped the hotspot. Start it again.');
         return;
       }
-      final interfaces =
-          await NetworkInterface.list(type: InternetAddressType.IPv4);
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+      );
       if (g == generation &&
           !interfaces
               .expand((e) => e.addresses)
@@ -263,14 +281,16 @@ class DropSession extends ChangeNotifier {
 
   DateTime lastReply = DateTime.fromMillisecondsSinceEpoch(0);
   static const query = 'sv.drop.2?';
-  List<int> packet() => utf8.encode(jsonEncode({
-        'app': 'sv.drop.2',
-        'pin': pin,
-        'sharing': sharing,
-        'name': alias,
-        'os': Platform.isAndroid ? 'Android' : 'Windows',
-        'busy': busy
-      }));
+  List<int> packet() => utf8.encode(
+    jsonEncode({
+      'app': 'sv.drop.2',
+      'pin': pin,
+      'sharing': sharing,
+      'name': alias,
+      'os': Platform.isAndroid ? 'Android' : 'Windows',
+      'busy': busy,
+    }),
+  );
   void advertise() {
     if (!visible || beacon == null) return;
     try {
@@ -325,42 +345,52 @@ class DropSession extends ChangeNotifier {
       final id = await Isolate.run(makeIdentity);
       if (g != generation) return;
       final ctx = tlsContext(id);
-      final s = await ServerSocket.bind(InternetAddress(local!), dropPort,
-          backlog: 3);
+      final s = await ServerSocket.bind(
+        InternetAddress(local!),
+        dropPort,
+        backlog: 3,
+      );
       if (g != generation) {
         await s.close();
         return;
       }
       server = s;
       pin = id.pin;
-      s.listen((client) {
-        final address = client.remoteAddress.address;
-        if (server != s ||
-            busy ||
-            starting ||
-            !privateAddress(address) ||
-            addresses.contains(address) ||
-            !available() ||
-            !admit()) {
-          client.destroy();
-          return;
-        }
-        final list = shared;
-        final key = pin;
-        peerPlatform = '';
-        lastPull = false;
-        unawaited(run(address, list.isEmpty, (t) async {
-          t.attach(client);
-          final secure = await SecureSocket.secureServer(client, ctx)
-              .timeout(const Duration(seconds: 10));
-          await exchange(Wire(secure, t), key, true, list);
-        }));
-      }, onError: (_) {
-        if (server == s) {
-          hide();
-          say('Disconnected. Enable receiving again.');
-        }
-      });
+      s.listen(
+        (client) {
+          final address = client.remoteAddress.address;
+          if (server != s ||
+              busy ||
+              starting ||
+              !privateAddress(address) ||
+              addresses.contains(address) ||
+              !available() ||
+              !admit()) {
+            client.destroy();
+            return;
+          }
+          final list = shared;
+          final key = pin;
+          peerPlatform = '';
+          lastPull = false;
+          unawaited(
+            run(address, list.isEmpty, (t) async {
+              t.attach(client);
+              final secure = await SecureSocket.secureServer(
+                client,
+                ctx,
+              ).timeout(const Duration(seconds: 10));
+              await exchange(Wire(secure, t), key, true, list);
+            }),
+          );
+        },
+        onError: (_) {
+          if (server == s) {
+            hide();
+            say('Disconnected. Enable receiving again.');
+          }
+        },
+      );
       try {
         final b = await RawDatagramSocket.bind(InternetAddress(local!), 0);
         if (g != generation || server != s) {
@@ -369,19 +399,24 @@ class DropSession extends ChangeNotifier {
         }
         beacon = b;
         b.broadcastEnabled = true;
-        b.listen((_) {
-          b.receive();
-        }, onError: (_) {
-          hint = 'Use manual IP';
-        });
+        b.listen(
+          (_) {
+            b.receive();
+          },
+          onError: (_) {
+            hint = 'Use manual IP';
+          },
+        );
         advertise();
       } catch (_) {
         hint = 'Broadcast unavailable. Use manual IP.';
       }
       if (g == generation)
-        say(sharing
-            ? 'Ready · tap this device on the receiver'
-            : 'Ready to receive');
+        say(
+          sharing
+              ? 'Ready · tap this device on the receiver'
+              : 'Ready to receive',
+        );
     } catch (e) {
       if (g == generation) {
         hide();
@@ -473,7 +508,10 @@ class DropSession extends ChangeNotifier {
   }
 
   Future<void> run(
-      String ip, bool inbound, Future<void> Function(DropCancel) action) async {
+    String ip,
+    bool inbound,
+    Future<void> Function(DropCancel) action,
+  ) async {
     if (busy) return;
     final t = DropCancel();
     token = t;
@@ -508,15 +546,21 @@ class DropSession extends ChangeNotifier {
       code = '';
       prompt = '';
       if (!inbound || offer.isNotEmpty) {
-        history.insert(0,
-            '${DateTime.now().toLocal().toString().split(".").first} · ${inbound ? "From" : "To"} $ip\n$status · $done bytes${output == null ? "" : "\n$output"}');
+        history.insert(
+          0,
+          '${DateTime.now().toLocal().toString().split(".").first} · ${inbound ? "From" : "To"} $ip\n$status · $done bytes${output == null ? "" : "\n$output"}',
+        );
         if (history.length > 50) history.removeLast();
         prefs?.setStringList(historyKey, List.of(history));
         if (Platform.isAndroid && !disposed)
-          unawaited(platformDrop
-              .invokeMethod<void>('dropNotice',
-                  complete ? 'Transfer complete' : 'Transfer stopped')
-              .catchError((Object _) {}));
+          unawaited(
+            platformDrop
+                .invokeMethod<void>(
+                  'dropNotice',
+                  complete ? 'Transfer complete' : 'Transfer stopped',
+                )
+                .catchError((Object _) {}),
+          );
       }
       offer = [];
       advertise();
@@ -524,8 +568,12 @@ class DropSession extends ChangeNotifier {
     }
   }
 
-  Future<void> connect(String ip, List<String> paths,
-      {bool pull = false, Peer? device}) async {
+  Future<void> connect(
+    String ip,
+    List<String> paths, {
+    bool pull = false,
+    Peer? device,
+  }) async {
     if (busy || starting || disposed) return;
     if (!enabled) await network();
     if (!enabled || busy || disposed) return;
@@ -572,46 +620,61 @@ class DropSession extends ChangeNotifier {
         if (key.isEmpty) throw const FormatException('Cancelled');
       }
       requireDrop(
-          RegExp(r'^[0-9a-f]{24}$').hasMatch(key), 'Invalid device key');
+        RegExp(r'^[0-9a-f]{24}$').hasMatch(key),
+        'Invalid device key',
+      );
       t.check();
       final source = preferred ?? routeFor(addresses, ip);
-      final raw = await Socket.connect(InternetAddress(ip), dropPort,
-          sourceAddress: source == null ? null : InternetAddress(source),
-          timeout: const Duration(seconds: 10));
+      final raw = await Socket.connect(
+        InternetAddress(ip),
+        dropPort,
+        sourceAddress: source == null ? null : InternetAddress(source),
+        timeout: const Duration(seconds: 10),
+      );
       t.attach(raw);
-      final secure = await SecureSocket.secure(raw,
-              host: ip,
-              context: SecurityContext(withTrustedRoots: false),
-              onBadCertificate: (c) => matchesPin(key, c.der))
-          .timeout(const Duration(seconds: 10));
+      final secure = await SecureSocket.secure(
+        raw,
+        host: ip,
+        context: SecurityContext(withTrustedRoots: false),
+        onBadCertificate: (c) => matchesPin(key, c.der),
+      ).timeout(const Duration(seconds: 10));
       t.attach(secure);
       requireDrop(
-          secure.peerCertificate != null &&
-              matchesPin(key, secure.peerCertificate!.der),
-          'Device key changed. Refresh nearby devices.');
+        secure.peerCertificate != null &&
+            matchesPin(key, secure.peerCertificate!.der),
+        'Device key changed. Refresh nearby devices.',
+      );
       await exchange(Wire(secure, t), key, false, files);
     });
   }
 
   Future<void> exchange(
-      Wire wire, String fingerprint, bool host, List<DropItem> files) async {
+    Wire wire,
+    String fingerprint,
+    bool host,
+    List<DropItem> files,
+  ) async {
     final t = wire.cancel;
     try {
       final os = Platform.isAndroid ? 'Android' : 'Windows';
       String digits;
       if (host) {
-        final hello =
-            await wire.expect('sv-drop-2').timeout(const Duration(seconds: 10));
+        final hello = await wire
+            .expect('sv-drop-2')
+            .timeout(const Duration(seconds: 10));
         requireDrop(
-            hello is List &&
-                hello.length == 3 &&
-                hello[0] == !receiving &&
-                ['Windows', 'Android'].contains(hello[1]) &&
-                hello[2] is String,
-            'Incompatible transfer. Update both devices.');
+          hello is List &&
+              hello.length == 3 &&
+              hello[0] == !receiving &&
+              ['Windows', 'Android'].contains(hello[1]) &&
+              hello[2] is String,
+          'Incompatible transfer. Update both devices.',
+        );
         digits = hello[2] as String;
         requireDrop(
-            RegExp(r'^\d{8}$').hasMatch(digits), 'Invalid pairing code');
+          RegExp(r'^\d{8}$').hasMatch(digits),
+          'Invalid pairing code',
+        );
         peerPlatform = hello[1] as String;
         await wire.send('device', os);
       } else {
@@ -642,15 +705,19 @@ class DropSession extends ChangeNotifier {
         AndroidStorageStats? stats;
         try {
           stats = await AndroidStorageStatsService.getStats();
-        } catch (_) {/* Other Windows volumes rely on write errors. */}
+        } catch (_) {
+          /* Other Windows volumes rely on write errors. */
+        }
         if (stats != null &&
             (Platform.isAndroid ||
                 stats.volume != null &&
-                    folder!
-                        .toLowerCase()
-                        .startsWith(stats.volume!.toLowerCase()))) {
-          requireDrop(stats.availableBytes > total + 1048576,
-              'Insufficient free space');
+                    folder!.toLowerCase().startsWith(
+                      stats.volume!.toLowerCase(),
+                    ))) {
+          requireDrop(
+            stats.availableBytes > total + 1048576,
+            'Insufficient free space',
+          );
         }
         say('Review incoming transfer');
         if (await ask('accept') != 'yes') {
@@ -659,11 +726,16 @@ class DropSession extends ChangeNotifier {
         }
         requireDrop(available(), 'Finish Operations before receiving');
         begin('Receiving');
-        output =
-            await receiveFiles(offer, folder!, wire, update, committing: () {
-          committing = true;
-          say('Saving verified files');
-        });
+        output = await receiveFiles(
+          offer,
+          folder!,
+          wire,
+          update,
+          committing: () {
+            committing = true;
+            say('Saving verified files');
+          },
+        );
         try {
           await wire.send('complete');
         } catch (_) {

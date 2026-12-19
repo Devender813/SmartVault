@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+
 import 'package:basic_utils/basic_utils.dart' as x;
 import 'package:crypto/crypto.dart';
 
@@ -26,7 +27,8 @@ bool privateAddress(String host) {
 int adapterRank(String name) {
   final n = name.toLowerCase();
   if (RegExp(r'vpn|virtual|vmware|wsl|vbox|vethernet|^tun|^rmnet|^ccmni|^pdp')
-      .hasMatch(n)) return 3;
+      .hasMatch(n))
+    return 3;
   if (RegExp(r'^ap\d|^swlan|^softap|^wlan|wi-?fi|wireless').hasMatch(n))
     return 0;
   return 1;
@@ -35,10 +37,12 @@ int adapterRank(String name) {
 String? routeFor(Iterable<String> local, String peer) {
   if (!privateAddress(peer)) return null;
   final matches = local
-      .where((a) =>
-          privateAddress(a) &&
-          a.substring(0, a.lastIndexOf('.')) ==
-              peer.substring(0, peer.lastIndexOf('.')))
+      .where(
+        (a) =>
+            privateAddress(a) &&
+            a.substring(0, a.lastIndexOf('.')) ==
+                peer.substring(0, peer.lastIndexOf('.')),
+      )
       .toList();
   return matches.length == 1 ? matches.single : null;
 }
@@ -53,8 +57,15 @@ class Peer {
   final DateTime seen;
   final bool busy, sharing;
   final String pin;
-  const Peer(this.ip, this.name, this.platform, this.seen, this.busy,
-      this.sharing, this.pin);
+  const Peer(
+    this.ip,
+    this.name,
+    this.platform,
+    this.seen,
+    this.busy,
+    this.sharing,
+    this.pin,
+  );
 }
 
 class Nearby {
@@ -69,14 +80,23 @@ class Nearby {
           m['pin'] is! String ||
           !RegExp(r'^[a-f0-9]{24}$').hasMatch(m['pin']) ||
           !['Android', 'Windows'].contains(m['os']) ||
-          m['busy'] is! bool) return false;
+          m['busy'] is! bool)
+        return false;
       final name = m['name'] as String;
       if (name.isEmpty ||
           name.length > 36 ||
           cleanName(name) != name ||
-          peers.length >= 64 && !peers.containsKey(ip)) return false;
-      peers[ip] =
-          Peer(ip, name, m['os'], now, m['busy'], m['sharing'], m['pin']);
+          peers.length >= 64 && !peers.containsKey(ip))
+        return false;
+      peers[ip] = Peer(
+        ip,
+        name,
+        m['os'],
+        now,
+        m['busy'],
+        m['sharing'],
+        m['pin'],
+      );
       return true;
     } catch (_) {
       return false;
@@ -93,8 +113,10 @@ bool matchesPin(String typed, List<int> der) =>
 String pairingCode() =>
     Random.secure().nextInt(100000000).toString().padLeft(8, '0');
 void verifyCode(String actual, String expected) {
-  requireDrop(RegExp(r'^\d{8}$').hasMatch(expected) && actual == expected,
-      'Pairing rejected');
+  requireDrop(
+    RegExp(r'^\d{8}$').hasMatch(expected) && actual == expected,
+    'Pairing rejected',
+  );
 }
 
 typedef Identity = ({String key, String cert, String pin});
@@ -102,14 +124,18 @@ Identity makeIdentity() {
   final pair = x.CryptoUtils.generateRSAKeyPair(keySize: 2048);
   final key = pair.privateKey as x.RSAPrivateKey;
   final csr = x.X509Utils.generateRsaCsrPem(
-      {'CN': 'SmartVault Drop'}, key, pair.publicKey as x.RSAPublicKey);
+    {'CN': 'SmartVault Drop'},
+    key,
+    pair.publicKey as x.RSAPublicKey,
+  );
   final cert = x.X509Utils.generateSelfSignedCertificate(key, csr, 1);
-  final der =
-      base64Decode(cert.split('-----')[2].replaceAll(RegExp(r'\s'), ''));
+  final der = base64Decode(
+    cert.split('-----')[2].replaceAll(RegExp(r'\s'), ''),
+  );
   return (
     key: x.CryptoUtils.encodeRSAPrivateKeyToPem(key),
     cert: cert,
-    pin: pinFor(der)
+    pin: pinFor(der),
   );
 }
 
@@ -205,15 +231,17 @@ class Wire {
       (bytes.length >> 16) & 255,
       (bytes.length >> 8) & 255,
       bytes.length & 255,
-      ...bytes
+      ...bytes,
     ]);
   }
 
   Future<dynamic> expect(String type) => _readMessage(type).timeout(idle);
   Future<dynamic> _readMessage(String type) async {
     final n = ByteData.sublistView(await read(4)).getUint32(0);
-    requireDrop(n > 0 && n <= (type == "offer" ? controlLimit : 256),
-        "Invalid control message length");
+    requireDrop(
+      n > 0 && n <= (type == "offer" ? controlLimit : 256),
+      "Invalid control message length",
+    );
     final msg = jsonDecode(utf8.decode(await read(n)));
     requireDrop(msg is List && msg.length == 2, 'Invalid request');
     if (msg[0] == 'decline') throw const FormatException('Declined');

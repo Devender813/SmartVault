@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as im;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
+
 import '../studio/formats.dart';
 import '../studio/office.dart';
 import '../studio/document_job.dart';
@@ -36,15 +38,26 @@ Future<Source> inspectSource(String path) async {
       .openRead(0, math.min(e.size, 4096))
       .fold<BytesBuilder>(BytesBuilder(), (b, v) => b..add(v));
   final hint = extension(path), kind = identify(prefix.takeBytes(), hint);
-  if (!{...pictures, ...texts, ...movies, ...sounds, 'docx', 'pptx', 'pdf'}
-      .contains(hint)) throw const FormatException('Unsupported file type.');
+  if (!{
+    ...pictures,
+    ...texts,
+    ...movies,
+    ...sounds,
+    'docx',
+    'pptx',
+    'pdf',
+  }.contains(hint))
+    throw const FormatException('Unsupported file type.');
   if (hint != kind)
     throw FormatException('File extension .$hint disagrees with $kind data.');
   if (pictures.contains(kind)) return Isolate.run(() => pictureInfo(e, kind));
   if (texts.contains(kind)) {
     await readText(path);
-    return Source(e, kind, {'pdf', 'docx', if (kind == 'md') 'txt'},
-        details: 'UTF-8');
+    return Source(e, kind, {
+      'pdf',
+      'docx',
+      if (kind == 'md') 'txt',
+    }, details: 'UTF-8');
   }
   if (kind == 'docx' || kind == 'pptx') {
     if (e.size > 24 * 1048576)
@@ -55,8 +68,13 @@ Future<Source> inspectSource(String path) async {
   if (kind == 'pdf') {
     final doc = await _open(path);
     try {
-      return Source(e, kind, {'png', 'jpg', 'txt'},
-          frames: doc.pages.length, details: '${doc.pages.length} pages');
+      return Source(
+        e,
+        kind,
+        {'png', 'jpg', 'txt'},
+        frames: doc.pages.length,
+        details: '${doc.pages.length} pages',
+      );
     } finally {
       await doc.dispose();
     }
@@ -72,7 +90,8 @@ Future<PdfDocument> _open(String path) async {
   if (doc.isEncrypted || doc.pages.isEmpty || doc.pages.length > 1000) {
     await doc.dispose();
     throw const FormatException(
-        'Choose an unprotected PDF with 1–1,000 pages.');
+      'Choose an unprotected PDF with 1–1,000 pages.',
+    );
   }
   return doc;
 }
@@ -90,24 +109,38 @@ const Layout paper = (
   color: 'Black',
   align: 'Left',
   numbers: true,
-  font: 'Noto Sans'
+  font: 'Noto Sans',
 );
 Future<Uint8List> _createPdf(String text, String? photo, ByteData font) =>
-    Isolate.run(() => composePdf(paper, '', photo == null ? text : null,
-        photo == null ? [] : [(path: photo, turns: 0, square: false)], font));
+    Isolate.run(
+      () => composePdf(
+        paper,
+        '',
+        photo == null ? text : null,
+        photo == null ? [] : [(path: photo, turns: 0, square: false)],
+        font,
+      ),
+    );
 Future<Uint8List> _encodePage(Uint8List bytes, int w, int h, Settings opts) =>
-    Isolate.run(() => encodePicture(
+    Isolate.run(
+      () => encodePicture(
         im.Image.fromBytes(
-            width: w,
-            height: h,
-            bytes: bytes.buffer,
-            bytesOffset: bytes.offsetInBytes,
-            numChannels: 4,
-            order: im.ChannelOrder.bgra),
-        opts));
+          width: w,
+          height: h,
+          bytes: bytes.buffer,
+          bytesOffset: bytes.offsetInBytes,
+          numChannels: 4,
+          order: im.ChannelOrder.bgra,
+        ),
+        opts,
+      ),
+    );
 
-Future<Uint8List> convertDocument(Conversion job,
-    OperationController controller, void Function(String) tell) async {
+Future<Uint8List> convertDocument(
+  Conversion job,
+  OperationController controller,
+  void Function(String) tell,
+) async {
   final s = job.source, o = job.options;
   String text = '';
   if (s.format == 'pdf') {
@@ -120,13 +153,18 @@ Future<Uint8List> convertDocument(Conversion job,
         if (w < 1 || h < 1 || w * h > 12000000 || w > 16384 || h > 16384)
           throw const FormatException('Page too large. Reduce DPI.');
         final bitmap = await p.render(
-            fullWidth: w.toDouble(),
-            fullHeight: h.toDouble(),
-            backgroundColor: 0xffffffff);
+          fullWidth: w.toDouble(),
+          fullHeight: h.toDouble(),
+          backgroundColor: 0xffffffff,
+        );
         if (bitmap == null) throw const FormatException('Cannot render page.');
         try {
-          return await _encodePage(Uint8List.fromList(bitmap.pixels),
-              bitmap.width, bitmap.height, o);
+          return await _encodePage(
+            Uint8List.fromList(bitmap.pixels),
+            bitmap.width,
+            bitmap.height,
+            o,
+          );
         } finally {
           bitmap.dispose();
         }
@@ -148,10 +186,15 @@ Future<Uint8List> convertDocument(Conversion job,
     text = await readText(s.path);
   } else if (!s.image) {
     final view = await readOffice(s.path, s.format);
-    text = view.blocks
-            ?.map((b) => [b['title'], b['text'], b['right']]
-                .whereType<String>()
-                .join('\n'))
+    text =
+        view.blocks
+            ?.map(
+              (b) => [
+                b['title'],
+                b['text'],
+                b['right'],
+              ].whereType<String>().join('\n'),
+            )
             .join('\n\n') ??
         view.text;
   }
@@ -167,11 +210,14 @@ Future<Uint8List> convertDocument(Conversion job,
     if (text.length > 30000)
       throw const FormatException('Use up to 30,000 characters.');
     return createOffice('docx', [
-      {'text': text}
+      {'text': text},
     ]);
   }
-  return _createPdf(text, s.image ? s.path : null,
-      await rootBundle.load('assets/studio/NotoSans-Regular.ttf'));
+  return _createPdf(
+    text,
+    s.image ? s.path : null,
+    await rootBundle.load('assets/studio/NotoSans-Regular.ttf'),
+  );
 }
 
 class ConversionTask implements ConversionWork {
@@ -191,8 +237,11 @@ class ConversionTask implements ConversionWork {
   }
 
   @override
-  Future<void> write(File file, OperationController controller,
-      void Function(String) progress) async {
+  Future<void> write(
+    File file,
+    OperationController controller,
+    void Function(String) progress,
+  ) async {
     Future<void> checkStaging() async {
       await CPath.ensureSafeEntity(file.path, localBackend);
       if (await file.length() != 0)

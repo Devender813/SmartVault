@@ -25,12 +25,11 @@ class AndroidStorageSearchService {
       return [];
     }
 
-    final safeLimit =
-        resultLimit > maximumResultLimit ? maximumResultLimit : resultLimit;
+    final safeLimit = resultLimit > maximumResultLimit
+        ? maximumResultLimit
+        : resultLimit;
 
-    final root = _normalize(
-      AndroidSharedStorageService.storageRoot,
-    );
+    final root = _normalize(AndroidSharedStorageService.storageRoot);
 
     final start = _normalize(startPath ?? root);
 
@@ -44,10 +43,7 @@ class AndroidStorageSearchService {
     final startDirectory = Directory(start);
 
     if (!await startDirectory.exists()) {
-      throw FileSystemException(
-        'Search location does not exist.',
-        start,
-      );
+      throw FileSystemException('Search location does not exist.', start);
     }
 
     final results = <AndroidStorageEntry>[];
@@ -64,9 +60,7 @@ class AndroidStorageSearchService {
       List<AndroidStorageEntry> entries;
 
       try {
-        entries = await AndroidSharedStorageService.listFolder(
-          currentPath,
-        );
+        entries = await AndroidSharedStorageService.listFolder(currentPath);
       } on FileSystemException {
         // Skip inaccessible folders.
         continue;
@@ -96,9 +90,7 @@ class AndroidStorageSearchService {
         return a.isDirectory ? -1 : 1;
       }
 
-      return a.name.toLowerCase().compareTo(
-            b.name.toLowerCase(),
-          );
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
 
     return results;
@@ -116,10 +108,7 @@ class AndroidStorageSearchService {
     var normalized = path.replaceAll('\\', '/');
 
     while (normalized.length > 1 && normalized.endsWith('/')) {
-      normalized = normalized.substring(
-        0,
-        normalized.length - 1,
-      );
+      normalized = normalized.substring(0, normalized.length - 1);
     }
 
     return normalized;

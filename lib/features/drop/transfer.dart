@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
+
 import '../workspace/library.dart';
 import '../search/search_engine.dart';
 import 'protocol.dart';
@@ -31,18 +33,20 @@ List<DropItem> parseOffer(Object? raw) {
         size = row[1] as int,
         parts = name.split('/');
     requireDrop(
-        name.length <= 1024 &&
-            parts.length <= 32 &&
-            size >= -1 &&
-            size <= maxBytes,
-        'Invalid path or file size');
+      name.length <= 1024 &&
+          parts.length <= 32 &&
+          size >= -1 &&
+          size <= maxBytes,
+      'Invalid path or file size',
+    );
     for (final p in parts) {
       requireDrop(
-          p.isNotEmpty &&
-              p.length <= 200 &&
-              !p.startsWith('.') &&
-              !RegExp(r'[\u007f-\u009f\u202a-\u202e\u2066-\u2069]').hasMatch(p),
-          'Unsafe or hidden name');
+        p.isNotEmpty &&
+            p.length <= 200 &&
+            !p.startsWith('.') &&
+            !RegExp(r'[\u007f-\u009f\u202a-\u202e\u2066-\u2069]').hasMatch(p),
+        'Unsafe or hidden name',
+      );
       try {
         PathGuard.validateName(p);
       } catch (_) {
@@ -52,8 +56,10 @@ List<DropItem> parseOffer(Object? raw) {
     final key = name.toLowerCase();
     requireDrop(!seen.containsKey(key), 'Duplicate file or folder name');
     if (parts.length > 1)
-      requireDrop(seen[name.substring(0, name.lastIndexOf('/'))] == true,
-          'Missing parent folder');
+      requireDrop(
+        seen[name.substring(0, name.lastIndexOf('/'))] == true,
+        'Missing parent folder',
+      );
     seen[key] = size == -1;
     if (size >= 0) sum += size;
     requireDrop(sum <= maxBytes, 'Transfer exceeds 64 GiB');
@@ -71,10 +77,11 @@ Future<Entry> readSource(String path) async {
     final file = File(path);
     final canonical = await file.resolveSymbolicLinks();
     requireDrop(
-        PathGuard.isInside(canonical, root) &&
-            await FileSystemEntity.type(path, followLinks: false) ==
-                FileSystemEntityType.file,
-        'Select a local file using the Android picker.');
+      PathGuard.isInside(canonical, root) &&
+          await FileSystemEntity.type(path, followLinks: false) ==
+              FileSystemEntityType.file,
+      'Select a local file using the Android picker.',
+    );
     return Entry.read(canonical);
   } else {
     requireDrop(!privatePath(path), 'Hidden or protected location');
@@ -84,21 +91,29 @@ Future<Entry> readSource(String path) async {
 }
 
 Future<List<DropItem>> prepareOffer(
-    List<String> paths, DropCancel cancel) async {
+  List<String> paths,
+  DropCancel cancel,
+) async {
   final result = <DropItem>[];
   Future<void> visit(String path, String relative, int depth) async {
     cancel.check();
-    requireDrop(depth <= 32 && result.length < maxEntries,
-        'Folder is too deep or contains too many items');
+    requireDrop(
+      depth <= 32 && result.length < maxEntries,
+      'Folder is too deep or contains too many items',
+    );
     final e = await readSource(path);
     result.add(DropItem(relative, e.folder ? -1 : e.size, e));
     if (e.folder) {
       await for (final child in Directory(path).list(followLinks: false)) {
         if (child is Link || privatePath(child.path))
           throw const FormatException(
-              'Remove links, private or hidden items from the selection');
-        await visit(child.path, '$relative/${PathGuard.basename(child.path)}',
-            depth + 1);
+            'Remove links, private or hidden items from the selection',
+          );
+        await visit(
+          child.path,
+          '$relative/${PathGuard.basename(child.path)}',
+          depth + 1,
+        );
       }
     }
   }
@@ -108,14 +123,17 @@ Future<List<DropItem>> prepareOffer(
   }
   final rows = result.map((v) => v.row).toList();
   parseOffer(rows);
-  requireDrop(utf8.encode(jsonEncode(rows)).length < controlLimit - 32,
-      'File list too large');
+  requireDrop(
+    utf8.encode(jsonEncode(rows)).length < controlLimit - 32,
+    'File list too large',
+  );
   return result;
 }
 
 void verifyHash(String actual, Object? expected) => requireDrop(
-    actual == expected && RegExp(r'^[a-f0-9]{64}$').hasMatch(actual),
-    'SHA-256 verification failed');
+  actual == expected && RegExp(r'^[a-f0-9]{64}$').hasMatch(actual),
+  'SHA-256 verification failed',
+);
 
 class _DigestSink implements Sink<Digest> {
   String? value;
@@ -142,18 +160,24 @@ class Inbox {
 
   Future<String> pathFor(DropItem item) async {
     final path = item.name.split('/').fold<String>(work.path, PathGuard.join);
-    requireDrop(!Platform.isWindows || path.length < 207,
-        'Choose a shorter receiving path');
+    requireDrop(
+      !Platform.isWindows || path.length < 207,
+      'Choose a shorter receiving path',
+    );
     await PathGuard.ensureDestination(File(path).parent.path, localBackend);
     requireDrop(
-        await FileSystemEntity.type(path, followLinks: false) ==
-            FileSystemEntityType.notFound,
-        'Filename conflict');
+      await FileSystemEntity.type(path, followLinks: false) ==
+          FileSystemEntityType.notFound,
+      'Filename conflict',
+    );
     return path;
   }
 
   Future<void> receive(
-      DropItem item, Wire wire, void Function(int) progress) async {
+    DropItem item,
+    Wire wire,
+    void Function(int) progress,
+  ) async {
     final path = await pathFor(item);
     if (item.folder) {
       dirs.add(await Directory(path).create());
@@ -186,22 +210,27 @@ class Inbox {
     verifyHash(files[path]!, await wire.expect('sha256'));
   }
 
-  Future<String> publish(DropCancel cancel,
-      {Wire? wire, void Function()? committing}) async {
+  Future<String> publish(
+    DropCancel cancel, {
+    Wire? wire,
+    void Function()? committing,
+  }) async {
     final watch = Stopwatch()..start();
     await PathGuard.ensureDestination(work.path, localBackend);
     for (final entry in files.entries) {
       cancel.check();
       await PathGuard.ensureSafeEntity(entry.key, localBackend);
       final digest = await sha256
-          .bind(File(entry.key).openRead().asyncMap((data) async {
-            cancel.check();
-            if (wire != null && watch.elapsed.inSeconds >= 8) {
-              await wire.send('verified', false);
-              watch.reset();
-            }
-            return data;
-          }))
+          .bind(
+            File(entry.key).openRead().asyncMap((data) async {
+              cancel.check();
+              if (wire != null && watch.elapsed.inSeconds >= 8) {
+                await wire.send('verified', false);
+                watch.reset();
+              }
+              return data;
+            }),
+          )
           .single;
       verifyHash(digest.toString(), entry.value);
     }
@@ -210,20 +239,24 @@ class Inbox {
       await PathGuard.ensureDestination(dir.path, localBackend);
       await for (final entity in dir.list(followLinks: false)) {
         cancel.check();
-        requireDrop(entity is! Link && known.remove(entity.path),
-            'Staging directory changed');
+        requireDrop(
+          entity is! Link && known.remove(entity.path),
+          'Staging directory changed',
+        );
       }
     }
     requireDrop(known.isEmpty, 'Missing received file');
     final random = Random.secure();
     final suffix = List.generate(
-            16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'))
-        .join();
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     final target = PathGuard.join(work.parent.path, 'SmartVault Drop $suffix');
     requireDrop(
-        await FileSystemEntity.type(target, followLinks: false) ==
-            FileSystemEntityType.notFound,
-        'Receiving folder conflict');
+      await FileSystemEntity.type(target, followLinks: false) ==
+          FileSystemEntityType.notFound,
+      'Receiving folder conflict',
+    );
     cancel.check();
     if (wire != null) {
       await wire.send('verified', true);
@@ -233,9 +266,10 @@ class Inbox {
     }
     await PathGuard.ensureDestination(work.path, localBackend);
     requireDrop(
-        await FileSystemEntity.type(target, followLinks: false) ==
-            FileSystemEntityType.notFound,
-        'Receiving folder conflict');
+      await FileSystemEntity.type(target, followLinks: false) ==
+          FileSystemEntityType.notFound,
+      'Receiving folder conflict',
+    );
     return (await work.rename(target)).path;
   }
 
@@ -258,7 +292,10 @@ class Inbox {
 }
 
 Future<void> sendFiles(
-    List<DropItem> items, Wire wire, void Function(int) progress) async {
+  List<DropItem> items,
+  Wire wire,
+  void Function(int) progress,
+) async {
   for (final item in items) {
     wire.cancel.check();
     if (item.folder) continue;
@@ -266,8 +303,9 @@ Future<void> sendFiles(
     Future<void> check() async {
       final e = await readSource(source.path);
       requireDrop(
-          !e.folder && e.modified == source.modified && e.size == item.size,
-          'Source changed. Select again.');
+        !e.folder && e.modified == source.modified && e.size == item.size,
+        'Source changed. Select again.',
+      );
     }
 
     await check();
@@ -289,8 +327,12 @@ Future<void> sendFiles(
 }
 
 Future<String> receiveFiles(
-    List<DropItem> items, String folder, Wire wire, void Function(int) progress,
-    {void Function()? committing}) async {
+  List<DropItem> items,
+  String folder,
+  Wire wire,
+  void Function(int) progress, {
+  void Function()? committing,
+}) async {
   final box = await Inbox.create(folder);
   bool published = false;
   try {
@@ -301,8 +343,11 @@ Future<String> receiveFiles(
       if (!item.folder) await wire.send('stored');
     }
     await wire.expect('finish');
-    final result =
-        await box.publish(wire.cancel, wire: wire, committing: committing);
+    final result = await box.publish(
+      wire.cancel,
+      wire: wire,
+      committing: committing,
+    );
     published = true;
     return result;
   } finally {

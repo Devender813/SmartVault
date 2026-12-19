@@ -27,9 +27,7 @@ class AndroidBulkActionResult {
 class AndroidBulkFileActions {
   AndroidBulkFileActions._();
 
-  static Future<AndroidBulkActionResult> delete(
-    Iterable<String> paths,
-  ) async {
+  static Future<AndroidBulkActionResult> delete(Iterable<String> paths) async {
     return _run(paths, (path) async {
       await AndroidSharedStorageService.delete(path);
     });
@@ -40,10 +38,7 @@ class AndroidBulkFileActions {
     required String destinationFolderPath,
   }) async {
     return _run(paths, (path) async {
-      final type = await FileSystemEntity.type(
-        path,
-        followLinks: false,
-      );
+      final type = await FileSystemEntity.type(path, followLinks: false);
 
       if (type == FileSystemEntityType.link ||
           type == FileSystemEntityType.notFound) {
@@ -64,10 +59,7 @@ class AndroidBulkFileActions {
           destinationFolderPath: destinationFolderPath,
         );
       } else {
-        throw FileSystemException(
-          'Unsupported item type.',
-          path,
-        );
+        throw FileSystemException('Unsupported item type.', path);
       }
     });
   }
@@ -108,9 +100,7 @@ class AndroidBulkFileActions {
     );
   }
 
-  static List<String> _removeNestedSelections(
-    Iterable<String> paths,
-  ) {
+  static List<String> _removeNestedSelections(Iterable<String> paths) {
     final uniquePaths =
         paths.map(_normalize).where((path) => path.isNotEmpty).toSet().toList()
           ..sort((a, b) {
@@ -139,10 +129,7 @@ class AndroidBulkFileActions {
     var normalized = path.replaceAll('\\', '/');
 
     while (normalized.length > 1 && normalized.endsWith('/')) {
-      normalized = normalized.substring(
-        0,
-        normalized.length - 1,
-      );
+      normalized = normalized.substring(0, normalized.length - 1);
     }
 
     return normalized;

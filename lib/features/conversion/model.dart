@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import '../operations/operation_path_utils.dart';
 import '../workspace/library.dart';
 
@@ -15,7 +16,7 @@ const resolutions = {
   '1080p': 1920,
   '720p': 1280,
   '480p': 854,
-  'Thumbnail': 256
+  'Thumbnail': 256,
 };
 const aliases = {'jpeg': 'jpg', 'tif': 'tiff', 'markdown': 'md'};
 String extension(String path) {
@@ -70,12 +71,16 @@ class Source {
   final int width, height, frames;
   final Set<String> targets;
   final double seconds;
-  const Source(this.entry, this.format, this.targets,
-      {this.details = '',
-      this.width = 0,
-      this.height = 0,
-      this.frames = 1,
-      this.seconds = 0});
+  const Source(
+    this.entry,
+    this.format,
+    this.targets, {
+    this.details = '',
+    this.width = 0,
+    this.height = 0,
+    this.frames = 1,
+    this.seconds = 0,
+  });
   String get path => entry.path;
   String get name => entry.name;
   bool get image => pictures.contains(format);
@@ -86,7 +91,7 @@ class Source {
 class Settings {
   final Map<String, dynamic> values;
   Settings([Map<String, dynamic> options = const {}])
-      : values = Map.unmodifiable(options);
+    : values = Map.unmodifiable(options);
   String str(String key, [String fallback = '']) =>
       values[key] as String? ?? fallback;
   int integer(String key, [int fallback = 0]) =>
@@ -118,7 +123,8 @@ class Settings {
       if (flag('stretch')) {
         if (!flag('upscale') && (x > w || y > h))
           throw const FormatException(
-              'Enable enlargement or reduce the dimensions.');
+            'Enable enlargement or reduce the dimensions.',
+          );
         return (x, y);
       }
       ratio = math.min(x / w, y / h);
@@ -126,8 +132,9 @@ class Settings {
       ratio = integer('percent', 50) / 100;
     } else if (resolutions.containsKey(size)) {
       final longest = resolutions[size]!;
-      final shortest =
-          size == 'Thumbnail' ? longest : (longest * 9 / 16).round();
+      final shortest = size == 'Thumbnail'
+          ? longest
+          : (longest * 9 / 16).round();
       ratio = math.min(longest / math.max(w, h), shortest / math.min(w, h));
     } else if (size != 'Original') {
       throw const FormatException('Unknown size preset.');
@@ -154,12 +161,14 @@ class Settings {
       final (w, h) = dimensions(s.width, s.height);
       if (s.video && (w < 2 || h < 2))
         throw const FormatException(
-            'Video dimensions must be at least 2 pixels.');
+          'Video dimensions must be at least 2 pixels.',
+        );
       if (w * h > 16000000 || w > 16384 || h > 16384)
         throw const FormatException('Output exceeds 16 megapixels.');
       if (target == 'ico' && (w > 256 || h > 256))
         throw const FormatException(
-            'Choose Thumbnail for ICO (up to 256 pixels).');
+          'Choose Thumbnail for ICO (up to 256 pixels).',
+        );
     }
     if (s.format == 'pdf' || s.frames > 1) {
       if (integer('page', 1) < 1 || integer('page', 1) > s.frames)
@@ -173,8 +182,15 @@ class Settings {
         s.seconds > 0 && (start >= s.seconds || end > s.seconds + 0.01))
       throw const FormatException('Check trim points in seconds.');
     if (![0, 1, 2].contains(integer('channels')) ||
-        ![0, 8000, 16000, 22050, 32000, 44100, 48000]
-            .contains(integer('rate')) ||
+        ![
+          0,
+          8000,
+          16000,
+          22050,
+          32000,
+          44100,
+          48000,
+        ].contains(integer('rate')) ||
         ![64, 96, 128, 192, 256, 320].contains(integer('kbps', 128)) ||
         ![0, 24, 25, 30, 50, 60].contains(integer('fps')) ||
         integer('video', 3000) < 100 ||
@@ -212,6 +228,7 @@ class Conversion {
     if (CPath.samePath(output, source.path) ||
         extension(output) != options.target)
       throw const FormatException(
-          'Use a different output path with the correct extension.');
+        'Use a different output path with the correct extension.',
+      );
   }
 }

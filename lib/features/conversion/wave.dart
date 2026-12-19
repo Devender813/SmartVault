@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import '../operations/operation_controller.dart';
 import 'model.dart';
 
@@ -38,7 +39,8 @@ class Wave {
               fmt.getUint16(12, Endian.little) != 2 * channels ||
               fmt.getUint32(8, Endian.little) != rate * channels * 2)
             throw const FormatException(
-                'Requires 16-bit PCM WAV, mono or stereo.');
+              'Requires 16-bit PCM WAV, mono or stereo.',
+            );
         }
         if (tag == 'data' &&
             rate > 0 &&
@@ -74,16 +76,22 @@ Uint8List waveHeader(int rate, int channels, int frames) {
   return bytes;
 }
 
-Future<void> convertWave(Conversion job, File out,
-    OperationController controller, void Function(String) report) async {
+Future<void> convertWave(
+  Conversion job,
+  File out,
+  OperationController controller,
+  void Function(String) report,
+) async {
   final src = File(job.source.path), o = job.options;
   final info = await Wave.inspect(src);
-  final channels =
-      o.integer('channels') == 0 ? info.channels : o.integer('channels');
+  final channels = o.integer('channels') == 0
+      ? info.channels
+      : o.integer('channels');
   final rate = o.integer('rate') == 0 ? info.rate : o.integer('rate');
   final start = info.rate * o.start,
-      last =
-          o.end == 0 ? info.frames : math.min(info.frames, info.rate * o.end);
+      last = o.end == 0
+          ? info.frames
+          : math.min(info.frames, info.rate * o.end);
   final frames = (last - start) * rate ~/ info.rate;
   if (frames <= 0 || frames * channels * 2 > 2000000000)
     throw const FormatException('Invalid or oversized WAV result.');
@@ -97,11 +105,14 @@ Future<void> convertWave(Conversion job, File out,
         await controller.checkpoint();
         final n = math.min(4096, frames - base);
         final first = start + base * info.rate ~/ rate;
-        final end =
-            math.min(last, start + ((base + n) * info.rate ~/ rate) + 2);
+        final end = math.min(
+          last,
+          start + ((base + n) * info.rate ~/ rate) + 2,
+        );
         await input.setPosition(info.offset + first * info.channels * 2);
         final buf = ByteData.sublistView(
-            await input.read((end - first) * info.channels * 2));
+          await input.read((end - first) * info.channels * 2),
+        );
         final result = ByteData(n * channels * 2);
         int sample(int i, int c) =>
             buf.getInt16(((i - first) * info.channels + c) * 2, Endian.little);
@@ -115,8 +126,11 @@ Future<void> convertWave(Conversion job, File out,
             final value = channels == 1 && info.channels == 2
                 ? (read(0) + read(1)) / 2
                 : read(c % info.channels);
-            result.setInt16((i * channels + c) * 2,
-                value.round().clamp(-32768, 32767).toInt(), Endian.little);
+            result.setInt16(
+              (i * channels + c) * 2,
+              value.round().clamp(-32768, 32767).toInt(),
+              Endian.little,
+            );
           }
         }
         await dest.writeFrom(result.buffer.asUint8List());

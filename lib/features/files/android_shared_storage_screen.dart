@@ -1,12 +1,14 @@
 import '../studio/studio.dart' show studioSupports, openStudio;
 import '../archives/archive_ui.dart';
 import '../workspace/workspace.dart';
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
+
 import 'package:open_filex/open_filex.dart';
 
 import '../../main.dart';
@@ -26,19 +28,12 @@ import 'android_file_view_mode.dart';
 import 'android_folder_breadcrumbs.dart';
 import 'android_file_details_screen.dart';
 
-enum StorageSortMode {
-  name,
-  size,
-  modified,
-}
+enum StorageSortMode { name, size, modified }
 
 class AndroidSharedStorageScreen extends StatefulWidget {
   final String? initialPath;
 
-  const AndroidSharedStorageScreen({
-    super.key,
-    this.initialPath,
-  });
+  const AndroidSharedStorageScreen({super.key, this.initialPath});
 
   @override
   State<AndroidSharedStorageScreen> createState() =>
@@ -102,9 +97,7 @@ class _AndroidSharedStorageScreenState
         ? _normalizePath(initialPath)
         : _normalizePath(_root);
 
-    _selection.addListener(
-      _onSelectionChanged,
-    );
+    _selection.addListener(_onSelectionChanged);
 
     _loadFolder();
   }
@@ -119,9 +112,7 @@ class _AndroidSharedStorageScreenState
       return;
     }
 
-    _manager?.removeListener(
-      _onOperationsChanged,
-    );
+    _manager?.removeListener(_onOperationsChanged);
 
     _manager = manager;
 
@@ -129,14 +120,10 @@ class _AndroidSharedStorageScreenState
 
     if (manager != null) {
       for (final operation in manager.history) {
-        _observedTerminalOperations.add(
-          operation.request.id,
-        );
+        _observedTerminalOperations.add(operation.request.id);
       }
 
-      manager.addListener(
-        _onOperationsChanged,
-      );
+      manager.addListener(_onOperationsChanged);
     }
   }
 
@@ -147,13 +134,9 @@ class _AndroidSharedStorageScreenState
 
     _refreshTimer?.cancel();
 
-    _manager?.removeListener(
-      _onOperationsChanged,
-    );
+    _manager?.removeListener(_onOperationsChanged);
 
-    _selection.removeListener(
-      _onSelectionChanged,
-    );
+    _selection.removeListener(_onSelectionChanged);
 
     _selection.dispose();
     _searchController.dispose();
@@ -185,9 +168,7 @@ class _AndroidSharedStorageScreenState
         continue;
       }
 
-      final isNew = _observedTerminalOperations.add(
-        operation.request.id,
-      );
+      final isNew = _observedTerminalOperations.add(operation.request.id);
 
       if (isNew) {
         refreshRequired = true;
@@ -197,18 +178,13 @@ class _AndroidSharedStorageScreenState
     if (refreshRequired) {
       _refreshTimer?.cancel();
 
-      _refreshTimer = Timer(
-        const Duration(milliseconds: 350),
-        () {
-          if (!mounted) return;
+      _refreshTimer = Timer(const Duration(milliseconds: 350), () {
+        if (!mounted) return;
 
-          _selection.clear();
+        _selection.clear();
 
-          unawaited(
-            _refreshVisibleContent(),
-          );
-        },
-      );
+        unawaited(_refreshVisibleContent());
+      });
     }
   }
 
@@ -216,10 +192,7 @@ class _AndroidSharedStorageScreenState
     var normalized = path.replaceAll('\\', '/');
 
     while (normalized.length > 1 && normalized.endsWith('/')) {
-      normalized = normalized.substring(
-        0,
-        normalized.length - 1,
-      );
+      normalized = normalized.substring(0, normalized.length - 1);
     }
 
     return normalized;
@@ -235,9 +208,7 @@ class _AndroidSharedStorageScreenState
     final normalizedPath = _normalizePath(path);
 
     if (normalizedPath != normalizedRoot &&
-        !normalizedPath.startsWith(
-          '$normalizedRoot/',
-        )) {
+        !normalizedPath.startsWith('$normalizedRoot/')) {
       return false;
     }
 
@@ -245,11 +216,11 @@ class _AndroidSharedStorageScreenState
       return true;
     }
 
-    final relativePath = normalizedPath.substring(
-      normalizedRoot.length + 1,
-    );
+    final relativePath = normalizedPath.substring(normalizedRoot.length + 1);
 
-    return relativePath.split('/').every(
+    return relativePath
+        .split('/')
+        .every(
           (segment) => segment.isNotEmpty && segment != '.' && segment != '..',
         );
   }
@@ -262,15 +233,15 @@ class _AndroidSharedStorageScreenState
       return 'Internal storage';
     }
 
-    final segments =
-        _currentPath.split('/').where((segment) => segment.isNotEmpty).toList();
+    final segments = _currentPath
+        .split('/')
+        .where((segment) => segment.isNotEmpty)
+        .toList();
 
     return segments.isEmpty ? 'Folder' : segments.last;
   }
 
-  Future<void> _navigateToBreadcrumb(
-    String path,
-  ) async {
+  Future<void> _navigateToBreadcrumb(String path) async {
     if (!_isInsideStorage(path)) {
       _showMessage(
         'This location is outside '
@@ -306,7 +277,8 @@ class _AndroidSharedStorageScreenState
 
     if (!_isInsideStorage(requestedPath)) {
       setState(() {
-        _error = 'This location is outside '
+        _error =
+            'This location is outside '
             'shared internal storage.';
 
         _entries = [];
@@ -322,8 +294,9 @@ class _AndroidSharedStorageScreenState
     });
 
     try {
-      final entries =
-          await AndroidSharedStorageService.listFolder(requestedPath);
+      final entries = await AndroidSharedStorageService.listFolder(
+        requestedPath,
+      );
 
       if (!mounted || requestId != _folderRequestId) {
         return;
@@ -346,9 +319,7 @@ class _AndroidSharedStorageScreenState
     }
   }
 
-  Future<void> _performSearch(
-    String query,
-  ) async {
+  Future<void> _performSearch(String query) async {
     if (!mounted) return;
 
     final requestId = ++_searchRequestId;
@@ -403,9 +374,7 @@ class _AndroidSharedStorageScreenState
     }
   }
 
-  List<AndroidStorageEntry> _sortEntries(
-    List<AndroidStorageEntry> entries,
-  ) {
+  List<AndroidStorageEntry> _sortEntries(List<AndroidStorageEntry> entries) {
     final sorted = List<AndroidStorageEntry>.from(entries);
 
     sorted.sort((a, b) {
@@ -417,9 +386,7 @@ class _AndroidSharedStorageScreenState
 
       switch (_sortMode) {
         case StorageSortMode.name:
-          comparison = a.name.toLowerCase().compareTo(
-                b.name.toLowerCase(),
-              );
+          comparison = a.name.toLowerCase().compareTo(b.name.toLowerCase());
           break;
 
         case StorageSortMode.size:
@@ -474,18 +441,9 @@ class _AndroidSharedStorageScreenState
                       ),
                       const SizedBox(height: 18),
                       for (final option in [
-                        (
-                          StorageSortMode.name,
-                          'Name',
-                        ),
-                        (
-                          StorageSortMode.size,
-                          'Size',
-                        ),
-                        (
-                          StorageSortMode.modified,
-                          'Date modified',
-                        ),
+                        (StorageSortMode.name, 'Name'),
+                        (StorageSortMode.size, 'Size'),
+                        (StorageSortMode.modified, 'Date modified'),
                       ])
                         ListTile(
                           leading: Icon(
@@ -503,15 +461,11 @@ class _AndroidSharedStorageScreenState
                             _applySorting();
                           },
                         ),
-                      const Divider(
-                        color: Colors.white12,
-                      ),
+                      const Divider(color: Colors.white12),
                       SwitchListTile(
                         value: _ascending,
                         activeThumbColor: _accent,
-                        title: const Text(
-                          'Ascending order',
-                        ),
+                        title: const Text('Ascending order'),
                         onChanged: (value) {
                           _ascending = value;
 
@@ -523,9 +477,7 @@ class _AndroidSharedStorageScreenState
                       SwitchListTile(
                         value: _foldersFirst,
                         activeThumbColor: _accent,
-                        title: const Text(
-                          'Folders first',
-                        ),
+                        title: const Text('Folders first'),
                         onChanged: (value) {
                           _foldersFirst = value;
 
@@ -563,9 +515,7 @@ class _AndroidSharedStorageScreenState
     });
   }
 
-  void _toggleSelection(
-    AndroidStorageEntry entry,
-  ) {
+  void _toggleSelection(AndroidStorageEntry entry) {
     if (_submitting) return;
 
     _selection.toggle(entry.path);
@@ -574,42 +524,27 @@ class _AndroidSharedStorageScreenState
   void _selectAllVisible() {
     if (_submitting) return;
 
-    final allSelected = _visibleEntries.isNotEmpty &&
-        _visibleEntries.every(
-          (entry) => _selection.isSelected(
-            entry.path,
-          ),
-        );
+    final allSelected =
+        _visibleEntries.isNotEmpty &&
+        _visibleEntries.every((entry) => _selection.isSelected(entry.path));
 
     if (allSelected) {
-      _selection.removeAll(
-        _visibleEntries.map(
-          (entry) => entry.path,
-        ),
-      );
+      _selection.removeAll(_visibleEntries.map((entry) => entry.path));
     } else {
-      _selection.selectAll(
-        _visibleEntries,
-      );
+      _selection.selectAll(_visibleEntries);
     }
   }
 
-  Future<void> _openDetails(
-    AndroidStorageEntry entry,
-  ) async {
+  Future<void> _openDetails(AndroidStorageEntry entry) async {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (context) => AndroidFileDetailsScreen(
-          entry: entry,
-        ),
+        builder: (context) => AndroidFileDetailsScreen(entry: entry),
       ),
     );
   }
 
-  Future<void> _openEntry(
-    AndroidStorageEntry entry,
-  ) async {
+  Future<void> _openEntry(AndroidStorageEntry entry) async {
     if (_selection.hasSelection) {
       _toggleSelection(entry);
 
@@ -617,9 +552,7 @@ class _AndroidSharedStorageScreenState
     }
 
     if (entry.isDirectory) {
-      await _navigateToBreadcrumb(
-        entry.path,
-      );
+      await _navigateToBreadcrumb(entry.path);
 
       return;
     }
@@ -639,9 +572,7 @@ class _AndroidSharedStorageScreenState
         );
       }
     } catch (error) {
-      _showMessage(
-        'Could not open file: $error',
-      );
+      _showMessage('Could not open file: $error');
     }
   }
 
@@ -654,9 +585,7 @@ class _AndroidSharedStorageScreenState
       return;
     }
 
-    final parent = _normalizePath(
-      Directory(_currentPath).parent.path,
-    );
+    final parent = _normalizePath(Directory(_currentPath).parent.path);
 
     if (!_isInsideStorage(parent)) {
       return;
@@ -667,18 +596,14 @@ class _AndroidSharedStorageScreenState
 
   Future<void> _openOperationCenter() async {
     if (_manager == null) {
-      _showMessage(
-        'Operation Manager is unavailable.',
-      );
+      _showMessage('Operation Manager is unavailable.');
 
       return;
     }
 
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => const OperationCenterScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const OperationCenterScreen()),
     );
 
     if (!mounted) return;
@@ -686,9 +611,7 @@ class _AndroidSharedStorageScreenState
     await _refreshVisibleContent();
   }
 
-  OperationItem _toOperationItem(
-    AndroidStorageEntry entry,
-  ) {
+  OperationItem _toOperationItem(AndroidStorageEntry entry) {
     return OperationItem(
       source: entry.path,
       name: entry.name,
@@ -710,15 +633,10 @@ class _AndroidSharedStorageScreenState
     for (final path in paths) {
       if (!_isInsideStorage(path) ||
           _normalizePath(path) == _normalizePath(_root)) {
-        throw StateError(
-          'Invalid selected item: $path',
-        );
+        throw StateError('Invalid selected item: $path');
       }
 
-      final type = await FileSystemEntity.type(
-        path,
-        followLinks: false,
-      );
+      final type = await FileSystemEntity.type(path, followLinks: false);
 
       if (type != FileSystemEntityType.file &&
           type != FileSystemEntityType.directory) {
@@ -733,9 +651,7 @@ class _AndroidSharedStorageScreenState
       final isDirectory = type == FileSystemEntityType.directory;
 
       if (knownEntry != null && knownEntry.isDirectory != isDirectory) {
-        throw StateError(
-          'Selected item has changed: $path',
-        );
+        throw StateError('Selected item has changed: $path');
       }
 
       final name = knownEntry?.name ?? _normalizePath(path).split('/').last;
@@ -759,14 +675,9 @@ class _AndroidSharedStorageScreenState
     return items;
   }
 
-  bool _validateDestination(
-    List<OperationItem> items,
-    String destination,
-  ) {
+  bool _validateDestination(List<OperationItem> items, String destination) {
     if (!_isInsideStorage(destination)) {
-      _showMessage(
-        'Invalid destination folder.',
-      );
+      _showMessage('Invalid destination folder.');
 
       return false;
     }
@@ -777,10 +688,7 @@ class _AndroidSharedStorageScreenState
       final source = _normalizePath(item.source);
 
       if (normalizedDestination == source ||
-          (item.isDirectory &&
-              normalizedDestination.startsWith(
-                '$source/',
-              ))) {
+          (item.isDirectory && normalizedDestination.startsWith('$source/'))) {
         _showMessage(
           'The destination cannot be '
           'the selected item or its subfolder.',
@@ -806,9 +714,7 @@ class _AndroidSharedStorageScreenState
     final manager = _manager;
 
     if (manager == null || !manager.isInitialized) {
-      _showMessage(
-        'Operation Manager is not ready.',
-      );
+      _showMessage('Operation Manager is not ready.');
 
       return false;
     }
@@ -859,17 +765,13 @@ class _AndroidSharedStorageScreenState
 
       return true;
     } catch (error) {
-      _showMessage(
-        'Could not queue operation: $error',
-      );
+      _showMessage('Could not queue operation: $error');
 
       return false;
     }
   }
 
-  Future<void> _submit(
-    Future<void> Function() action,
-  ) async {
+  Future<void> _submit(Future<void> Function() action) async {
     if (_submitting || !mounted) {
       return;
     }
@@ -881,9 +783,7 @@ class _AndroidSharedStorageScreenState
     try {
       await action();
     } catch (error) {
-      _showMessage(
-        'Unable to prepare operation: $error',
-      );
+      _showMessage('Unable to prepare operation: $error');
     } finally {
       if (mounted) {
         setState(() {
@@ -943,10 +843,7 @@ class _AndroidSharedStorageScreenState
             return;
           }
 
-          Navigator.pop(
-            dialogContext,
-            value.trim(),
-          );
+          Navigator.pop(dialogContext, value.trim());
         }
 
         return AlertDialog(
@@ -997,19 +894,14 @@ class _AndroidSharedStorageScreenState
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel'),
             ),
-            FilledButton(
-              onPressed: submit,
-              child: Text(action),
-            ),
+            FilledButton(onPressed: submit, child: Text(action)),
           ],
         );
       },
     );
   }
 
-  Future<void> _renameEntry(
-    AndroidStorageEntry entry,
-  ) async {
+  Future<void> _renameEntry(AndroidStorageEntry entry) async {
     await _submit(() async {
       final name = await _textDialog(
         title: 'Rename item',
@@ -1027,32 +919,23 @@ class _AndroidSharedStorageScreenState
 
       _enqueueOperation(
         type: OperationType.rename,
-        items: [
-          _toOperationItem(entry),
-        ],
+        items: [_toOperationItem(entry)],
         newName: name.trim(),
       );
     });
   }
 
-  Future<bool> _confirmDelete(
-    int count,
-  ) async {
+  Future<bool> _confirmDelete(int count) async {
     final confirmed = await showDialog<bool>(
       context: context,
       useRootNavigator: false,
       animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (dialogContext) => AlertDialog(
         backgroundColor: _surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(
-              Icons.delete_outline_rounded,
-              color: Vault.danger,
-            ),
+            const Icon(Icons.delete_outline_rounded, color: Vault.danger),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -1068,10 +951,7 @@ class _AndroidSharedStorageScreenState
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              false,
-            ),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
@@ -1079,10 +959,7 @@ class _AndroidSharedStorageScreenState
               backgroundColor: Vault.danger,
               foregroundColor: Colors.black,
             ),
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              true,
-            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Delete'),
           ),
         ],
@@ -1092,9 +969,7 @@ class _AndroidSharedStorageScreenState
     return confirmed == true;
   }
 
-  Future<void> _deleteEntry(
-    AndroidStorageEntry entry,
-  ) async {
+  Future<void> _deleteEntry(AndroidStorageEntry entry) async {
     await _submit(() async {
       final confirmed = await _confirmDelete(1);
 
@@ -1104,9 +979,7 @@ class _AndroidSharedStorageScreenState
 
       _enqueueOperation(
         type: OperationType.delete,
-        items: [
-          _toOperationItem(entry),
-        ],
+        items: [_toOperationItem(entry)],
       );
     });
   }
@@ -1125,16 +998,11 @@ class _AndroidSharedStorageScreenState
         return;
       }
 
-      _enqueueOperation(
-        type: OperationType.delete,
-        items: items,
-      );
+      _enqueueOperation(type: OperationType.delete, items: items);
     });
   }
 
-  Future<void> _runBulkCopyOrMove({
-    required bool move,
-  }) async {
+  Future<void> _runBulkCopyOrMove({required bool move}) async {
     await _submit(() async {
       final items = await _getSelectedItems();
 
@@ -1142,10 +1010,7 @@ class _AndroidSharedStorageScreenState
         return;
       }
 
-      await _chooseTransferDestination(
-        items: items,
-        move: move,
-      );
+      await _chooseTransferDestination(items: items, move: move);
     });
   }
 
@@ -1155,9 +1020,7 @@ class _AndroidSharedStorageScreenState
   }) async {
     await _submit(() async {
       await _chooseTransferDestination(
-        items: [
-          _toOperationItem(entry),
-        ],
+        items: [_toOperationItem(entry)],
         move: move,
       );
     });
@@ -1179,10 +1042,7 @@ class _AndroidSharedStorageScreenState
 
     final normalizedDestination = _normalizePath(destination);
 
-    if (!_validateDestination(
-      items,
-      normalizedDestination,
-    )) {
+    if (!_validateDestination(items, normalizedDestination)) {
       return;
     }
 
@@ -1201,16 +1061,11 @@ class _AndroidSharedStorageScreenState
     if (!mounted) return;
 
     if (_searchMode && _searchController.text.trim().isNotEmpty) {
-      await _performSearch(
-        _searchController.text,
-      );
+      await _performSearch(_searchController.text);
     }
   }
 
-  void _handleEntryAction(
-    AndroidStorageEntry entry,
-    String action,
-  ) {
+  void _handleEntryAction(AndroidStorageEntry entry, String action) {
     if (_submitting && action != 'details') {
       return;
     }
@@ -1230,17 +1085,11 @@ class _AndroidSharedStorageScreenState
         break;
 
       case 'copy':
-        _copyOrMoveEntry(
-          entry,
-          move: false,
-        );
+        _copyOrMoveEntry(entry, move: false);
         break;
 
       case 'move':
-        _copyOrMoveEntry(
-          entry,
-          move: true,
-        );
+        _copyOrMoveEntry(entry, move: true);
         break;
 
       case 'delete':
@@ -1252,21 +1101,13 @@ class _AndroidSharedStorageScreenState
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _buildSearchField() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        16,
-        4,
-        16,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: TextField(
         controller: _searchController,
         autofocus: true,
@@ -1275,18 +1116,11 @@ class _AndroidSharedStorageScreenState
 
           _performSearch(query);
         },
-        style: const TextStyle(
-          color: Colors.white,
-        ),
+        style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           hintText: 'Search files and folders...',
-          hintStyle: const TextStyle(
-            color: Colors.white38,
-          ),
-          prefixIcon: const Icon(
-            Icons.search_rounded,
-            color: _accent,
-          ),
+          hintStyle: const TextStyle(color: Colors.white38),
+          prefixIcon: const Icon(Icons.search_rounded, color: _accent),
           suffixIcon: IconButton(
             onPressed: () {
               _selection.clear();
@@ -1295,9 +1129,7 @@ class _AndroidSharedStorageScreenState
 
               _performSearch('');
             },
-            icon: const Icon(
-              Icons.close_rounded,
-            ),
+            icon: const Icon(Icons.close_rounded),
           ),
           filled: true,
           fillColor: _surface,
@@ -1310,18 +1142,14 @@ class _AndroidSharedStorageScreenState
     );
   }
 
-  Widget _buildEntryList(
-    List<AndroidStorageEntry> entries,
-  ) {
+  Widget _buildEntryList(List<AndroidStorageEntry> entries) {
     if (entries.isEmpty) {
       return _buildEmptyState();
     }
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(
-        bottom: 16,
-      ),
+      padding: const EdgeInsets.only(bottom: 16),
       itemCount: entries.length,
       itemBuilder: (context, index) {
         final entry = entries[index];
@@ -1330,25 +1158,18 @@ class _AndroidSharedStorageScreenState
           key: ValueKey(entry.path),
           child: AndroidSelectableFileTile(
             entry: entry,
-            selected: _selection.isSelected(
-              entry.path,
-            ),
+            selected: _selection.isSelected(entry.path),
             selectionMode: _selection.hasSelection,
             onTap: () => _openEntry(entry),
             onLongPress: () => _toggleSelection(entry),
-            onAction: (action) => _handleEntryAction(
-              entry,
-              action,
-            ),
+            onAction: (action) => _handleEntryAction(entry, action),
           ),
         );
       },
     );
   }
 
-  Widget _buildEntryGrid(
-    List<AndroidStorageEntry> entries,
-  ) {
+  Widget _buildEntryGrid(List<AndroidStorageEntry> entries) {
     if (entries.isEmpty) {
       return _buildEmptyState();
     }
@@ -1358,17 +1179,12 @@ class _AndroidSharedStorageScreenState
         final columns = constraints.maxWidth >= 800
             ? 5
             : constraints.maxWidth >= 550
-                ? 4
-                : 3;
+            ? 4
+            : 3;
 
         return GridView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            14,
-            4,
-            14,
-            16,
-          ),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             crossAxisSpacing: 10,
@@ -1383,16 +1199,11 @@ class _AndroidSharedStorageScreenState
               key: ValueKey(entry.path),
               child: AndroidGridFileTile(
                 entry: entry,
-                selected: _selection.isSelected(
-                  entry.path,
-                ),
+                selected: _selection.isSelected(entry.path),
                 selectionMode: _selection.hasSelection,
                 onTap: () => _openEntry(entry),
                 onLongPress: () => _toggleSelection(entry),
-                onAction: (action) => _handleEntryAction(
-                  entry,
-                  action,
-                ),
+                onAction: (action) => _handleEntryAction(entry, action),
               ),
             );
           },
@@ -1408,9 +1219,7 @@ class _AndroidSharedStorageScreenState
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight,
-              ),
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -1421,12 +1230,8 @@ class _AndroidSharedStorageScreenState
                         width: 76,
                         height: 76,
                         decoration: BoxDecoration(
-                          color: _accent.withValues(
-                            alpha: 0.10,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            22,
-                          ),
+                          color: _accent.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(22),
                         ),
                         child: Icon(
                           _searchMode
@@ -1451,12 +1256,9 @@ class _AndroidSharedStorageScreenState
                         _searchMode
                             ? 'Try a different search term.'
                             : 'Create a folder or move '
-                                'files here.',
+                                  'files here.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: _muted,
-                          fontSize: 12,
-                        ),
+                        style: const TextStyle(color: _muted, fontSize: 12),
                       ),
                       if (!_searchMode) ...[
                         const SizedBox(height: 16),
@@ -1466,9 +1268,7 @@ class _AndroidSharedStorageScreenState
                             Icons.create_new_folder_outlined,
                             size: 18,
                           ),
-                          label: const Text(
-                            'New folder',
-                          ),
+                          label: const Text('New folder'),
                         ),
                       ],
                     ],
@@ -1491,7 +1291,8 @@ class _AndroidSharedStorageScreenState
 
     final count = manager.activeOperations.length;
 
-    final attention = manager.attentionRequiredCount > 0 ||
+    final attention =
+        manager.attentionRequiredCount > 0 ||
         manager.persistenceError != null ||
         manager.activeOperations.any(
           (operation) => operation.status == OperationStatus.waitingForConflict,
@@ -1514,14 +1315,8 @@ class _AndroidSharedStorageScreenState
             right: 4,
             child: IgnorePointer(
               child: Container(
-                constraints: const BoxConstraints(
-                  minWidth: 16,
-                  minHeight: 16,
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 2,
-                ),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 decoration: BoxDecoration(
                   color: attention ? _warning : _accent,
                   borderRadius: BorderRadius.circular(10),
@@ -1530,8 +1325,8 @@ class _AndroidSharedStorageScreenState
                   attention
                       ? '!'
                       : count > 99
-                          ? '99+'
-                          : '$count',
+                      ? '99+'
+                      : '$count',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: _background,
@@ -1576,7 +1371,8 @@ class _AndroidSharedStorageScreenState
 
     final progressValue = progress?.byteProgress ?? progress?.itemProgress;
 
-    final indeterminate = active?.status == OperationStatus.preparing ||
+    final indeterminate =
+        active?.status == OperationStatus.preparing ||
         (active?.status == OperationStatus.running && progressValue == null);
 
     String title;
@@ -1596,32 +1392,25 @@ class _AndroidSharedStorageScreenState
 
       subtitle = 'Open Operation Center for details.';
     } else if (attention > 0) {
-      title = '$attention '
+      title =
+          '$attention '
           '${attention == 1 ? 'operation needs' : 'operations need'} attention';
 
       subtitle = 'Review interrupted operations.';
     } else {
-      title = '$queued queued '
+      title =
+          '$queued queued '
           '${queued == 1 ? 'operation' : 'operations'}';
 
       subtitle = 'Waiting for execution.';
     }
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        14,
-        0,
-        14,
-        10,
-      ),
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
       decoration: BoxDecoration(
         color: Vault.selected,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: color.withValues(
-            alpha: 0.16,
-          ),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.16)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1662,10 +1451,7 @@ class _AndroidSharedStorageScreenState
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: color,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: color, fontSize: 11),
                           ),
                         ],
                       ),
@@ -1680,11 +1466,7 @@ class _AndroidSharedStorageScreenState
                         ),
                       ),
                     const SizedBox(width: 5),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: color,
-                      size: 22,
-                    ),
+                    Icon(Icons.chevron_right_rounded, color: color, size: 22),
                   ],
                 ),
                 if (active != null &&
@@ -1697,9 +1479,7 @@ class _AndroidSharedStorageScreenState
                       minHeight: 5,
                       value: indeterminate ? null : progressValue ?? 0,
                       backgroundColor: Vault.border,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        color,
-                      ),
+                      valueColor: AlwaysStoppedAnimation<Color>(color),
                     ),
                   ),
                 ],
@@ -1709,10 +1489,7 @@ class _AndroidSharedStorageScreenState
                     progress!.currentItem!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: _muted, fontSize: 11),
                   ),
                 ],
                 if (active != null &&
@@ -1728,18 +1505,12 @@ class _AndroidSharedStorageScreenState
                     children: [
                       Text(
                         '${_formatBytes(progress.bytesPerSecond.round())}/s',
-                        style: const TextStyle(
-                          color: _muted,
-                          fontSize: 11,
-                        ),
+                        style: const TextStyle(color: _muted, fontSize: 11),
                       ),
                       if (progress.estimatedRemaining != null)
                         Text(
                           '${_formatDuration(progress.estimatedRemaining!)} left',
-                          style: const TextStyle(
-                            color: _muted,
-                            fontSize: 11,
-                          ),
+                          style: const TextStyle(color: _muted, fontSize: 11),
                         ),
                     ],
                   ),
@@ -1749,10 +1520,7 @@ class _AndroidSharedStorageScreenState
                   const Text(
                     'Tap to resolve the '
                     'destination conflict.',
-                    style: TextStyle(
-                      color: _warning,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: _warning, fontSize: 11),
                   ),
                 ],
                 if (attention > 0 && active != null) ...[
@@ -1760,10 +1528,7 @@ class _AndroidSharedStorageScreenState
                   Text(
                     '$attention '
                     '${attention == 1 ? 'operation needs' : 'operations need'} review.',
-                    style: const TextStyle(
-                      color: _warning,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: _warning, fontSize: 11),
                   ),
                 ],
                 if (persistenceError && active != null) ...[
@@ -1771,10 +1536,7 @@ class _AndroidSharedStorageScreenState
                   const Text(
                     'Operation history storage '
                     'requires attention.',
-                    style: TextStyle(
-                      color: _warning,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: _warning, fontSize: 11),
                   ),
                 ],
               ],
@@ -1822,18 +1584,14 @@ class _AndroidSharedStorageScreenState
   Widget _buildFolderSummary() {
     final count = _visibleEntries.length;
 
-    final folderCount =
-        _visibleEntries.where((entry) => entry.isDirectory).length;
+    final folderCount = _visibleEntries
+        .where((entry) => entry.isDirectory)
+        .length;
 
     final fileCount = count - folderCount;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        18,
-        0,
-        18,
-        10,
-      ),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: Row(
         children: [
           Expanded(
@@ -1841,25 +1599,16 @@ class _AndroidSharedStorageScreenState
               _searchMode
                   ? '$count results'
                   : '$folderCount folders'
-                      ' • $fileCount files',
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 11,
-              ),
+                        ' • $fileCount files',
+              style: const TextStyle(color: _muted, fontSize: 11),
             ),
           ),
           if (!_searchMode)
-            Text(
-              switch (_sortMode) {
-                StorageSortMode.name => 'Name',
-                StorageSortMode.size => 'Size',
-                StorageSortMode.modified => 'Modified',
-              },
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 11,
-              ),
-            ),
+            Text(switch (_sortMode) {
+              StorageSortMode.name => 'Name',
+              StorageSortMode.size => 'Size',
+              StorageSortMode.modified => 'Modified',
+            }, style: const TextStyle(color: _muted, fontSize: 11)),
           if (!_searchMode) ...[
             const SizedBox(width: 4),
             Icon(
@@ -1875,9 +1624,7 @@ class _AndroidSharedStorageScreenState
     );
   }
 
-  Widget _buildErrorState(
-    String error,
-  ) {
+  Widget _buildErrorState(String error) {
     return Center(
       child: SingleChildScrollView(
         child: Padding(
@@ -1885,49 +1632,29 @@ class _AndroidSharedStorageScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.folder_off_rounded,
-                color: _warning,
-                size: 42,
-              ),
+              const Icon(Icons.folder_off_rounded, color: _warning, size: 42),
               const SizedBox(height: 16),
               const Text(
                 'Unable to load files',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Text(
                 error,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: _muted, fontSize: 12),
               ),
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: _refreshVisibleContent,
-                icon: const Icon(
-                  Icons.refresh_rounded,
-                  size: 18,
-                ),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: const Text('Retry'),
               ),
               if (!_atRoot)
                 TextButton.icon(
-                  onPressed: () => _navigateToBreadcrumb(
-                    _root,
-                  ),
-                  icon: const Icon(
-                    Icons.home_outlined,
-                    size: 18,
-                  ),
-                  label: const Text(
-                    'Internal storage',
-                  ),
+                  onPressed: () => _navigateToBreadcrumb(_root),
+                  icon: const Icon(Icons.home_outlined, size: 18),
+                  label: const Text('Internal storage'),
                 ),
             ],
           ),
@@ -1942,11 +1669,7 @@ class _AndroidSharedStorageScreenState
     required String? error,
   }) {
     if (loading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: _accent,
-        ),
-      );
+      return const Center(child: CircularProgressIndicator(color: _accent));
     }
 
     if (error != null) {
@@ -1960,28 +1683,18 @@ class _AndroidSharedStorageScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.search_rounded,
-                color: _accent,
-                size: 48,
-              ),
+              Icon(Icons.search_rounded, color: _accent, size: 48),
               SizedBox(height: 16),
               Text(
                 'Search internal storage',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
               SizedBox(height: 8),
               Text(
                 'Find files and folders '
                 'across shared storage.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: _muted,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: _muted, fontSize: 12),
               ),
             ],
           ),
@@ -1991,9 +1704,7 @@ class _AndroidSharedStorageScreenState
 
     return RefreshIndicator(
       onRefresh: _searchMode
-          ? () => _performSearch(
-                _searchController.text,
-              )
+          ? () => _performSearch(_searchController.text)
           : _loadFolder,
       color: _accent,
       child: _viewMode == AndroidFileViewMode.grid && !_searchMode
@@ -2006,9 +1717,9 @@ class _AndroidSharedStorageScreenState
     switch (action) {
       case 'workspace':
         Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => Workspace(initial: _currentPath)));
+          context,
+          MaterialPageRoute(builder: (_) => Workspace(initial: _currentPath)),
+        );
         break;
       case 'sort':
         _showSortOptions();
@@ -2036,12 +1747,9 @@ class _AndroidSharedStorageScreenState
 
     final visibleError = _searchMode ? _searchError : _error;
 
-    final allVisibleSelected = visibleEntries.isNotEmpty &&
-        visibleEntries.every(
-          (entry) => _selection.isSelected(
-            entry.path,
-          ),
-        );
+    final allVisibleSelected =
+        visibleEntries.isNotEmpty &&
+        visibleEntries.every((entry) => _selection.isSelected(entry.path));
 
     return PopScope(
       canPop: !_selection.hasSelection && !_searchMode && _atRoot,
@@ -2065,8 +1773,8 @@ class _AndroidSharedStorageScreenState
             onPressed: _selection.hasSelection
                 ? _selection.clear
                 : _searchMode
-                    ? _toggleSearch
-                    : _goBack,
+                ? _toggleSearch
+                : _goBack,
             icon: Icon(
               _selection.hasSelection || _searchMode
                   ? Icons.close_rounded
@@ -2077,38 +1785,37 @@ class _AndroidSharedStorageScreenState
             _selection.hasSelection
                 ? '${_selection.selectedCount} selected'
                 : _searchMode
-                    ? 'Search storage'
-                    : _folderName,
+                ? 'Search storage'
+                : _folderName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           actions: [
             if (_selection.hasSelection)
               IconButton(
-                  tooltip: 'Create ZIP',
-                  icon: const Icon(Icons.folder_zip_outlined),
-                  onPressed: () async {
-                    try {
-                      final items = await _getSelectedItems();
-                      if (mounted)
-                        await fileTools(
-                            context, items.map((e) => e.source), 'compress');
-                    } catch (e) {
-                      _showMessage('$e');
-                    }
-                  }),
+                tooltip: 'Create ZIP',
+                icon: const Icon(Icons.folder_zip_outlined),
+                onPressed: () async {
+                  try {
+                    final items = await _getSelectedItems();
+                    if (mounted)
+                      await fileTools(
+                        context,
+                        items.map((e) => e.source),
+                        'compress',
+                      );
+                  } catch (e) {
+                    _showMessage('$e');
+                  }
+                },
+              ),
             _buildOperationButton(),
             if (!_selection.hasSelection) ...[
               IconButton(
                 tooltip: 'Search',
                 onPressed: _toggleSearch,
-                icon: const Icon(
-                  Icons.search_rounded,
-                ),
+                icon: const Icon(Icons.search_rounded),
               ),
               if (!_searchMode)
                 AndroidFileViewModeButton(
@@ -2120,22 +1827,23 @@ class _AndroidSharedStorageScreenState
                   },
                 ),
               PopupMenuButton<String>(
-                popUpAnimationStyle:
-                    VaultMotion.style(context, VaultMotion.menu),
+                popUpAnimationStyle: VaultMotion.style(
+                  context,
+                  VaultMotion.menu,
+                ),
                 tooltip: 'More options',
                 color: _surface,
                 onSelected: _handleMenuAction,
                 itemBuilder: (context) => [
                   const PopupMenuItem(
-                      value: 'workspace', child: Text('Open workspace')),
+                    value: 'workspace',
+                    child: Text('Open workspace'),
+                  ),
                   const PopupMenuItem(
                     value: 'sort',
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.sort_rounded,
-                        color: _accent,
-                      ),
+                      leading: Icon(Icons.sort_rounded, color: _accent),
                       title: Text('Sort files'),
                     ),
                   ),
@@ -2143,10 +1851,7 @@ class _AndroidSharedStorageScreenState
                     value: 'refresh',
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.refresh_rounded,
-                        color: _accent,
-                      ),
+                      leading: Icon(Icons.refresh_rounded, color: _accent),
                       title: Text('Refresh'),
                     ),
                   ),
@@ -2160,9 +1865,7 @@ class _AndroidSharedStorageScreenState
                           Icons.create_new_folder_outlined,
                           color: _accent,
                         ),
-                        title: Text(
-                          'Create folder',
-                        ),
+                        title: Text('Create folder'),
                       ),
                     ),
                   if (!_atRoot)
@@ -2170,13 +1873,8 @@ class _AndroidSharedStorageScreenState
                       value: 'home',
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.home_outlined,
-                          color: _accent,
-                        ),
-                        title: Text(
-                          'Internal storage',
-                        ),
+                        leading: Icon(Icons.home_outlined, color: _accent),
+                        title: Text('Internal storage'),
                       ),
                     ),
                 ],
@@ -2194,12 +1892,8 @@ class _AndroidSharedStorageScreenState
                   allSelected: allVisibleSelected,
                   isWorking: _submitting,
                   onSelectAll: _selectAllVisible,
-                  onCopy: () => _runBulkCopyOrMove(
-                    move: false,
-                  ),
-                  onMove: () => _runBulkCopyOrMove(
-                    move: true,
-                  ),
+                  onCopy: () => _runBulkCopyOrMove(move: false),
+                  onMove: () => _runBulkCopyOrMove(move: true),
                   onDelete: _runBulkDelete,
                   onCancel: _selection.clear,
                 ),
@@ -2207,9 +1901,7 @@ class _AndroidSharedStorageScreenState
                 _buildSearchField()
               else
                 Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: 12,
-                  ),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: AndroidFolderBreadcrumbs(
                     currentPath: _currentPath,
                     storageRoot: _root,
@@ -2219,16 +1911,8 @@ class _AndroidSharedStorageScreenState
               _buildLiveOperationPanel(),
               if (_submitting)
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    0,
-                    16,
-                    8,
-                  ),
-                  child: LinearProgressIndicator(
-                    minHeight: 2,
-                    color: _accent,
-                  ),
+                  padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: LinearProgressIndicator(minHeight: 2, color: _accent),
                 ),
               if (!visibleLoading &&
                   visibleError == null &&

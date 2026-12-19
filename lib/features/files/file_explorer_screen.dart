@@ -1,21 +1,18 @@
 import '../studio/studio.dart' show studioSupports, openStudio;
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
+
 import 'package:open_filex/open_filex.dart';
 
 import 'file_explorer_service.dart';
 import 'file_operations_service.dart';
 import 'file_picker_service.dart';
 
-enum FileSortOption {
-  nameAscending,
-  nameDescending,
-  size,
-  foldersFirst,
-}
+enum FileSortOption { nameAscending, nameDescending, size, foldersFirst }
 
 class FileExplorerScreen extends StatefulWidget {
   const FileExplorerScreen({super.key});
@@ -49,15 +46,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       );
 
       if (await importDirectory.exists()) {
-        await _openDirectory(
-          importDirectory,
-          addToHistory: false,
-        );
+        await _openDirectory(importDirectory, addToHistory: false);
       } else {
-        await _openDirectory(
-          root,
-          addToHistory: false,
-        );
+        await _openDirectory(root, addToHistory: false);
       }
     } catch (error) {
       if (!mounted) return;
@@ -77,10 +68,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
       directoryHistory.clear();
 
-      await _openDirectory(
-        Directory(path),
-        addToHistory: false,
-      );
+      await _openDirectory(Directory(path), addToHistory: false);
     } catch (error) {
       _showMessage('Unable to choose folder: $error');
     }
@@ -129,10 +117,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
     final previousDirectory = directoryHistory.removeLast();
 
-    await _openDirectory(
-      previousDirectory,
-      addToHistory: false,
-    );
+    await _openDirectory(previousDirectory, addToHistory: false);
   }
 
   Future<void> _goUp() async {
@@ -147,10 +132,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   Future<void> _refresh() async {
     if (currentDirectory != null) {
-      await _openDirectory(
-        currentDirectory!,
-        addToHistory: false,
-      );
+      await _openDirectory(currentDirectory!, addToHistory: false);
     }
   }
 
@@ -269,15 +251,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
     try {
       if (folder) {
-        await FileOperationsService.createFolder(
-          currentDirectory!,
-          name,
-        );
+        await FileOperationsService.createFolder(currentDirectory!, name);
       } else {
-        await FileOperationsService.createFile(
-          currentDirectory!,
-          name,
-        );
+        await FileOperationsService.createFile(currentDirectory!, name);
       }
 
       await _refresh();
@@ -298,10 +274,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) => AlertDialog(
         backgroundColor: Vault.surface,
-        title: const Text(
-          'Rename item',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('Rename item', style: TextStyle(color: Colors.white)),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -359,10 +332,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Vault.danger),
-            ),
+            child: const Text('Delete', style: TextStyle(color: Vault.danger)),
           ),
         ],
       ),
@@ -391,15 +361,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
       final destination = Directory(path);
 
       if (move) {
-        await FileOperationsService.moveEntity(
-          entity,
-          destination,
-        );
+        await FileOperationsService.moveEntity(entity, destination);
       } else {
-        await FileOperationsService.copyEntity(
-          entity,
-          destination,
-        );
+        await FileOperationsService.copyEntity(entity, destination);
       }
 
       await _refresh();
@@ -422,21 +386,12 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(
-                Icons.open_in_new,
-                color: Colors.white,
-              ),
-              title: const Text(
-                'Open',
-                style: TextStyle(color: Colors.white),
-              ),
+              leading: const Icon(Icons.open_in_new, color: Colors.white),
+              title: const Text('Open', style: TextStyle(color: Colors.white)),
               onTap: () => Navigator.pop(context, 'open'),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.copy,
-                color: Colors.white,
-              ),
+              leading: const Icon(Icons.copy, color: Colors.white),
               title: const Text(
                 'Copy to folder',
                 style: TextStyle(color: Colors.white),
@@ -444,10 +399,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'copy'),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.drive_file_move,
-                color: Colors.white,
-              ),
+              leading: const Icon(Icons.drive_file_move, color: Colors.white),
               title: const Text(
                 'Move to folder',
                 style: TextStyle(color: Colors.white),
@@ -455,10 +407,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'move'),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.edit_outlined,
-                color: Colors.white,
-              ),
+              leading: const Icon(Icons.edit_outlined, color: Colors.white),
               title: const Text(
                 'Rename',
                 style: TextStyle(color: Colors.white),
@@ -466,10 +415,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'rename'),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.info_outline,
-                color: Colors.white,
-              ),
+              leading: const Icon(Icons.info_outline, color: Colors.white),
               title: const Text(
                 'Details',
                 style: TextStyle(color: Colors.white),
@@ -477,10 +423,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               onTap: () => Navigator.pop(context, 'details'),
             ),
             ListTile(
-              leading: const Icon(
-                Icons.delete_outline,
-                color: Vault.danger,
-              ),
+              leading: const Icon(Icons.delete_outline, color: Vault.danger),
               title: const Text(
                 'Delete',
                 style: TextStyle(color: Vault.danger),
@@ -592,15 +535,9 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
 
   Widget _sortTile(String title, FileSortOption option) {
     return ListTile(
-      title: Text(
-        title,
-        style: const TextStyle(color: Colors.white),
-      ),
+      title: Text(title, style: const TextStyle(color: Colors.white)),
       trailing: sortOption == option
-          ? const Icon(
-              Icons.check,
-              color: Vault.accent,
-            )
+          ? const Icon(Icons.check, color: Vault.accent)
           : null,
       onTap: () {
         setState(() => sortOption = option);
@@ -612,16 +549,16 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
   void _showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final visibleFiles = filteredFiles;
 
-    final canGoUp = currentDirectory != null &&
+    final canGoUp =
+        currentDirectory != null &&
         currentDirectory!.parent.path != currentDirectory!.path;
 
     return Scaffold(
@@ -639,12 +576,8 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
         title: Text(
           currentDirectory == null
               ? 'File Explorer'
-              : FileExplorerService.getName(
-                  currentDirectory!.path,
-                ),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+              : FileExplorerService.getName(currentDirectory!.path),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
@@ -683,10 +616,7 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
               ),
               PopupMenuItem(
                 value: 'file',
-                child: Text(
-                  'New File',
-                  style: TextStyle(color: Colors.white),
-                ),
+                child: Text('New File', style: TextStyle(color: Colors.white)),
               ),
             ],
             icon: const Icon(Icons.add),
@@ -705,13 +635,8 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
                 },
                 decoration: InputDecoration(
                   hintText: 'Search this folder...',
-                  hintStyle: const TextStyle(
-                    color: Colors.white38,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.search,
-                    color: Vault.accent,
-                  ),
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  prefixIcon: const Icon(Icons.search, color: Vault.accent),
                   filled: true,
                   fillColor: Vault.surface,
                   border: OutlineInputBorder(
@@ -723,19 +648,14 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             ),
             if (currentDirectory != null)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
                     currentDirectory!.path,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Vault.muted,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: Vault.muted, fontSize: 12),
                   ),
                 ),
               ),
@@ -743,89 +663,75 @@ class _FileExplorerScreenState extends State<FileExplorerScreen> {
             Expanded(
               child: isLoading
                   ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Vault.accent,
-                      ),
+                      child: CircularProgressIndicator(color: Vault.accent),
                     )
                   : errorMessage != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              errorMessage!,
-                              style: const TextStyle(
-                                color: Vault.danger,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        )
-                      : visibleFiles.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No files or folders found',
-                                style: TextStyle(
-                                  color: Colors.white38,
-                                ),
-                              ),
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              itemCount: visibleFiles.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                final entity = visibleFiles[index];
-                                final isDirectory = entity is Directory;
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          errorMessage!,
+                          style: const TextStyle(color: Vault.danger),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  : visibleFiles.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No files or folders found',
+                        style: TextStyle(color: Colors.white38),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: visibleFiles.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final entity = visibleFiles[index];
+                        final isDirectory = entity is Directory;
 
-                                return ListTile(
-                                  tileColor: Vault.surface,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  leading: Icon(
-                                    isDirectory
-                                        ? Icons.folder_rounded
-                                        : Icons.insert_drive_file,
-                                    color: Vault.accent,
-                                    size: 30,
-                                  ),
-                                  title: Text(
-                                    FileExplorerService.getName(
-                                      entity.path,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    isDirectory
-                                        ? 'Folder'
-                                        : 'File • ${_formatSize(_getSize(entity))}',
-                                    style: const TextStyle(
-                                      color: Vault.muted,
-                                    ),
-                                  ),
-                                  onTap: isDirectory
-                                      ? () => _openDirectory(entity)
-                                      : entity is File
-                                          ? () => _openFile(entity)
-                                          : null,
-                                  onLongPress: () => _showItemActions(entity),
-                                  trailing: IconButton(
-                                    icon: const Icon(
-                                      Icons.more_vert,
-                                      color: Vault.muted,
-                                    ),
-                                    onPressed: () => _showItemActions(entity),
-                                  ),
-                                );
-                              },
+                        return ListTile(
+                          tileColor: Vault.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          leading: Icon(
+                            isDirectory
+                                ? Icons.folder_rounded
+                                : Icons.insert_drive_file,
+                            color: Vault.accent,
+                            size: 30,
+                          ),
+                          title: Text(
+                            FileExplorerService.getName(entity.path),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          subtitle: Text(
+                            isDirectory
+                                ? 'Folder'
+                                : 'File • ${_formatSize(_getSize(entity))}',
+                            style: const TextStyle(color: Vault.muted),
+                          ),
+                          onTap: isDirectory
+                              ? () => _openDirectory(entity)
+                              : entity is File
+                              ? () => _openFile(entity)
+                              : null,
+                          onLongPress: () => _showItemActions(entity),
+                          trailing: IconButton(
+                            icon: const Icon(
+                              Icons.more_vert,
+                              color: Vault.muted,
                             ),
+                            onPressed: () => _showItemActions(entity),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

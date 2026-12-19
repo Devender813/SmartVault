@@ -2,7 +2,9 @@ import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/services.dart';
+
 import '../operations/operation_controller.dart';
 import '../workspace/library.dart';
 import 'model.dart';
@@ -19,7 +21,7 @@ const encoders = {
   'wav': 'pcm_s16le',
   'mp4': 'libx264',
   'webm': 'libvpx-vp9',
-  'png': 'png'
+  'png': 'png',
 };
 const muxers = {
   'mp3': 'mp3',
@@ -31,7 +33,7 @@ const muxers = {
   'wav': 'wav',
   'mp4': 'mp4',
   'webm': 'webm',
-  'png': 'image2'
+  'png': 'image2',
 };
 const demuxers = {
   'mp3': 'mp3',
@@ -46,7 +48,7 @@ const demuxers = {
   'webm': 'matroska',
   'mkv': 'matroska',
   'avi': 'avi',
-  'png': 'png_pipe'
+  'png': 'png_pipe',
 };
 
 class DesktopMedia {
@@ -62,24 +64,26 @@ class DesktopMedia {
     for (final name in ['ffmpeg', 'ffprobe']) {
       final path = '$location\\$name.exe';
       await CPath.ensureSafeEntity(path, localBackend);
-      final result = await Process.run(path, ['-version'], runInShell: false)
-          .timeout(const Duration(seconds: 8));
+      final result = await Process.run(path, [
+        '-version',
+      ], runInShell: false).timeout(const Duration(seconds: 8));
       if (result.exitCode != 0 ||
           !result.stdout.toString().startsWith('$name version '))
         throw const FormatException('Cannot verify media tool version.');
     }
     Future<Set<String>> list(String arg) async {
-      final result = await Process.run(
-              '$location\\ffmpeg.exe', ['-hide_banner', arg],
-              runInShell: false)
-          .timeout(const Duration(seconds: 8));
+      final result = await Process.run('$location\\ffmpeg.exe', [
+        '-hide_banner',
+        arg,
+      ], runInShell: false).timeout(const Duration(seconds: 8));
       if (result.exitCode != 0)
         throw const FormatException('Media capability check failed.');
       return {
-        for (final line
-            in const LineSplitter().convert(result.stdout.toString()))
+        for (final line in const LineSplitter().convert(
+          result.stdout.toString(),
+        ))
           if (line.trim().split(RegExp(r'\s+')).length >= 2)
-            ...line.trim().split(RegExp(r'\s+'))[1].split(',')
+            ...line.trim().split(RegExp(r'\s+'))[1].split(','),
       };
     }
 
@@ -91,68 +95,78 @@ class DesktopMedia {
         if (codecs.contains(encoders[k]) &&
             containers.contains(muxers[k]) &&
             readable.contains(demuxers[k]))
-          k
+          k,
     };
     _bin = location;
   }
 
   static List<String> input(String path, String kind) => [
-        '-protocol_whitelist',
-        'file',
-        '-max_alloc',
-        '268435456',
-        '-f',
-        demuxers[kind]!,
-        if (demuxers[kind] == 'mov') ...[
-          '-enable_drefs',
-          '0',
-          '-use_absolute_path',
-          '0'
-        ],
-        '-i',
-        path
-      ];
-  static Future<String> run(String name, List<String> args,
-      {OperationController? controller,
-      void Function(String)? progress}) async {
+    '-protocol_whitelist',
+    'file',
+    '-max_alloc',
+    '268435456',
+    '-f',
+    demuxers[kind]!,
+    if (demuxers[kind] == 'mov') ...[
+      '-enable_drefs',
+      '0',
+      '-use_absolute_path',
+      '0',
+    ],
+    '-i',
+    path,
+  ];
+  static Future<String> run(
+    String name,
+    List<String> args, {
+    OperationController? controller,
+    void Function(String)? progress,
+  }) async {
     if (!enabled)
       throw const FormatException(
-          'Enable the trusted FFmpeg installation first.');
+        'Enable the trusted FFmpeg installation first.',
+      );
     final path = '$_bin\\$name.exe';
     await CPath.ensureSafeEntity(path, localBackend);
-    final process = await Process.start(path, args,
-        runInShell: false,
-        includeParentEnvironment: false,
-        environment: {'SystemRoot': Platform.environment['SystemRoot'] ?? ''});
+    final process = await Process.start(
+      path,
+      args,
+      runInShell: false,
+      includeParentEnvironment: false,
+      environment: {'SystemRoot': Platform.environment['SystemRoot'] ?? ''},
+    );
     final result = StringBuffer();
     final err = process.stderr.drain<void>();
     final stdout = process.stdout
         .transform(const Utf8Decoder(allowMalformed: true))
         .transform(const LineSplitter())
         .forEach((line) {
-      if (name == 'ffprobe') {
-        if (result.length > 65536) {
-          process.kill();
-          return;
-        }
-        result.writeln(line);
-      } else if (line.startsWith('out_time='))
-        progress?.call('Encoded ${line.substring(9)}');
-    });
+          if (name == 'ffprobe') {
+            if (result.length > 65536) {
+              process.kill();
+              return;
+            }
+            result.writeln(line);
+          } else if (line.startsWith('out_time='))
+            progress?.call('Encoded ${line.substring(9)}');
+        });
     final timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
       if (controller?.isCancelled == true) process.kill();
     });
     try {
       final code = await process.exitCode.timeout(
-          Duration(seconds: name == 'ffprobe' ? 20 : 3600), onTimeout: () {
-        process.kill();
-        return process.exitCode;
-      });
+        Duration(seconds: name == 'ffprobe' ? 20 : 3600),
+        onTimeout: () {
+          process.kill();
+          return process.exitCode;
+        },
+      );
       await Future.wait([err, stdout]);
       await controller?.checkpoint();
       if (code != 0)
         throw const FormatException(
-            'The local backend rejected the stream or encoding options.');
+          'The local backend rejected the stream or encoding options.',
+        );
       return result.toString();
     } finally {
       timer.cancel();
@@ -167,7 +181,7 @@ class DesktopMedia {
       'stream=codec_name,codec_type,width,height,r_frame_rate,channels,sample_rate:format=duration',
       '-of',
       'json',
-      ...input(path, kind)
+      ...input(path, kind),
     ]);
     final info = jsonDecode(text);
     final streams = (info['streams'] as List).cast<Map<String, dynamic>>();
@@ -179,19 +193,21 @@ class DesktopMedia {
       'video': video?['codec_name'],
       'audio': audio?['codec_name'],
       'fps': video?['r_frame_rate'] ?? '',
-      'duration': double.tryParse('${info["format"]?["duration"]}') ?? 0.0
+      'duration': double.tryParse('${info["format"]?["duration"]}') ?? 0.0,
     };
   }
 }
 
 Future<Map<String, dynamic>> probe(String path, String kind) async {
   if (Platform.isAndroid)
-    return await _channel
-            .invokeMapMethod<String, dynamic>('probe', {'path': path}) ??
+    return await _channel.invokeMapMethod<String, dynamic>('probe', {
+          'path': path,
+        }) ??
         {};
   if (!DesktopMedia.enabled || !DesktopMedia.readable.contains(demuxers[kind]))
     throw const FormatException(
-        'Enable a compatible FFmpeg installation in File Converter.');
+      'Enable a compatible FFmpeg installation in File Converter.',
+    );
   return DesktopMedia.probe(path, kind);
 }
 
@@ -199,9 +215,12 @@ Future<Source> inspectMedia(Entry entry, String kind) async {
   if (kind == 'wav') {
     final info = await Wave.inspect(File(entry.path));
     return Source(
-        entry, kind, {'wav', ...DesktopMedia.writable.where(sounds.contains)},
-        seconds: info.seconds,
-        details: 'PCM 16 · ${info.rate} Hz · ${info.channels} ch');
+      entry,
+      kind,
+      {'wav', ...DesktopMedia.writable.where(sounds.contains)},
+      seconds: info.seconds,
+      details: 'PCM 16 · ${info.rate} Hz · ${info.channels} ch',
+    );
   }
   final m = await probe(entry.path, kind);
   final w = m['width'] as int, h = m['height'] as int;
@@ -219,7 +238,7 @@ Future<Source> inspectMedia(Entry entry, String kind) async {
     'opus': 'opus',
     'flac': 'flac',
     'm4a': 'aac',
-    'aac': 'aac'
+    'aac': 'aac',
   };
   if (!video &&
       (m['video'] != null &&
@@ -228,13 +247,15 @@ Future<Source> inspectMedia(Entry entry, String kind) async {
           m['audio'] !=
               (Platform.isAndroid ? 'audio/mp4a-latm' : expectedAudio[kind]))) {
     throw const FormatException(
-        'Audio stream does not match the selected format.');
+      'Audio stream does not match the selected format.',
+    );
   }
   final targets = <String>{};
   if (Platform.isAndroid) {
     if (video &&
         m['video'] == 'video/avc' &&
-        (!audio || m['audio'] == 'audio/mp4a-latm')) targets.add('mp4');
+        (!audio || m['audio'] == 'audio/mp4a-latm'))
+      targets.add('mp4');
     if (m['audio'] == 'audio/mp4a-latm') targets.add('m4a');
   } else {
     final have = DesktopMedia.writable;
@@ -255,12 +276,16 @@ Future<Source> inspectMedia(Entry entry, String kind) async {
   }
   if (targets.isEmpty)
     throw const FormatException('No compatible local encoder.');
-  return Source(entry, kind, targets,
-      width: w,
-      height: h,
-      seconds: seconds,
-      details:
-          '${video ? "$w × $h · ${m["video"]} · ${m["fps"] ?? ""} fps · " : ""}${m["audio"] ?? "silent"}');
+  return Source(
+    entry,
+    kind,
+    targets,
+    width: w,
+    height: h,
+    seconds: seconds,
+    details:
+        '${video ? "$w × $h · ${m["video"]} · ${m["fps"] ?? ""} fps · " : ""}${m["audio"] ?? "silent"}',
+  );
 }
 
 List<String> encodeArguments(Conversion job, String path) {
@@ -283,7 +308,7 @@ List<String> encodeArguments(Conversion job, String path) {
     '-map_chapters',
     '-1',
     '-sn',
-    '-dn'
+    '-dn',
   ];
   if (video || k == 'png') {
     args.addAll(['-map', '0:v:0', '-c:v', encoders[k]!]);
@@ -298,7 +323,7 @@ List<String> encodeArguments(Conversion job, String path) {
         'yuv420p',
         '-b:v',
         '${o.integer("video", 3000)}k',
-        if (o.integer('fps') != 0) ...['-r', '${o.integer("fps")}']
+        if (o.integer('fps') != 0) ...['-r', '${o.integer("fps")}'],
       ]);
     }
   }
@@ -307,8 +332,8 @@ List<String> encodeArguments(Conversion job, String path) {
   } else if (k != 'png') {
     final audio = video
         ? k == 'mp4'
-            ? 'm4a'
-            : 'opus'
+              ? 'm4a'
+              : 'opus'
         : k;
     args.addAll([
       '-map',
@@ -317,20 +342,24 @@ List<String> encodeArguments(Conversion job, String path) {
       encoders[audio]!,
       if (!['wav', 'flac'].contains(audio)) ...[
         '-b:a',
-        '${o.integer("kbps", 128)}k'
+        '${o.integer("kbps", 128)}k',
       ],
       if (o.integer('channels') != 0) ...['-ac', '${o.integer("channels")}'],
       if (o.integer('rate') != 0 && audio != 'opus') ...[
         '-ar',
-        '${o.integer("rate")}'
-      ]
+        '${o.integer("rate")}',
+      ],
     ]);
   }
   return [...args, '-fs', '2147483648', '-f', muxers[k]!, path];
 }
 
-Future<void> writeMedia(Conversion job, File out, OperationController c,
-    void Function(String) progress) async {
+Future<void> writeMedia(
+  Conversion job,
+  File out,
+  OperationController c,
+  void Function(String) progress,
+) async {
   if (job.source.format == 'wav' && job.options.target == 'wav')
     return convertWave(job, out, c, progress);
   if (Platform.isAndroid) {
@@ -347,18 +376,23 @@ Future<void> writeMedia(Conversion job, File out, OperationController c,
         'start': job.options.start,
         'end': job.options.end,
         'audioOnly': job.options.target == 'm4a',
-        'mute': job.options.flag('mute')
+        'mute': job.options.flag('mute'),
       });
     } on PlatformException {
       await c.checkpoint();
       throw const FormatException(
-          'Cannot copy these tracks. Check format and trim points.');
+        'Cannot copy these tracks. Check format and trim points.',
+      );
     } finally {
       timer.cancel();
     }
   } else {
-    await DesktopMedia.run('ffmpeg', encodeArguments(job, out.path),
-        controller: c, progress: progress);
+    await DesktopMedia.run(
+      'ffmpeg',
+      encodeArguments(job, out.path),
+      controller: c,
+      progress: progress,
+    );
   }
 }
 
@@ -371,7 +405,8 @@ Future<void> verifyMedia(Conversion job, File out) async {
     throw const FormatException('Wrong output container.');
   if (target == 'wav') {
     final wave = await Wave.inspect(out);
-    final duration = (job.options.end == 0
+    final duration =
+        (job.options.end == 0
             ? job.source.seconds
             : job.options.end.toDouble()) -
         job.options.start;
@@ -388,15 +423,15 @@ Future<void> verifyMedia(Conversion job, File out) async {
     'm4a': 'aac',
     'aac': 'aac',
     'mp4': 'aac',
-    'webm': 'opus'
+    'webm': 'opus',
   };
   if (movies.contains(target) &&
       m['video'] !=
           (Platform.isAndroid
               ? 'video/avc'
               : target == 'mp4'
-                  ? 'h264'
-                  : 'vp9')) {
+              ? 'h264'
+              : 'vp9')) {
     throw const FormatException('Unexpected video codec.');
   }
   if (m['audio'] != null &&
@@ -406,7 +441,7 @@ Future<void> verifyMedia(Conversion job, File out) async {
   }
   final expected =
       (job.options.end == 0 ? job.source.seconds : job.options.end.toDouble()) -
-          job.options.start;
+      job.options.start;
   if (!(m['duration'] as num).isFinite ||
       (m['duration'] as num) < expected * 0.95 - 1)
     throw const FormatException('Incomplete media output.');
