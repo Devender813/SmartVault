@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartvault/features/workspace/library.dart';
@@ -36,7 +37,7 @@ void main() {
       Entry('a', false, 2, date),
       Entry('b', false, 4, date),
       Entry('.x', false, 6, date),
-      Entry('z', true, 0, date)
+      Entry('z', true, 0, date),
     ];
     final view = FolderView()
       ..sort = 'Size'

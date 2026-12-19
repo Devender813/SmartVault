@@ -2,6 +2,7 @@ import 'features/studio/document_job.dart';
 import 'features/optimization/preview_cache.dart';
 import 'features/optimization/scan_job.dart';
 import 'features/archives/zip_executor.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -57,9 +58,7 @@ class _SmartVaultAppState extends State<SmartVaultApp>
 
     if (_isWindows) {
       registry.register(
-        DirectFilesystemExecutor(
-          backend: OperationBackend.windows,
-        ),
+        DirectFilesystemExecutor(backend: OperationBackend.windows),
       );
     }
 
@@ -70,9 +69,7 @@ class _SmartVaultAppState extends State<SmartVaultApp>
         ),
       );
 
-      registry.register(
-        AndroidSafExecutor(),
-      );
+      registry.register(AndroidSafExecutor());
     }
 
     // Register the dedicated import backend
@@ -84,14 +81,10 @@ class _SmartVaultAppState extends State<SmartVaultApp>
       registry.register(DocumentExecutor(OperationBackend.conversion));
       registry.register(ZipExecutor(OperationBackend.zipCreate));
       registry.register(ZipExecutor(OperationBackend.zipExtract));
-      registry.register(
-        FileImportExecutor(),
-      );
+      registry.register(FileImportExecutor());
     }
 
-    _operationManager = OperationManager(
-      registry: registry,
-    );
+    _operationManager = OperationManager(registry: registry);
 
     _initialization = _initializeOperations();
   }
@@ -104,23 +97,17 @@ class _SmartVaultAppState extends State<SmartVaultApp>
         await OperationRecoveryJournal.instance.initialize();
       }
     } catch (error) {
-      errors.add(
-        'Recovery journal: $error',
-      );
+      errors.add('Recovery journal: $error');
     }
 
     try {
       await _operationManager.initialize();
 
       if (_operationManager.isPersistenceBlocked) {
-        errors.add(
-          'Operation history could not be loaded.',
-        );
+        errors.add('Operation history could not be loaded.');
       }
     } catch (error) {
-      errors.add(
-        'Operation Manager: $error',
-      );
+      errors.add('Operation Manager: $error');
     }
 
     if (errors.isNotEmpty) {
@@ -129,9 +116,7 @@ class _SmartVaultAppState extends State<SmartVaultApp>
   }
 
   @override
-  void didChangeAppLifecycleState(
-    AppLifecycleState state,
-  ) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
     final scan = ScanJob.id;
     if (_isAndroid &&
         scan != null &&
@@ -168,9 +153,7 @@ class _SmartVaultAppState extends State<SmartVaultApp>
 
   Widget _buildDashboard() {
     final dashboard = _isAndroid
-        ? const AndroidStoragePermissionGate(
-            child: VaultShell(),
-          )
+        ? const AndroidStoragePermissionGate(child: VaultShell())
         : const VaultShell();
 
     final error = _initializationError;
@@ -179,10 +162,7 @@ class _SmartVaultAppState extends State<SmartVaultApp>
       return dashboard;
     }
 
-    return _OperationStartupWarning(
-      message: error,
-      child: dashboard,
-    );
+    return _OperationStartupWarning(message: error, child: dashboard);
   }
 
   @override
@@ -221,39 +201,29 @@ class OperationManagerScope extends InheritedNotifier<OperationManager> {
     required super.child,
   }) : super(notifier: manager);
 
-  static OperationManager of(
-    BuildContext context,
-  ) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<OperationManagerScope>();
+  static OperationManager of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<OperationManagerScope>();
 
     if (scope == null || scope.notifier == null) {
-      throw StateError(
-        'OperationManagerScope was not found.',
-      );
+      throw StateError('OperationManagerScope was not found.');
     }
 
     return scope.notifier!;
   }
 
-  static OperationManager read(
-    BuildContext context,
-  ) {
-    final scope =
-        context.getInheritedWidgetOfExactType<OperationManagerScope>();
+  static OperationManager read(BuildContext context) {
+    final scope = context
+        .getInheritedWidgetOfExactType<OperationManagerScope>();
 
     if (scope == null || scope.notifier == null) {
-      throw StateError(
-        'OperationManagerScope was not found.',
-      );
+      throw StateError('OperationManagerScope was not found.');
     }
 
     return scope.notifier!;
   }
 
-  static OperationManager? maybeOf(
-    BuildContext context,
-  ) {
+  static OperationManager? maybeOf(BuildContext context) {
     return context
         .dependOnInheritedWidgetOfExactType<OperationManagerScope>()
         ?.notifier;
@@ -293,25 +263,17 @@ class _SmartVaultStartupScreen extends StatelessWidget {
                 Text(
                   'Your Files. Your Space. Your Control.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Vault.muted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: Vault.muted, fontSize: 13),
                 ),
                 SizedBox(height: 36),
                 SizedBox(
                   width: 160,
-                  child: LinearProgressIndicator(
-                    minHeight: 3,
-                  ),
+                  child: LinearProgressIndicator(minHeight: 3),
                 ),
                 SizedBox(height: 16),
                 Text(
                   'Preparing SmartVault...',
-                  style: TextStyle(
-                    color: Vault.muted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Vault.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -327,10 +289,7 @@ class _OperationStartupWarning extends StatefulWidget {
 
   final Widget child;
 
-  const _OperationStartupWarning({
-    required this.message,
-    required this.child,
-  });
+  const _OperationStartupWarning({required this.message, required this.child});
 
   @override
   State<_OperationStartupWarning> createState() =>
@@ -347,14 +306,8 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
       animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return AlertDialog(
-          title: const Text(
-            'Operation Manager warning',
-          ),
-          content: SingleChildScrollView(
-            child: SelectableText(
-              widget.message,
-            ),
-          ),
+          title: const Text('Operation Manager warning'),
+          content: SingleChildScrollView(child: SelectableText(widget.message)),
           actions: [
             TextButton(
               onPressed: () {
@@ -381,12 +334,7 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
           child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                8,
-                8,
-                8,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
               child: Row(
                 children: [
                   const Icon(
@@ -399,10 +347,7 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
                     child: Text(
                       'Some file operations may '
                       'be unavailable.',
-                      style: TextStyle(
-                        color: Vault.ink,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Vault.ink, fontSize: 12),
                     ),
                   ),
                   TextButton(
@@ -416,19 +361,14 @@ class _OperationStartupWarningState extends State<_OperationStartupWarning> {
                         _dismissed = true;
                       });
                     },
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                    ),
+                    icon: const Icon(Icons.close_rounded, size: 18),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        Expanded(
-          child: widget.child,
-        ),
+        Expanded(child: widget.child),
       ],
     );
   }
