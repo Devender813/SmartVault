@@ -2,81 +2,89 @@
 
 ### Your Files. Your Space. Your Control.
 
-SmartVault is an all-in-one file management application
-being developed for Android and Windows.
+![Version](https://img.shields.io/badge/version-v0.10.0-5B9CFF)
+![Status](https://img.shields.io/badge/status-Pre--release-orange)
+![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-blue)
+![Development](https://img.shields.io/badge/Development-Active-success)
 
-Our goal is to combine advanced file management,
-archive management, document creation, duplicate
-detection, file conversion, storage optimization
-and privacy tools into one powerful application.
+SmartVault is an all-in-one file management and productivity application being developed for Android and Windows.
+
+Our goal is to combine advanced file management, archive management, document creation, duplicate detection, file conversion, wireless file sharing, storage optimization, application management, privacy tools and AI-assisted productivity into one unified application.
 
 ---
 
-## Project Status
+## 📊 Project Status
 
 | Property | Status |
 |---|---|
-| Target Version | v0.10.0 |
-| Release Name | Advanced Search and SmartVault Drop |
+| Current Version | v0.10.0 |
+| Release Name | Power & Connectivity Update |
+| Release Channel | Pre-release |
 | Development Status | Active Development |
 | Platforms | Android and Windows |
 | Framework | Flutter |
 | Language | Dart |
-| Design | Liquid Glass |
-| Completed Stages | 2 of 12 |
-| Current work | Stages 5 and 6 together |
+| Design | Premium Dark Glass |
+| Current Milestones | Stages 8, 9 and 10 |
+| Next Milestone | Stage 11 — App Manager |
 | Production Target | v1.0.0 |
+| Target Launch | January 2027 |
 
 ---
 
-## Development Progress
+## 🚀 Development Progress
 
 | Stage | Milestone | Status |
 |---|---|---|
-| 1 | Foundation and Stabilization | Completed |
-| 2 | Operation Manager | Completed |
-| 3 | Advanced File Manager | Verification pending |
-| 4 | Archive Manager | ZIP verification pending |
-| 5 | Duplicate Finder | Verification pending |
-| 6 | Storage Analyzer and Cleaner | Verification pending |
-| 7 | Document Studio | Candidate, partial support |
-| 8 | Universal File Conversion | Partial implementation, verification pending |
-| 9 | Advanced Search | Candidate, checks pending |
-| 10 | SmartVault Drop | Candidate, checks pending |
-| Future | Privacy and Security | Planned |
-| 11 | UI and Performance | Planned |
-| 12 | Production Release | Planned |
+| 1 | Foundation and Stabilization | ✅ Completed |
+| 2 | Operation Manager | ✅ Completed |
+| 2.5 | Complete UI Overhaul | ✅ Completed |
+| 3 | Advanced File Manager | ✅ Released |
+| 4 | Archive Manager | ✅ ZIP support released |
+| 5 | Duplicate Finder | ✅ Released |
+| 6 | Storage Analyzer and Cleaner | ✅ Released |
+| 7 | Document Studio | ✅ Released |
+| 8 | Universal File Conversion | 🚀 Pre-release |
+| 9 | Advanced Search | 🚀 Pre-release |
+| 10 | SmartVault Drop | 🚀 Pre-release |
+| 11 | App Manager and Uninstaller | ⏳ Planned |
+| 12 | Privacy and Security | ⏳ Planned |
+| 13 | Customization and Performance | ⏳ Planned |
+| 14 | SmartVault AI | ⏳ Planned |
+| Final | Production Release | 🎯 Target |
+
+Checked features indicate recorded implementations.
+Platform verification and remaining improvements are tracked separately.
 
 ---
 
-## Stage 1 — Foundation and Stabilization
+# Stage 1 — Foundation and Stabilization
 
-**Status: Completed**
+**Status:** ✅ Completed
 
-**Milestone Release: v0.1.5**
+**Release:** v0.1.0 – v0.1.5
 
-### Project Foundation
+## Project Foundation
 
 - [x] Flutter project initialization
 - [x] Android platform configuration
 - [x] Windows platform configuration
-- [x] Modular project architecture
+- [x] Modular application architecture
 - [x] Application branding
 - [x] Application icon
-- [x] Premium dark theme
-- [x] Purple accent styling
+- [x] Initial dark theme
 - [x] Responsive navigation
 
-### Dashboard
+## Dashboard
 
 - [x] Initial SmartVault dashboard
 - [x] Quick Access shortcuts
-- [x] Recent files section
-- [x] Import Files entry point
+- [x] Recent files
+- [x] File importing
 - [x] Storage overview
-- [x] Android storage categories
+- [x] Storage categories
 
-### File Management
+## File Management
 
 - [x] File and folder browsing
 - [x] Nested directory navigation
@@ -84,33 +92,24 @@ and privacy tools into one powerful application.
 - [x] File opening
 - [x] File properties
 - [x] Folder creation
-- [x] File copying
-- [x] File moving
-- [x] File renaming
-- [x] File deletion
+- [x] Copy, move, rename and delete
 - [x] File importing
 - [x] File search
 - [x] File sorting
 
-### Android Integration
+## Platform Integration
 
-- [x] Shared internal storage browsing
-- [x] All files access permission handling
-- [x] Storage Access Framework integration
+- [x] Android shared storage access
+- [x] Android storage permissions
+- [x] Storage Access Framework
 - [x] Android multi-selection
 - [x] Android bulk operations
-- [x] List and grid layouts
-- [x] Storage category analysis
-- [x] Android real-device testing
-
-### Windows Integration
-
 - [x] Windows desktop application
-- [x] Windows file browsing
-- [x] Windows file operations
+- [x] Windows filesystem integration
+- [x] Android real-device testing
 - [x] Windows application testing
 
-### Development Infrastructure
+## Development Infrastructure
 
 - [x] GitHub repository
 - [x] GitHub Actions workflows
@@ -119,191 +118,143 @@ and privacy tools into one powerful application.
 - [x] Automated Flutter tests
 - [x] Android release APK builds
 - [x] Windows release builds
-- [x] Initial prototype release v0.1.0
-- [x] Stability release v0.1.5
+- [x] Initial prototype release
+- [x] Stability release
 
 ---
 
-## Stage 2 — Operation Manager
+# Stage 2 — Operation Manager
 
-**Status: Completed for v0.2.0**
+**Status:** ✅ Completed
 
-**Milestone Release: Operation Manager Update**
+**Release:** v0.2.0
 
-### Centralized Operation Architecture
+## Operation Architecture
 
+- [x] Centralized Operation Manager
 - [x] Operation models
-- [x] Operation controller
-- [x] Operation executor architecture
-- [x] Operation Manager
-- [x] Operation executor registry
-- [x] Platform-specific operation executors
+- [x] Operation controllers
+- [x] Operation executors
+- [x] Platform-specific execution
 - [x] Centralized operation queue
-- [x] Application-wide manager integration
+- [x] Application-wide integration
 
-### Transfer Engine
+## Transfer Engine
 
 - [x] File transfer engine
 - [x] Folder transfer engine
 - [x] Live transfer progress
-- [x] Byte-based progress where supported
+- [x] Byte-based progress
 - [x] Item-based progress
-- [x] Transfer speed calculation
+- [x] Transfer speed
 - [x] Estimated remaining time
-- [x] Operation duration tracking
-- [x] Pause supported transfers
-- [x] Resume supported transfers
-- [x] Cancel queued operations
-- [x] Cancel supported active operations
+- [x] Operation duration
+- [x] Supported pause and resume
+- [x] Operation cancellation
 
-### Windows File Manager
+## Platform Improvements
 
-- [x] Multiple file and folder selection
-- [x] Ctrl + Click selection
-- [x] Shift + Click range selection
-- [x] Ctrl + A selection
-- [x] Bulk copying
-- [x] Bulk moving
-- [x] Bulk deletion
-- [x] Destination folder selection
-- [x] Operation Manager integration
+- [x] Windows multiple file selection
+- [x] Windows keyboard selection shortcuts
+- [x] Windows bulk operations
+- [x] Android centralized operations
+- [x] Android destination folder selection
+- [x] Android root storage navigation
 - [x] Automatic file list refresh
 
-### Android File Manager
-
-- [x] Centralized shared storage operations
-- [x] Centralized SAF operations
-- [x] Bulk operation integration
-- [x] Improved copy destination selection
-- [x] Improved move destination selection
-- [x] Internal storage root navigation
-- [x] Backend-specific operation capabilities
-- [x] Automatic file list refresh
-
-### Conflict Resolution
+## Conflict Resolution
 
 - [x] Destination conflict detection
-- [x] Skip conflicting items
-- [x] Keep both items
-- [x] Replace existing items where supported
-- [x] Apply conflict policy to remaining items
+- [x] Skip existing files
+- [x] Keep both files
+- [x] Replace supported existing files
+- [x] Apply policies to remaining conflicts
 - [x] Conflict resolution dialogs
-- [x] Backend-specific conflict policies
 
-### Operation Persistence
+## History and Recovery
 
 - [x] Persistent operation history
 - [x] Operation result storage
 - [x] Interrupted operation detection
-- [x] Failed item reporting
-- [x] Eligible failed operation retries
-- [x] Retry lineage tracking
-- [x] Retry attempt tracking
-- [x] Retry resolution tracking
-- [x] Protected operation history
-- [x] Eligible history removal
-
-### File Safety and Recovery
-
-- [x] Filesystem path validation
-- [x] Temporary transfer workspaces
-- [x] File transfer verification
-- [x] Folder transfer verification
+- [x] Failed operation reporting
+- [x] Eligible operation retries
+- [x] Retry tracking
 - [x] Recovery journal
-- [x] Destination publication tracking
-- [x] Source removal tracking
-- [x] Backup protection
 - [x] Startup recovery reconciliation
 - [x] Read-only recovery inspection
-- [x] Unmatched recovery record inspection
-- [x] Conservative retry safeguards
+- [x] File transfer verification
+- [x] Protected temporary files
 
-### File Import Manager
+## Operation Center
 
-- [x] Managed import preparation
-- [x] Multiple file import support
-- [x] Centralized import execution
-- [x] Import progress reporting
-- [x] Import cancellation
-- [x] Import conflict resolution
-- [x] Temporary source validation
-- [x] Import recovery journal integration
-- [x] Selective staging cleanup infrastructure
-- [x] Protected temporary source handling
-
-### Operation Center
-
-- [x] Dedicated Operation Center screen
+- [x] Dedicated Operation Center
 - [x] Active operations
 - [x] Queued operations
 - [x] Operation history
-- [x] Attention-required operations
 - [x] Live progress cards
-- [x] Transfer speed and ETA
-- [x] Operation control buttons
 - [x] Detailed operation results
-- [x] Recovery information display
-- [x] Retry controls
-- [x] Cancellation confirmations
+- [x] Recovery information
+- [x] Dashboard integration
 
-### Dashboard Integration
+## Remaining Improvements
 
-- [x] Live Operation Center preview
-- [x] Active operation indicators
-- [x] Queued operation indicators
-- [x] Recovery warning indicators
-- [x] Live transfer progress
-- [x] Automatic dashboard refresh
-- [x] Android storage overview refresh
-
-### Testing
-
-- [x] Import cleanup safety tests implemented
-- [x] Recovery journal tests implemented
-- [x] Startup reconciliation tests implemented
-- [x] Windows manual testing
-- [x] Android manual testing
-
-### Current Limitations
-
-- Automatic cleanup of submitted import staging files
-  is intentionally disabled.
-- Recovery inspection is currently read-only.
-- Some interrupted transfers require manual inspection.
-- Some folder moves and replacement operations may
-  require manual finalization.
-- Android SAF controls depend on document provider
-  capabilities.
-- Operation execution after application termination
-  is not guaranteed.
-
-Advanced automatic recovery and cleanup will be
-revisited when stronger safety guarantees are available.
+- [ ] Advanced automatic recovery
+- [ ] Safe automatic staging cleanup
+- [ ] Improved interrupted operation resolution
+- [ ] Extended background execution
 
 ---
 
-## Stage 3 — Advanced File Manager
+# Stage 2.5 — Complete UI Overhaul
 
-**Combined candidate — verification pending**
+**Status:** ✅ Completed
 
-**Target Release: v0.4.0**
+**Release:** v0.2.5
 
-See [implementation status](RELEASE-0.4.0.md). Checked items indicate code in the candidate. Device testing remains open.
+## Visual Redesign
 
-- [x] Folder tabs and session restoration
-- [x] Optional Windows split view
-- [x] Local SmartVault Trash on writable paths
+- [x] Redesigned application interface
+- [x] Premium charcoal and navy appearance
+- [x] Soft blue accent colors
+- [x] Frosted glass-inspired surfaces
+- [x] Refined typography
+- [x] Redesigned dashboard
+- [x] Improved storage visualization
+- [x] Modern file cards
+- [x] Redesigned navigation
+- [x] Improved operation cards
+- [x] Responsive Android layouts
+- [x] Responsive Windows layouts
+- [x] Refined animations
+- [x] Reduced-motion support
 
-### Favorites and Quick Access
+---
+
+# Stage 3 — Advanced File Manager
+
+**Status:** ✅ Released
+
+**Public Release:** v0.6.0
+
+## Workspace
+
+- [x] Dedicated file management Workspace
+- [x] Folder tabs
+- [x] Session restoration
+- [x] Windows split view
+- [x] Local SmartVault Trash
+- [x] Recoverable deletion on supported paths
+
+## Favorites and Quick Access
 
 - [x] Favorite files
 - [x] Favorite folders
 - [x] Pinned locations
 - [x] Custom Quick Access shortcuts
 - [x] Persistent favorites
-- [x] Favorites management screen
+- [x] Favorites management
 
-### File Browsing
+## File Browsing
 
 - [x] Dotfile visibility
 - [x] Improved folder navigation
@@ -314,180 +265,173 @@ See [implementation status](RELEASE-0.4.0.md). Checked items indicate code in th
 - [x] Improved grid layout
 - [x] Persistent browsing preferences
 
-### File Previews
+## File Previews
 
 - [x] Image thumbnails
-- [ ] Video thumbnails where supported
 - [x] Image preview
 - [x] Text preview
-- [ ] Basic document preview
 - [x] File type icons
 - [x] Thumbnail caching
+- [ ] Video thumbnail enhancements
+- [ ] Extended document previews
 
-### Advanced Organization
+## Desktop Experience
 
-- [x] Advanced sorting
-- [x] Sort direction selection
-- [ ] File extension filtering
-- [x] File type filtering
-- [ ] File size filtering
-- [ ] Date-based filtering
-- [ ] Combined filters
-- [x] Improved file properties
-- [x] Folder size calculation
-
-### Desktop Experience
-
-- [x] Additional keyboard shortcuts
+- [x] Keyboard shortcuts
 - [x] Improved context menus
 - [x] Improved selection experience
 - [x] Improved desktop layouts
-- [x] Drag and drop where supported
+- [x] Drag-and-drop support
 
-### Optimization
+## Future Improvements
 
-- [ ] Large directory performance improvements
-- [x] Efficient thumbnail loading
-- [ ] Improved memory management
-- [ ] Cross-platform feature consistency
-- [ ] Android testing
-- [ ] Windows testing
+- [ ] Large directory performance
+- [ ] Memory optimization
+- [ ] Additional preview formats
+- [ ] Extended platform consistency
 
 ---
 
-## Stage 4 — Archive Manager
+# Stage 4 — Archive Manager
 
-**v0.4.0 ZIP candidate — verification pending**
+**Status:** ✅ ZIP Support Released
 
-### Archive Formats
+**Public Release:** v0.6.0
+
+## Archive Formats
 
 - [x] ZIP extraction
 - [x] ZIP creation
 - [ ] RAR extraction
 - [ ] 7Z archive support
-- [ ] TAR and TAR.GZ archive support
+- [ ] TAR archive support
+- [ ] TAR.GZ archive support
 - [ ] GZIP archive support
 - [ ] BZIP2 archive support
 
-### Archive Management
+## Archive Management
 
 - [x] Dedicated Archive Manager
 - [x] Browse archive contents
+- [x] Archive search
 - [x] Extract complete archives
 - [x] Extract selected files
-- [x] Extract to selected destinations
+- [x] Destination selection
 - [x] Batch archive extraction
-- [x] Create archives from selected files
-- [x] Create archives from selected folders
+- [x] Archive creation
 - [x] Compression level selection
-- [x] Password-protected ZIP subset
-- [x] Archive file information
+- [x] Supported password-protected ZIP operations
+- [x] Archive information
 - [x] Archive content preview
 
-### Archive Safety
+## Archive Safety
 
 - [x] Archive path traversal protection
 - [x] Corrupted archive handling
-- [ ] Insufficient storage handling
-- [x] Archive extraction limits
+- [x] Extraction limits
 - [x] Conflict resolution
 - [x] Temporary extraction management
+- [ ] Improved insufficient-storage handling
 
-### Operation Manager Integration
+## Operation Manager Integration
 
 - [x] Archive operation queue
 - [x] Extraction progress
 - [x] Compression progress
-- [ ] Transfer speed and ETA
-- [x] Cancellation where supported
+- [x] Supported cancellation
 - [x] Archive operation history
-- [ ] Android testing
-- [ ] Windows testing
+- [ ] Extended speed and ETA reporting
 
-Archive compatibility depends on technical feasibility,
+Additional archive formats depend on technical feasibility,
 available libraries and licensing requirements.
 
 ---
 
-## Stage 5 — Duplicate Finder
+# Stage 5 — Duplicate Finder
 
-**Combined v0.6.0 candidate — verification pending**
+**Status:** ✅ Released
 
-Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md).
+**Public Release:** v0.6.0
 
 - [x] Dedicated Duplicate Finder
-- [x] Display file names and paths
+- [x] File name and path display
 - [x] File size comparison
-- [x] Hash-based duplicate detection
-- [x] Duplicate image detection
-- [x] Duplicate video detection
-- [x] Limited dHash visual suggestions
-- [ ] Similar video detection where feasible
+- [x] SHA-256 duplicate verification
+- [x] Exact duplicate image detection
+- [x] Exact duplicate video detection
+- [x] Limited similar-photo suggestions
 - [x] Duplicate grouping
 - [x] Duplicate preview
 - [x] Duplicate selection
 - [x] Recommended file retention
-- [x] Safe duplicate removal
+- [x] Favorite file protection
+- [x] Selective duplicate removal
 - [x] Bulk duplicate management
 - [x] Scan progress
 - [x] Scan cancellation
 - [x] Operation Manager integration
-- [ ] Android testing
-- [ ] Windows testing
+- [ ] Advanced similar-image detection
+- [ ] Similar-video detection
+
+Visual similarity suggestions remain review-only.
 
 ---
 
-## Stage 6 — Storage Analyzer and Cleaner
+# Stage 6 — Storage Analyzer and Cleaner
 
-**Combined v0.6.0 candidate — verification pending**
+**Status:** ✅ Released
 
-Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md).
+**Public Release:** v0.6.0
 
-### Storage Analysis
+## Storage Analysis
 
 - [x] Dedicated Storage Analyzer
 - [x] Storage usage visualization
-- [x] Category-based storage statistics
+- [x] Category-based statistics
 - [x] Storage usage charts
 - [x] Folder size analysis
-- [x] Largest files
-- [x] Largest folders
-- [ ] Storage reports
+- [x] Largest file detection
+- [x] Largest folder detection
+- [x] Saved scan summaries
+- [ ] Exportable storage reports
 
-### Storage Cleaning
+## Smart Cleanup
 
 - [x] Large file detection
 - [x] Empty folder detection
 - [x] Old file detection
-- [x] Download review with dates
+- [x] Download review
+- [x] Installer detection
+- [x] Old archive detection
 - [x] Duplicate Finder integration
-- [x] Storage cleanup recommendations
+- [x] Cleanup recommendations
 - [x] Cleanup preview
-- [x] Safe selective cleanup
+- [x] Selective cleanup
 - [x] Cleanup confirmation
 
-### Performance
+## Performance
 
 - [x] Scan progress
 - [x] Scan cancellation
-- [x] Current scan in memory and saved summaries
+- [x] In-memory scan results
+- [x] Saved scan summaries
 - [x] Background scanning within the app
 - [x] Efficient filesystem traversal
 - [x] Operation Manager integration
-- [ ] Android testing
-- [ ] Windows testing
 
 ---
 
-## Stage 7 — Document Studio
+# Stage 7 — Document Studio
 
-**Unreleased candidate.** Checked items have source implementations. See the [compatibility and verification matrix](RELEASE-0.7.0.md).
+**Status:** ✅ Released
 
-### PDF Tools
+**Release:** v0.7.0
+
+## PDF Tools
 
 - [x] PDF viewing
-- [x] Image to PDF conversion
-- [x] Text to PDF conversion
+- [x] Image-to-PDF conversion
+- [x] Text-to-PDF conversion
 - [x] Multiple images into one PDF
 - [x] PDF merging
 - [x] PDF splitting
@@ -497,16 +441,16 @@ Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md
 - [x] PDF quality settings
 - [x] PDF export
 
-### Word Documents
+## Word Documents
 
 - [x] DOCX document creation
 - [x] Basic text formatting
 - [x] Image insertion
-- [x] Basic document editing where supported
-- [x] Basic text or paragraph preview
+- [x] Supported basic document editing
+- [x] Text and paragraph preview
 - [x] DOCX export
 
-### Presentations
+## Presentations
 
 - [x] PPTX presentation creation
 - [x] Slide creation
@@ -515,29 +459,27 @@ Checks indicate implemented code. See [limits and verification](RELEASE-0.6.0.md
 - [x] Presentation preview
 - [x] PPTX export
 
-### Document Workspace
+## Document Workspace
 
 - [x] Dedicated Document Studio
 - [x] Document templates
 - [x] Save and export controls
 - [x] Output destination selection
-- [ ] Document sharing where supported
-- [x] Operation Manager integration for exports
-- [ ] Android testing
-- [ ] Windows testing
-
-Document editing capabilities will depend on the
-available cross-platform libraries.
+- [x] UTF-8 text notes
+- [x] Operation Manager integration
+- [ ] Extended document sharing
+- [ ] Advanced Office compatibility
+- [ ] Additional editing capabilities
 
 ---
 
-## Stage 8 — Universal File Conversion
+# Stage 8 — Universal File Conversion
 
-**Unreleased candidate**
+**Status:** 🚀 Pre-release
 
-Checks indicate source changes only. Android media exports are limited to compatible track copies and PCM WAV. Video compression and additional audio formats depend on optional Windows software. See the [compatibility matrices](RELEASE-0.8.0.md).
+**Public Release:** v0.10.0
 
-### Image Conversion
+## Image Conversion
 
 - [x] JPG conversion
 - [x] PNG conversion
@@ -547,26 +489,28 @@ Checks indicate source changes only. Android media exports are limited to compat
 - [x] Image compression
 - [x] Image quality settings
 
-### Audio Conversion
+## Audio Conversion
 
 - [x] Supported audio format conversion
-- [x] Audio quality settings
-- [x] Audio compression
+- [x] PCM WAV processing
+- [x] Supported audio quality settings
+- [x] Backend-dependent audio compression
 
-### Video Conversion
+## Video Conversion
 
 - [x] Supported video format conversion
-- [x] Video compression
-- [x] Video resolution settings
-- [x] Video quality settings
+- [x] Backend-dependent video compression
+- [x] Supported resolution settings
+- [x] Supported quality settings
+- [x] Compatible Android media track copying
 
-### Document Conversion
+## Document Conversion
 
 - [x] Supported document format conversion
 - [x] PDF conversion tools
 - [x] Text document conversion
 
-### Conversion Management
+## Conversion Management
 
 - [x] Dedicated File Conversion Studio
 - [x] Batch conversion
@@ -575,112 +519,449 @@ Checks indicate source changes only. Android media exports are limited to compat
 - [x] Conversion cancellation
 - [x] Conversion history
 - [x] Operation Manager integration
-- [ ] Android testing
-- [ ] Windows testing
 
-Format support will depend on library capabilities,
-platform compatibility and licensing requirements.
+## Remaining Improvements
+
+- [ ] Extended format compatibility
+- [ ] Conversion performance optimization
+- [ ] Additional Android media support
+- [ ] Extended Android testing
+- [ ] Extended Windows testing
+
+Additional Windows media conversions require separately
+installed FFmpeg and ffprobe.
+
+Android media functionality is currently limited to
+supported track copying and PCM WAV processing.
 
 ---
 
-## Stage 9 — Advanced Search
+# Stage 9 — Advanced Search
 
-Search by name, type, extension, size, modification date and supported document text. Save filters, change the result view or select several items for Operations. This candidate uses fresh scans and limited folder hints. Background indexing remains open.
+**Status:** 🚀 Pre-release
 
-- [ ] Android and Windows search benchmarks and access checks
-- [ ] Background index and incremental updates
+**Public Release:** v0.10.0
 
-## Stage 10 — SmartVault Drop
+## Search Engine
 
-Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming, integrity checks, cancellation and local history are implemented in source. Real devices and firewall behavior still require testing. See the [candidate report](RELEASE-0.10.0.md).
+- [x] Global storage search
+- [x] Folder-specific search
+- [x] Filename search
+- [x] File extension search
+- [x] File category filtering
+- [x] File size filtering
+- [x] Modification date filtering
+- [x] Supported document content search
+- [x] Combined search filters
 
-- [ ] Android and Windows builds and all device pairs
-- [ ] Independent protocol review and interruption tests
-- [ ] Resume across disconnects
+## Search Experience
 
-## Future — Privacy and Security
+- [x] Advanced Search interface
+- [x] Recent searches
+- [x] Saved searches
+- [x] Search result view preferences
+- [x] Multiple result selection
+- [x] Operation Manager integration
+- [x] Windows Ctrl + K shortcut
+- [x] Workspace search integration
 
-**Status: Planned**
+## Future Improvements
+
+- [ ] Persistent background indexing
+- [ ] Incremental index updates
+- [ ] Extended document content search
+- [ ] Large storage performance benchmarks
+- [ ] Additional search optimization
+
+---
+
+# Stage 10 — SmartVault Drop
+
+**Status:** 🚀 Pre-release
+
+**Public Release:** v0.10.0
+
+SmartVault Drop provides local wireless file sharing
+between compatible SmartVault devices.
+
+## Device Discovery
+
+- [x] Private IPv4 network discovery
+- [x] Opt-in device discoverability
+- [x] Nearby device detection
+- [x] Manual IP connection
+- [x] Device information display
+
+## File Transfers
+
+- [x] Local wireless file transfer
+- [x] Multiple file transfer
+- [x] Folder streaming
+- [x] Destination selection
+- [x] Incoming transfer approval
+- [x] Transfer cancellation
+- [x] Local transfer history
+- [x] Transfer integrity checking
+
+## Security
+
+- [x] TLS-protected transfer sessions
+- [x] Device verification
+- [x] Verification line comparison
+- [x] Receiver-controlled approval
+- [x] User-controlled discoverability
+
+## Cross-Platform Verification
+
+- [ ] Windows → Android
+- [ ] Android → Windows
+- [ ] Android → Android
+- [ ] Windows → Windows
+
+## Future Improvements
+
+- [ ] Resume transfers after disconnection
+- [ ] Extended network compatibility
+- [ ] Improved device discovery
+- [ ] Windows Firewall compatibility testing
+- [ ] Large file stress testing
+- [ ] Independent protocol review
+- [ ] Network interruption recovery
+
+---
+
+# Stage 11 — App Manager and Advanced Uninstaller
+
+**Status:** ⏳ Planned
+
+**Target Release:** v0.11.0
+
+## Windows Application Manager
+
+- [ ] Dedicated App Manager
+- [ ] Installed application discovery
+- [ ] Third-party software detection
+- [ ] EXE-installed application support
+- [ ] MSI-installed application support
+- [ ] Supported Microsoft Store applications
+- [ ] Application icons
+- [ ] Application version information
+- [ ] Publisher information
+- [ ] Installation date where available
+- [ ] Installation size where available
+- [ ] Installation directory access
+- [ ] Application search
+- [ ] Application sorting and filtering
+
+## Advanced Uninstaller
+
+- [ ] Standard software uninstallation
+- [ ] Official uninstaller integration
+- [ ] Batch uninstallation
+- [ ] Sequential uninstall queue
+- [ ] Administrator permission handling
+- [ ] Uninstallation progress where supported
+- [ ] Uninstallation history
+- [ ] Broken uninstall entry detection
+- [ ] Failed uninstallation reporting
+
+## Leftover File Scanner
+
+- [ ] Residual application file detection
+- [ ] Application-specific folder detection
+- [ ] Temporary file detection
+- [ ] Potential registry leftover reporting
+- [ ] Manual leftover review
+- [ ] Selective cleanup
+- [ ] Recoverable cleanup where possible
+
+## Safety
+
+- [ ] Protected Windows components
+- [ ] Shared dependency protection
+- [ ] Personal data protection
+- [ ] Confirmation before removal
+- [ ] Cleanup history
+- [ ] Safe handling of portable applications
+
+## Android App Manager
+
+- [ ] Supported installed application listing
+- [ ] Application information
+- [ ] Application storage details
+- [ ] System-confirmed uninstallation
+- [ ] Application settings shortcuts
+
+---
+
+# Stage 12 — Privacy and Security
+
+**Status:** ⏳ Planned
+
+**Target Release:** v0.12.0
+
+## Application Security
 
 - [ ] Dedicated privacy settings
 - [ ] Application lock
 - [ ] PIN protection
+- [ ] Password protection
 - [ ] Biometric authentication where supported
+- [ ] Automatic application locking
+
+## Secure Storage
+
 - [ ] Secure folders
 - [ ] Private file storage
 - [ ] File encryption using reviewed libraries
+- [ ] Protected access to sensitive files
+- [ ] Secure file import and export
 - [ ] Secure backup
 - [ ] File restoration
-- [ ] Protected access to sensitive files
+
+## Privacy Controls
+
+- [ ] Search history management
+- [ ] Transfer history management
+- [ ] Recent file privacy controls
+- [ ] Sensitive information protection
+- [ ] Permission management
+
+## Recovery Improvements
+
 - [ ] Improved recovery tools
 - [ ] Recovery resolution workflows
 - [ ] Safe automatic recovery where feasible
-- [ ] Safe automatic staging cleanup where feasible
+- [ ] Safe automatic staging cleanup
 - [ ] Security validation
-- [ ] Android testing
-- [ ] Windows testing
+- [ ] Android and Windows testing
 
 ---
 
-## Stage 11 — UI and Performance
+# Stage 13 — Customization and Performance
 
-**Status: Planned**
+**Status:** ⏳ Planned
 
-### Customization
+**Target Release:** v0.13.0
 
-- [ ] Light theme
-- [ ] Dark theme improvements
-- [ ] Additional themes
+## Appearance
+
+- [ ] Light mode
+- [ ] Dark mode improvements
+- [ ] AMOLED black mode
+- [ ] System theme synchronization
+- [ ] Scheduled theme switching
 - [ ] Custom accent colors
-- [ ] Interface customization
-- [ ] Dashboard customization
+- [ ] Custom backgrounds
+- [ ] Adjustable transparency
+- [ ] Adjustable glass effects
+- [ ] Adjustable corner radius
+- [ ] Solid background options
+- [ ] Live customization preview
 
-### User Experience
+## Theme Presets
 
-- [ ] Improved animations
-- [ ] Improved navigation transitions
-- [ ] Refined desktop layouts
-- [ ] Refined mobile layouts
-- [ ] Improved onboarding
-- [ ] Improved empty states
-- [ ] Improved error messages
-- [ ] Accessibility improvements
+- [ ] Signature
+- [ ] Obsidian
+- [ ] Glacier
+- [ ] Aurora
+- [ ] Forest
+- [ ] Minimal
+- [ ] Custom themes
 
-### Performance
+## Functional Dashboard
 
+- [ ] Interactive storage overview
+- [ ] Interactive recent files
+- [ ] Custom Quick Access shortcuts
+- [ ] Pinned folders
+- [ ] SmartVault Drop widget
+- [ ] Document Studio widget
+- [ ] File Converter widget
+- [ ] Duplicate Finder widget
+- [ ] Storage Cleaner widget
+- [ ] App Manager widget
+- [ ] Operation Manager widget
+- [ ] Favorites widget
+- [ ] Trash widget
+- [ ] Active transfer monitoring
+- [ ] Low-storage warnings
+- [ ] Personalized recommendations
+
+## Dashboard Editing
+
+- [ ] Dashboard editing mode
+- [ ] Drag-and-drop widget rearrangement
+- [ ] Resizable widgets
+- [ ] Add and remove widgets
+- [ ] Individual widget settings
+- [ ] Dashboard layout locking
+- [ ] Multiple saved layouts
+- [ ] Reset to default layout
+- [ ] Personalized greeting
+- [ ] Profile picture
+- [ ] Dashboard wallpaper
+
+## Dashboard Presets
+
+- [ ] Essential
+- [ ] Productivity
+- [ ] Power User
+- [ ] Custom
+
+## File Explorer Customization
+
+- [ ] Custom folder colors
+- [ ] Custom folder icons
+- [ ] Adjustable icon sizes
+- [ ] Adjustable text sizes
+- [ ] Compact file layouts
+- [ ] Thumbnail preferences
+- [ ] Individual folder layouts
+- [ ] Customizable Windows sidebar
+- [ ] Custom keyboard shortcuts
+
+## Animation Customization
+
+- [ ] Smooth animation preset
+- [ ] Fast animation preset
+- [ ] Minimal animation preset
+- [ ] Adjustable animation speed
+- [ ] Optional transitions
+- [ ] Android haptic feedback
+- [ ] SmartVault Drop animation preferences
+- [ ] Reduced-motion improvements
+
+## Personalization Backup
+
+- [ ] Save custom themes
+- [ ] Export themes
+- [ ] Import themes
+- [ ] Share themes
+- [ ] Transfer appearance preferences
+- [ ] Restore default appearance
+
+## Performance
+
+- [ ] Low-power mode
 - [ ] Application startup optimization
 - [ ] Memory optimization
 - [ ] Large directory optimization
-- [ ] Thumbnail cache optimization
-- [ ] Search optimization
+- [ ] Thumbnail quality settings
+- [ ] Cache management
+- [ ] Background scanning preferences
+- [ ] Search performance improvements
 - [ ] Storage scan optimization
-- [ ] UI responsiveness improvements
-- [ ] Cross-platform feature consistency
-- [ ] Android testing
-- [ ] Windows testing
+- [ ] Accessibility improvements
+- [ ] Cross-platform consistency
 
 ---
 
-## Stage 12 — Production Release
+# Stage 14 — SmartVault AI
 
-**Status: Planned**
+**Status:** ⏳ Planned
 
-**Target Release: v1.0.0**
+**Target Release:** v0.14.0
 
-### Quality Assurance
+SmartVault AI aims to introduce optional AI-assisted
+file management and productivity features.
+
+## AI Provider Integration
+
+- [ ] Direct ChatGPT account integration where eligible
+- [ ] Official ChatGPT authentication
+- [ ] Google Gemini account integration evaluation
+- [ ] AI provider selection
+- [ ] Account connection and disconnection
+- [ ] Simplified authentication
+- [ ] Avoid manual API key entry where supported
+- [ ] Offline AI feasibility evaluation
+- [ ] Additional AI provider support where permitted
+
+## AI File Management
+
+- [ ] Natural-language file search
+- [ ] Intelligent file organization
+- [ ] AI-assisted file renaming
+- [ ] Automatic file categorization
+- [ ] Folder organization suggestions
+- [ ] File extension explanations
+- [ ] Intelligent storage recommendations
+- [ ] Cleanup suggestions
+
+## AI Document Studio
+
+- [ ] PDF summarization
+- [ ] Document-based questions and answers
+- [ ] Document comparison
+- [ ] AI-assisted document creation
+- [ ] AI-assisted presentation generation
+- [ ] Document translation
+- [ ] Grammar correction
+- [ ] Writing assistance
+- [ ] Study notes generation
+- [ ] Question and answer generation
+
+## AI Image Tools
+
+- [ ] Image descriptions
+- [ ] Text extraction
+- [ ] Image categorization
+- [ ] Intelligent image renaming
+
+## AI Interface
+
+- [ ] Dedicated SmartVault AI interface
+- [ ] Dashboard AI shortcut
+- [ ] Collapsible Windows AI sidebar
+- [ ] Android AI assistant
+- [ ] Ask AI file context menu
+- [ ] Model selection
+- [ ] Conversation history
+- [ ] Animated processing indicators
+
+## AI Privacy and Safety
+
+- [ ] Optional AI functionality
+- [ ] Secure authentication
+- [ ] User-controlled account connections
+- [ ] Explicit permission before sharing file contents
+- [ ] Preview proposed file changes
+- [ ] Confirmation before destructive actions
+- [ ] AI history management
+- [ ] Core application functionality without AI
+
+AI integrations depend on provider authorization,
+technical feasibility, eligibility and usage limits.
+
+Free or unlimited AI access is not guaranteed.
+
+---
+
+# Final Stage — Production Release
+
+**Status:** 🎯 Target
+
+**Target Release:** v1.0.0
+
+**Target Launch:** January 2027
+
+## Quality Assurance
 
 - [ ] Complete regression testing
 - [ ] Cross-platform testing
 - [ ] Large file testing
 - [ ] Large directory testing
 - [ ] File operation safety review
+- [ ] Wireless transfer reliability testing
 - [ ] Security review
 - [ ] Privacy review
 - [ ] Performance testing
 - [ ] Memory usage testing
 - [ ] Critical bug fixes
+- [ ] Accessibility testing
 
-### Android Distribution
+## Android Distribution
 
 - [ ] Android release signing
 - [ ] Application bundle preparation
@@ -690,7 +971,7 @@ Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming
 - [ ] Application screenshots
 - [ ] Distribution readiness
 
-### Windows Distribution
+## Windows Distribution
 
 - [ ] Windows installer
 - [ ] Application signing where feasible
@@ -698,7 +979,7 @@ Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming
 - [ ] Uninstallation testing
 - [ ] Release packaging
 
-### Documentation
+## Documentation
 
 - [ ] Complete application documentation
 - [ ] User guide
@@ -709,7 +990,7 @@ Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming
 - [ ] Final README update
 - [ ] Final changelog update
 
-### Final Release
+## Final Release
 
 - [ ] Production release candidate
 - [ ] Final Android build
@@ -718,24 +999,29 @@ Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming
 
 ---
 
-## Planned Release Schedule
+# 📦 Public Release Schedule
 
-| Version | Milestone |
-|---|---|
-| v0.1.0 | Initial Prototype |
-| v0.1.5 | Stability Update |
-| v0.2.0 | Operation Manager |
-| v0.4.0 | Advanced File & Archive Manager Update |
-| v0.6.0 | Storage Optimization Update |
-| v0.7.0 | Document Studio |
-| v0.8.0 | Universal File Conversion |
-| v0.10.0 | Advanced Search and SmartVault Drop |
-| Unscheduled | Privacy and Security |
-| v0.11.0 | UI and Performance |
-| v1.0.0 | Production Release |
+| Version | Milestone | Status |
+|---|---|---|
+| v0.1.0 | Initial Prototype | ✅ Released |
+| v0.1.5 | Stability Update | ✅ Released |
+| v0.2.0 | Operation Manager | ✅ Released |
+| v0.2.5 | Complete UI Overhaul | ✅ Released |
+| v0.6.0 | Advanced File Management and Storage Tools | ✅ Released |
+| v0.7.0 | Document Studio | ✅ Released |
+| v0.10.0 | Power & Connectivity Update | 🚀 Pre-release |
+| v0.11.0 | App Manager and Uninstaller | ⏳ Planned |
+| v0.12.0 | Privacy and Security | ⏳ Planned |
+| v0.13.0 | Customization and Performance | ⏳ Planned |
+| v0.14.0 | SmartVault AI | ⏳ Planned |
+| v1.0.0 | Production Release | 🎯 Target |
 
-Version numbers and milestone contents may change
-as development progresses.
+Stages 3–6 were combined into the v0.6.0 public release.
+
+Stages 8–10 are combined into the v0.10.0 public pre-release.
+
+Version numbers, milestone contents and release dates
+may change as development progresses.
 
 ---
 
@@ -747,20 +1033,37 @@ as development progresses.
 - Develop using modular architecture.
 - Avoid unnecessary rewrites.
 - Test changes before publishing releases.
-- Keep the interface clean and intuitive.
-- Respect operating system storage restrictions.
+- Maintain a clean and intuitive interface.
+- Respect operating system restrictions.
 - Protect user privacy.
-- Prefer reliable features over rushed implementation.
+- Keep AI functionality optional.
+- Require confirmation before destructive operations.
+- Prefer reliability over rushed implementation.
 
 ---
 
-## Developer
+## Project Links
 
-Developed and maintained by Devender.
-
-GitHub:
-https://github.com/Devender813
+- [SmartVault Repository](https://github.com/Devender813/SmartVault)
+- [Download Releases](https://github.com/Devender813/SmartVault/releases)
+- [README](README.md)
+- [Changelog](CHANGELOG.md)
+- [Feature Documentation](FEATURES.md)
+- [GitHub Actions](https://github.com/Devender813/SmartVault/actions)
+- [Report an Issue](https://github.com/Devender813/SmartVault/issues)
 
 ---
 
-**SmartVault — Your Files. Your Space. Your Control.**
+## 👨‍💻 Developer
+
+Developed and maintained by **Devender**.
+
+GitHub: [@Devender813](https://github.com/Devender813)
+
+---
+
+# SmartVault
+
+### Your Files. Your Space. Your Control.
+
+**Android & Windows | Target Launch — January 2027**
