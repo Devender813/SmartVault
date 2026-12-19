@@ -1,11 +1,9 @@
 import '../archives/archive_ui.dart';
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
-
 import 'package:open_filex/open_filex.dart';
 
 import '../../main.dart';
@@ -61,10 +59,16 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+        ),
+      );
   }
 
-  Future<void> _runAction(Future<void> Function() action) async {
+  Future<void> _runAction(
+    Future<void> Function() action,
+  ) async {
     if (_busy || !mounted) return;
 
     setState(() {
@@ -76,7 +80,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     } catch (error) {
       if (!mounted) return;
 
-      _showMessage('Unable to prepare action: $error');
+      _showMessage(
+        'Unable to prepare action: $error',
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -86,9 +92,13 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     }
   }
 
-  Future<OperationItem> _prepareItem(FileSystemEntity selectedEntity) async {
+  Future<OperationItem> _prepareItem(
+    FileSystemEntity selectedEntity,
+  ) async {
     if (selectedEntity is! File && selectedEntity is! Directory) {
-      throw StateError('This item type is not supported.');
+      throw StateError(
+        'This item type is not supported.',
+      );
     }
 
     final type = await OperationPathUtils.ensureSafeEntity(
@@ -101,7 +111,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         : FileSystemEntityType.file;
 
     if (type != expectedType) {
-      throw StateError('The selected item is missing or has changed.');
+      throw StateError(
+        'The selected item is missing or has changed.',
+      );
     }
 
     final isDirectory = type == FileSystemEntityType.directory;
@@ -110,7 +122,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
     return OperationItem(
       source: selectedEntity.path,
-      name: OperationPathUtils.basename(selectedEntity.path),
+      name: OperationPathUtils.basename(
+        selectedEntity.path,
+      ),
       isDirectory: isDirectory,
       sizeBytes: size,
     );
@@ -122,7 +136,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     final manager = OperationManagerScope.maybeOf(context);
 
     if (manager == null || !manager.isInitialized) {
-      _showMessage('Operation Manager is not ready.');
+      _showMessage(
+        'Operation Manager is not ready.',
+      );
 
       return false;
     }
@@ -145,14 +161,18 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     final manager = OperationManagerScope.maybeOf(context);
 
     if (manager == null) {
-      _showMessage('Operation Manager is unavailable.');
+      _showMessage(
+        'Operation Manager is unavailable.',
+      );
 
       return;
     }
 
     await Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => const OperationCenterScreen()),
+      MaterialPageRoute(
+        builder: (_) => const OperationCenterScreen(),
+      ),
     );
 
     if (!mounted) return;
@@ -207,7 +227,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
       return true;
     } catch (error) {
-      _showMessage('Could not queue operation: $error');
+      _showMessage(
+        'Could not queue operation: $error',
+      );
 
       return false;
     }
@@ -227,12 +249,16 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
       }
 
       if (selectedEntity is! File) {
-        _showMessage('This item type is not supported.');
+        _showMessage(
+          'This item type is not supported.',
+        );
 
         return;
       }
 
-      final result = await OpenFilex.open(selectedEntity.path);
+      final result = await OpenFilex.open(
+        selectedEntity.path,
+      );
 
       if (!mounted) return;
 
@@ -280,12 +306,13 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
   Future<void> _showProperties() async {
     final selectedEntity = entity;
 
-    final selectedName = OperationPathUtils.basename(selectedEntity.path);
+    final selectedName = OperationPathUtils.basename(
+      selectedEntity.path,
+    );
 
     await _runAction(() async {
-      String size = selectedEntity is Directory
-          ? 'Not calculated'
-          : 'Unavailable';
+      String size =
+          selectedEntity is Directory ? 'Not calculated' : 'Unavailable';
 
       String modified = 'Unavailable';
       String accessed = 'Unavailable';
@@ -297,7 +324,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         final stat = await selectedEntity.stat();
 
         if (stat.type == FileSystemEntityType.notFound) {
-          throw StateError('The selected item no longer exists.');
+          throw StateError(
+            'The selected item no longer exists.',
+          );
         }
 
         modified = _formatDate(stat.modified);
@@ -305,8 +334,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
         changed = _formatDate(stat.changed);
 
         if (selectedEntity is File) {
-          size =
-              '${_formatBytes(stat.size)} '
+          size = '${_formatBytes(stat.size)} '
               '(${stat.size} bytes)';
 
           final dot = selectedName.lastIndexOf('.');
@@ -336,7 +364,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
             ),
             title: const Row(
               children: [
-                Icon(Icons.info_outline_rounded, color: _accent),
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: _accent,
+                ),
                 SizedBox(width: 12),
                 Text('Properties'),
               ],
@@ -391,14 +422,38 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _propertyRow('Name', selectedName),
-                    _propertyRow('Type', type),
-                    _propertyRow('Size', size),
-                    _propertyRow('Location', selectedEntity.parent.path),
-                    _propertyRow('Full path', selectedEntity.path),
-                    _propertyRow('Modified', modified),
-                    _propertyRow('Last accessed', accessed),
-                    _propertyRow('Status changed', changed),
+                    _propertyRow(
+                      'Name',
+                      selectedName,
+                    ),
+                    _propertyRow(
+                      'Type',
+                      type,
+                    ),
+                    _propertyRow(
+                      'Size',
+                      size,
+                    ),
+                    _propertyRow(
+                      'Location',
+                      selectedEntity.parent.path,
+                    ),
+                    _propertyRow(
+                      'Full path',
+                      selectedEntity.path,
+                    ),
+                    _propertyRow(
+                      'Modified',
+                      modified,
+                    ),
+                    _propertyRow(
+                      'Last accessed',
+                      accessed,
+                    ),
+                    _propertyRow(
+                      'Status changed',
+                      changed,
+                    ),
                   ],
                 ),
               ),
@@ -415,7 +470,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     });
   }
 
-  Widget _propertyRow(String label, String value) {
+  Widget _propertyRow(
+    String label,
+    String value,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -432,7 +490,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
           const SizedBox(height: 5),
           SelectableText(
             value,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+            ),
           ),
         ],
       ),
@@ -460,7 +521,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
               return;
             }
 
-            Navigator.pop(dialogContext, enteredName.trim());
+            Navigator.pop(
+              dialogContext,
+              enteredName.trim(),
+            );
           }
 
           return AlertDialog(
@@ -470,7 +534,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
             ),
             title: const Row(
               children: [
-                Icon(Icons.drive_file_rename_outline, color: _accent),
+                Icon(
+                  Icons.drive_file_rename_outline,
+                  color: _accent,
+                ),
                 SizedBox(width: 12),
                 Text('Rename item'),
               ],
@@ -485,7 +552,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                   children: [
                     const Text(
                       'Enter a new name for this item.',
-                      style: TextStyle(color: _muted, fontSize: 12),
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -560,7 +630,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
     await _transfer(move: true);
   }
 
-  Future<void> _transfer({required bool move}) async {
+  Future<void> _transfer({
+    required bool move,
+  }) async {
     if (!_managerAvailable()) return;
 
     final selectedEntity = entity;
@@ -611,9 +683,14 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
             ),
             title: const Row(
               children: [
-                Icon(Icons.delete_outline_rounded, color: _danger),
+                Icon(
+                  Icons.delete_outline_rounded,
+                  color: _danger,
+                ),
                 SizedBox(width: 12),
-                Expanded(child: Text('Delete item?')),
+                Expanded(
+                  child: Text('Delete item?'),
+                ),
               ],
             ),
             content: SizedBox(
@@ -634,7 +711,9 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                       color: Vault.errorSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: _danger.withValues(alpha: 0.15),
+                        color: _danger.withValues(
+                          alpha: 0.15,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -665,7 +744,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                         'All files and subfolders '
                         'inside this folder will '
                         'also be deleted.',
-                        style: TextStyle(color: _muted, fontSize: 12),
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   const Text(
@@ -681,7 +763,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  false,
+                ),
                 child: const Text('Cancel'),
               ),
               FilledButton(
@@ -689,7 +774,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
                   backgroundColor: _danger,
                   foregroundColor: Colors.black,
                 ),
-                onPressed: () => Navigator.pop(dialogContext, true),
+                onPressed: () => Navigator.pop(
+                  dialogContext,
+                  true,
+                ),
                 child: const Text('Delete'),
               ),
             ],
@@ -705,7 +793,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
 
       if (!mounted) return;
 
-      _enqueueOperation(type: OperationType.delete, item: item);
+      _enqueueOperation(
+        type: OperationType.delete,
+        item: item,
+      );
     });
   }
 
@@ -726,8 +817,8 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
             size: 20,
             color: enabled
                 ? color == Colors.white
-                      ? _accent
-                      : color
+                    ? _accent
+                    : color
                 : Colors.white30,
           ),
           const SizedBox(width: 14),
@@ -749,8 +840,7 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
   Widget build(BuildContext context) {
     final manager = OperationManagerScope.maybeOf(context);
 
-    final canModify =
-        _isSupported &&
+    final canModify = _isSupported &&
         manager != null &&
         manager.isInitialized &&
         !manager.isPersistenceBlocked;
@@ -763,15 +853,25 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+        side: BorderSide(
+          color: Colors.white.withValues(
+            alpha: 0.07,
+          ),
+        ),
       ),
       icon: _busy
           ? const SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: _accent,
+              ),
             )
-          : const Icon(Icons.more_vert_rounded, color: _muted),
+          : const Icon(
+              Icons.more_vert_rounded,
+              color: _muted,
+            ),
       onSelected: (action) {
         if (_busy) return;
 
@@ -809,12 +909,10 @@ class _WindowsFileActionMenuState extends State<WindowsFileActionMenu> {
       itemBuilder: (context) => [
         if (_isSupported) ...[
           const PopupMenuItem(
-            value: 'preview',
-            child: Text('Preview & properties'),
-          ),
+              value: 'preview', child: Text('Preview & properties')),
           const PopupMenuItem(value: 'compress', child: Text('Create ZIP')),
           if (entity is File && entity.path.toLowerCase().endsWith('.zip'))
-            const PopupMenuItem(value: 'inspect', child: Text('Browse ZIP')),
+            const PopupMenuItem(value: 'inspect', child: Text('Browse ZIP'))
         ],
         _menuItem(
           value: 'open',

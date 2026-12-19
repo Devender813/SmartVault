@@ -50,30 +50,23 @@ class DashboardService {
     final sizes = <AndroidStorageCategory, int>{};
     int totalFiles = 0;
     int totalBytes = 0;
-    await for (final entity
-        in root
-            .list(recursive: true, followLinks: false)
-            .handleError(
-              (Object error) {},
-              test: (error) =>
-                  error is FileSystemException && error.path != root.path,
-            )) {
+    await for (final entity in root
+        .list(recursive: true, followLinks: false)
+        .handleError((Object error) {},
+            test: (error) =>
+                error is FileSystemException && error.path != root.path)) {
       if (entity is! File) continue;
       try {
         final stat = await entity.stat();
         if (stat.type != FileSystemEntityType.file) continue;
         final file = DashboardFile(
-          name: entity.path.split(Platform.pathSeparator).last,
-          path: entity.path,
-          size: stat.size,
-          modifiedAt: stat.modified,
-        );
+            name: entity.path.split(Platform.pathSeparator).last,
+            path: entity.path,
+            size: stat.size,
+            modifiedAt: stat.modified);
         final category = AndroidStorageCategoryService.categoryFor(file.name);
-        sizes.update(
-          category,
-          (bytes) => bytes + stat.size,
-          ifAbsent: () => stat.size,
-        );
+        sizes.update(category, (bytes) => bytes + stat.size,
+            ifAbsent: () => stat.size);
         _keepRecent(recent, file);
         _keepRecent(byCategory.putIfAbsent(category, () => []), file);
         totalFiles++;
@@ -83,22 +76,19 @@ class DashboardService {
       }
     }
     return DashboardData(
-      totalFiles: totalFiles,
-      usedBytes: totalBytes,
-      recentFiles: recent,
-      categoryBytes: sizes,
-      recentByCategory: byCategory,
-    );
+        totalFiles: totalFiles,
+        usedBytes: totalBytes,
+        recentFiles: recent,
+        categoryBytes: sizes,
+        recentByCategory: byCategory);
   }
 
   static void _keepRecent(List<DashboardFile> files, DashboardFile file) {
     const limit = 40;
     if (files.length == limit &&
-        !file.modifiedAt.isAfter(files.last.modifiedAt))
-      return;
-    final index = files.indexWhere(
-      (other) => file.modifiedAt.isAfter(other.modifiedAt),
-    );
+        !file.modifiedAt.isAfter(files.last.modifiedAt)) return;
+    final index =
+        files.indexWhere((other) => file.modifiedAt.isAfter(other.modifiedAt));
     files.insert(index < 0 ? files.length : index, file);
     if (files.length > limit) files.removeLast();
   }

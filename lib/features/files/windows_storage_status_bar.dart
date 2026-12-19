@@ -22,11 +22,16 @@ class WindowsStorageStatusBar extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 18,
+        vertical: 12,
+      ),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+          top: BorderSide(
+            color: Colors.white.withValues(alpha: 0.07),
+          ),
         ),
       ),
       child: Wrap(
@@ -65,7 +70,10 @@ class WindowsStorageStatusBar extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 '$folderCount folders',
-                style: const TextStyle(color: muted, fontSize: 11),
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                ),
               ),
               const SizedBox(width: 12),
               const Icon(
@@ -76,18 +84,28 @@ class WindowsStorageStatusBar extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 '$fileCount files',
-                style: const TextStyle(color: muted, fontSize: 11),
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.sort_rounded, color: muted, size: 14),
+              const Icon(
+                Icons.sort_rounded,
+                color: muted,
+                size: 14,
+              ),
               const SizedBox(width: 5),
               Text(
                 sortLabel,
-                style: const TextStyle(color: muted, fontSize: 11),
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),

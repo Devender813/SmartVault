@@ -3,7 +3,10 @@ import 'dart:io';
 class FileOperationsService {
   FileOperationsService._();
 
-  static Future<Directory> createFolder(Directory parent, String name) async {
+  static Future<Directory> createFolder(
+    Directory parent,
+    String name,
+  ) async {
     _validateName(name);
     _ensureDirectoryExists(parent);
 
@@ -16,7 +19,10 @@ class FileOperationsService {
     return folder.create();
   }
 
-  static Future<File> createFile(Directory parent, String name) async {
+  static Future<File> createFile(
+    Directory parent,
+    String name,
+  ) async {
     _validateName(name);
     _ensureDirectoryExists(parent);
 
@@ -162,39 +168,54 @@ class FileOperationsService {
       final targetPath = _join(destination.path, name);
 
       if (entity is Link) {
-        throw Exception('Cannot copy symbolic links: ${entity.path}');
+        throw Exception(
+          'Cannot copy symbolic links: ${entity.path}',
+        );
       }
 
       if (entity is File) {
         await entity.copy(targetPath);
       } else if (entity is Directory) {
-        await _copyDirectory(entity, Directory(targetPath));
+        await _copyDirectory(
+          entity,
+          Directory(targetPath),
+        );
       } else {
-        throw Exception('Unsupported file system item: ${entity.path}');
+        throw Exception(
+          'Unsupported file system item: ${entity.path}',
+        );
       }
     }
   }
 
-  static Future<void> delete(FileSystemEntity entity) async {
+  static Future<void> delete(
+    FileSystemEntity entity,
+  ) async {
     _ensureSupportedEntity(entity);
     await _ensureEntityExists(entity);
 
     await entity.delete(recursive: true);
   }
 
-  static Future<void> _ensureDirectoryExists(Directory directory) async {
+  static Future<void> _ensureDirectoryExists(
+    Directory directory,
+  ) async {
     if (!await directory.exists()) {
       throw Exception('Destination folder does not exist.');
     }
   }
 
-  static Future<void> _ensureEntityExists(FileSystemEntity entity) async {
+  static Future<void> _ensureEntityExists(
+    FileSystemEntity entity,
+  ) async {
     if (!await entity.exists()) {
       throw Exception('Source item does not exist.');
     }
   }
 
-  static void _ensureSupportedEntity(FileSystemEntity entity) {
+  static void _ensureSupportedEntity(
+    FileSystemEntity entity,
+  ) {
     if (entity is Link) {
       throw Exception('Symbolic links are not supported.');
     }
@@ -205,7 +226,10 @@ class FileOperationsService {
   }
 
   static Future<bool> _itemExists(String path) async {
-    return await FileSystemEntity.type(path, followLinks: false) !=
+    return await FileSystemEntity.type(
+          path,
+          followLinks: false,
+        ) !=
         FileSystemEntityType.notFound;
   }
 
@@ -246,7 +270,10 @@ class FileOperationsService {
     final minimumLength = isDriveRoot ? 3 : 1;
 
     while (normalized.length > minimumLength && normalized.endsWith('/')) {
-      normalized = normalized.substring(0, normalized.length - 1);
+      normalized = normalized.substring(
+        0,
+        normalized.length - 1,
+      );
     }
 
     return normalized;
@@ -281,7 +308,9 @@ class FileOperationsService {
       }
 
       if (name.endsWith('.') || name.endsWith(' ')) {
-        throw Exception('Windows names cannot end with a dot or space.');
+        throw Exception(
+          'Windows names cannot end with a dot or space.',
+        );
       }
 
       final baseName = trimmed.split('.').first.toUpperCase();

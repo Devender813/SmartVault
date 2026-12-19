@@ -28,11 +28,16 @@ class AndroidBulkSelectionActions extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 12,
+      ),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Vault.border),
+        border: Border.all(
+          color: Vault.border,
+        ),
       ),
       child: Column(
         children: [
@@ -51,7 +56,9 @@ class AndroidBulkSelectionActions extends StatelessWidget {
                 onPressed: busy ? null : onClear,
                 child: const Text(
                   'Clear',
-                  style: TextStyle(color: Vault.highlight),
+                  style: TextStyle(
+                    color: Vault.highlight,
+                  ),
                 ),
               ),
             ],
@@ -116,14 +123,19 @@ class _ActionButton extends StatelessWidget {
           color: danger ? Vault.danger.withValues(alpha: 0.35) : Vault.selected,
         ),
         padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 19),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 11)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11),
+          ),
         ],
       ),
     );

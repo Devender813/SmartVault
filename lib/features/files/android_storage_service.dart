@@ -25,7 +25,9 @@ class AndroidStorageService {
   }
 
   /// Lists a folder's contents.
-  static Future<List<SafDocumentFile>> listFolder(String uri) async {
+  static Future<List<SafDocumentFile>> listFolder(
+    String uri,
+  ) async {
     _ensureAndroid();
 
     final entries = await _saf.list(uri);
@@ -35,7 +37,9 @@ class AndroidStorageService {
         return a.isDir ? -1 : 1;
       }
 
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      return a.name.toLowerCase().compareTo(
+            b.name.toLowerCase(),
+          );
     });
 
     return entries;
@@ -101,7 +105,10 @@ class AndroidStorageService {
     required String parentUri,
     required String name,
   }) async {
-    final matches = await findChildrenByName(parentUri: parentUri, name: name);
+    final matches = await findChildrenByName(
+      parentUri: parentUri,
+      name: name,
+    );
 
     return matches.isEmpty;
   }
@@ -124,11 +131,13 @@ class AndroidStorageService {
 
     final entries = await listFolder(parentUri);
 
-    final existingNames = entries
-        .map((entry) => entry.name.toLowerCase())
-        .toSet();
+    final existingNames =
+        entries.map((entry) => entry.name.toLowerCase()).toSet();
 
-    if (!forceSuffix && !existingNames.contains(originalName.toLowerCase())) {
+    if (!forceSuffix &&
+        !existingNames.contains(
+          originalName.toLowerCase(),
+        )) {
       return originalName;
     }
 
@@ -140,7 +149,10 @@ class AndroidStorageService {
       final dot = originalName.lastIndexOf('.');
 
       if (dot > 0) {
-        baseName = originalName.substring(0, dot);
+        baseName = originalName.substring(
+          0,
+          dot,
+        );
 
         extension = originalName.substring(dot);
       }
@@ -151,7 +163,9 @@ class AndroidStorageService {
 
       _validateName(candidate);
 
-      if (!existingNames.contains(candidate.toLowerCase())) {
+      if (!existingNames.contains(
+        candidate.toLowerCase(),
+      )) {
         return candidate;
       }
     }
@@ -166,7 +180,9 @@ class AndroidStorageService {
   ///
   /// Successful listing does not guarantee that
   /// the provider grants write access.
-  static Future<void> ensureAccessibleFolder(String uri) async {
+  static Future<void> ensureAccessibleFolder(
+    String uri,
+  ) async {
     _ensureAndroid();
 
     _validateUri(uri);
@@ -182,14 +198,19 @@ class AndroidStorageService {
   ) async {
     _ensureAndroid();
 
-    await _saf.copyToLocalFile(uri, destinationPath);
+    await _saf.copyToLocalFile(
+      uri,
+      destinationPath,
+    );
 
     return destinationPath;
   }
 
   static void _validateUri(String value) {
     if (value.trim().isEmpty || value.contains('\u0000')) {
-      throw ArgumentError('Invalid document URI.');
+      throw ArgumentError(
+        'Invalid document URI.',
+      );
     }
 
     final uri = Uri.tryParse(value);
@@ -198,7 +219,9 @@ class AndroidStorageService {
         uri.scheme != 'content' ||
         uri.authority.isEmpty ||
         uri.pathSegments.isEmpty) {
-      throw ArgumentError('A valid Android content URI is required.');
+      throw ArgumentError(
+        'A valid Android content URI is required.',
+      );
     }
   }
 
@@ -209,13 +232,17 @@ class AndroidStorageService {
         name.contains('/') ||
         name.contains('\\') ||
         name.contains('\u0000')) {
-      throw ArgumentError('Invalid file or folder name.');
+      throw ArgumentError(
+        'Invalid file or folder name.',
+      );
     }
   }
 
   static void _ensureAndroid() {
     if (!Platform.isAndroid) {
-      throw UnsupportedError('This operation is only supported on Android.');
+      throw UnsupportedError(
+        'This operation is only supported on Android.',
+      );
     }
   }
 }

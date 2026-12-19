@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
-
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -10,7 +9,10 @@ import 'android_shared_storage_service.dart';
 class AndroidFileDetailsScreen extends StatelessWidget {
   final AndroidStorageEntry entry;
 
-  const AndroidFileDetailsScreen({super.key, required this.entry});
+  const AndroidFileDetailsScreen({
+    super.key,
+    required this.entry,
+  });
 
   String _formatSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -93,7 +95,10 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             width: 112,
             child: Text(
               label,
-              style: const TextStyle(color: Vault.muted, fontSize: 13),
+              style: const TextStyle(
+                color: Vault.muted,
+                fontSize: 13,
+              ),
             ),
           ),
           Expanded(
@@ -112,13 +117,17 @@ class AndroidFileDetailsScreen extends StatelessWidget {
   }
 
   Future<void> _copyPath(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: entry.path));
+    await Clipboard.setData(
+      ClipboardData(text: entry.path),
+    );
 
     if (!context.mounted) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Path copied to clipboard')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Path copied to clipboard'),
+      ),
+    );
   }
 
   Future<void> _openFile(BuildContext context) async {
@@ -141,8 +150,11 @@ class AndroidFileDetailsScreen extends StatelessWidget {
     } catch (error) {
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not open file: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open file: $error'),
+        ),
+      );
     }
   }
 
@@ -166,7 +178,11 @@ class AndroidFileDetailsScreen extends StatelessWidget {
                 color: Vault.accent.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(24),
               ),
-              child: Icon(_icon, color: Vault.highlight, size: 48),
+              child: Icon(
+                _icon,
+                color: Vault.highlight,
+                size: 48,
+              ),
             ),
           ),
           const SizedBox(height: 18),
@@ -183,7 +199,10 @@ class AndroidFileDetailsScreen extends StatelessWidget {
           Text(
             entry.isDirectory ? 'Folder' : 'File',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Vault.muted, fontSize: 13),
+            style: const TextStyle(
+              color: Vault.muted,
+              fontSize: 13,
+            ),
           ),
           const SizedBox(height: 30),
           Container(
@@ -196,7 +215,10 @@ class AndroidFileDetailsScreen extends StatelessWidget {
               children: [
                 _detailRow('Name', entry.name),
                 const Divider(color: Colors.white12),
-                _detailRow('Type', entry.isDirectory ? 'Folder' : 'File'),
+                _detailRow(
+                  'Type',
+                  entry.isDirectory ? 'Folder' : 'File',
+                ),
                 if (!entry.isDirectory) ...[
                   const Divider(color: Colors.white12),
                   _detailRow('Extension', _extension),
@@ -229,7 +251,9 @@ class AndroidFileDetailsScreen extends StatelessWidget {
             label: const Text('Copy full path'),
             style: OutlinedButton.styleFrom(
               foregroundColor: Vault.highlight,
-              side: const BorderSide(color: Vault.accent),
+              side: const BorderSide(
+                color: Vault.accent,
+              ),
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),
           ),

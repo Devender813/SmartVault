@@ -74,7 +74,9 @@ class WindowsFileActionsService {
     return null;
   }
 
-  static Future<void> _ensureEntityExists(FileSystemEntity entity) async {
+  static Future<void> _ensureEntityExists(
+    FileSystemEntity entity,
+  ) async {
     if (!await entity.exists()) {
       throw FileSystemException(
         'The selected item no longer exists.',
@@ -82,7 +84,10 @@ class WindowsFileActionsService {
       );
     }
 
-    if (await FileSystemEntity.type(entity.path, followLinks: false) ==
+    if (await FileSystemEntity.type(
+          entity.path,
+          followLinks: false,
+        ) ==
         FileSystemEntityType.link) {
       throw FileSystemException(
         'Symbolic links are not supported for this operation.',
@@ -116,9 +121,8 @@ class WindowsFileActionsService {
     }
 
     if (entity is Directory) {
-      final sourcePrefix = sourcePath.endsWith('/')
-          ? sourcePath
-          : '$sourcePath/';
+      final sourcePrefix =
+          sourcePath.endsWith('/') ? sourcePath : '$sourcePath/';
 
       if (targetPath == sourcePath || targetPath.startsWith(sourcePrefix)) {
         throw FileSystemException(
@@ -131,7 +135,10 @@ class WindowsFileActionsService {
     return destination;
   }
 
-  static Future<void> rename(FileSystemEntity entity, String newName) async {
+  static Future<void> rename(
+    FileSystemEntity entity,
+    String newName,
+  ) async {
     await _ensureEntityExists(entity);
 
     final name = newName.trim();
@@ -160,9 +167,15 @@ class WindowsFileActionsService {
 
     if (destinationPath == null) return false;
 
-    final destination = await _validateDestination(entity, destinationPath);
+    final destination = await _validateDestination(
+      entity,
+      destinationPath,
+    );
 
-    await FileOperationsService.copyEntity(entity, destination);
+    await FileOperationsService.copyEntity(
+      entity,
+      destination,
+    );
 
     return true;
   }
@@ -174,9 +187,15 @@ class WindowsFileActionsService {
 
     if (destinationPath == null) return false;
 
-    final destination = await _validateDestination(entity, destinationPath);
+    final destination = await _validateDestination(
+      entity,
+      destinationPath,
+    );
 
-    await FileOperationsService.moveEntity(entity, destination);
+    await FileOperationsService.moveEntity(
+      entity,
+      destination,
+    );
 
     return true;
   }

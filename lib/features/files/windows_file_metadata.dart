@@ -7,7 +7,10 @@ import '../../ui/vault_design.dart';
 class WindowsFileMetadata extends StatefulWidget {
   final FileSystemEntity entity;
 
-  const WindowsFileMetadata({super.key, required this.entity});
+  const WindowsFileMetadata({
+    super.key,
+    required this.entity,
+  });
 
   @override
   State<WindowsFileMetadata> createState() => _WindowsFileMetadataState();
@@ -99,7 +102,10 @@ class _WindowsFileMetadataState extends State<WindowsFileMetadata> {
 
     final modified = _formatDate(_stat!.modified);
 
-    return [if (size.isNotEmpty) size, modified].join('  •  ');
+    return [
+      if (size.isNotEmpty) size,
+      modified,
+    ].join('  •  ');
   }
 
   @override
@@ -108,7 +114,10 @@ class _WindowsFileMetadataState extends State<WindowsFileMetadata> {
       _metadataText,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: Vault.muted, fontSize: 11),
+      style: const TextStyle(
+        color: Vault.muted,
+        fontSize: 11,
+      ),
     );
   }
 

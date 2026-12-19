@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
-
 import 'package:file_picker/file_picker.dart';
 
 import '../../main.dart';
@@ -52,7 +51,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
     });
 
     try {
-      final result = await FilePickerService.pickFiles(allowMultiple: true);
+      final result = await FilePickerService.pickFiles(
+        allowMultiple: true,
+      );
 
       if (!mounted) return;
 
@@ -64,7 +65,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      _showMessage('Unable to select files: $error');
+      _showMessage(
+        'Unable to select files: $error',
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -82,7 +85,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
     final manager = OperationManagerScope.read(context);
 
     if (!manager.isInitialized || manager.isPersistenceBlocked) {
-      _showMessage('Operation Manager is unavailable.');
+      _showMessage(
+        'Operation Manager is unavailable.',
+      );
 
       return;
     }
@@ -107,7 +112,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
       preparedBatch = await FileImportService.prepareFiles(
         files,
         isCancelled: () => _cancelPreparation || !mounted,
-        onProgress: (completedItems, totalItems, currentFile) {
+        onProgress: (
+          completedItems,
+          totalItems,
+          currentFile,
+        ) {
           if (!mounted) return;
 
           setState(() {
@@ -123,11 +132,15 @@ class _FileImportScreenState extends State<FileImportScreen> {
       }
 
       if (!manager.isInitialized || manager.isPersistenceBlocked) {
-        throw StateError('Operation Manager is unavailable.');
+        throw StateError(
+          'Operation Manager is unavailable.',
+        );
       }
 
       if (preparedBatch.isEmpty) {
-        throw StateError('No files were prepared for import.');
+        throw StateError(
+          'No files were prepared for import.',
+        );
       }
 
       final operationId = manager.generateId();
@@ -161,9 +174,13 @@ class _FileImportScreenState extends State<FileImportScreen> {
       if (!mounted) return;
 
       if (_cancelPreparation) {
-        _showMessage('Import preparation cancelled.');
+        _showMessage(
+          'Import preparation cancelled.',
+        );
       } else {
-        _showMessage('Unable to prepare import: $error');
+        _showMessage(
+          'Unable to prepare import: $error',
+        );
       }
     } finally {
       if (!submitted && preparedBatch != null) {
@@ -227,11 +244,16 @@ class _FileImportScreenState extends State<FileImportScreen> {
     if (!mounted) return;
 
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const OperationCenterScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => const OperationCenterScreen(),
+      ),
     );
   }
 
-  void _showMessage(String message, {bool showOperations = false}) {
+  void _showMessage(
+    String message, {
+    bool showOperations = false,
+  }) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
@@ -240,7 +262,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
         SnackBar(
           content: Text(message),
           action: showOperations
-              ? SnackBarAction(label: 'View', onPressed: _openOperationCenter)
+              ? SnackBarAction(
+                  label: 'View',
+                  onPressed: _openOperationCenter,
+                )
               : null,
         ),
       );
@@ -280,7 +305,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
     return '${seconds}s';
   }
 
-  Color _statusColor(OperationStatus status) {
+  Color _statusColor(
+    OperationStatus status,
+  ) {
     switch (status) {
       case OperationStatus.completed:
         return Vault.success;
@@ -371,7 +398,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(
+          color: Colors.white.withValues(
+            alpha: 0.06,
+          ),
+        ),
       ),
       child: child,
     );
@@ -386,14 +417,22 @@ class _FileImportScreenState extends State<FileImportScreen> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                _primary.withValues(alpha: 0.22),
-                _primary.withValues(alpha: 0.06),
+                _primary.withValues(
+                  alpha: 0.22,
+                ),
+                _primary.withValues(
+                  alpha: 0.06,
+                ),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: _primary.withValues(alpha: 0.18)),
+            border: Border.all(
+              color: _primary.withValues(
+                alpha: 0.18,
+              ),
+            ),
           ),
           child: const Icon(
             Icons.file_download_outlined,
@@ -417,7 +456,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
           'SmartVault. Your original files '
           'remain unchanged.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: _muted, fontSize: 13, height: 1.5),
+          style: TextStyle(
+            color: _muted,
+            fontSize: 13,
+            height: 1.5,
+          ),
         ),
       ],
     );
@@ -427,7 +470,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
     return _panel(
       child: Column(
         children: [
-          const Icon(Icons.folder_open_rounded, size: 38, color: _accent),
+          const Icon(
+            Icons.folder_open_rounded,
+            size: 38,
+            color: _accent,
+          ),
           const SizedBox(height: 12),
           const Text(
             'Select files to import',
@@ -442,7 +489,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
             'Select one or multiple files '
             'from your device.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: _muted, fontSize: 12),
+            style: TextStyle(
+              color: _muted,
+              fontSize: 12,
+            ),
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -454,13 +504,23 @@ class _FileImportScreenState extends State<FileImportScreen> {
                   ? const SizedBox(
                       width: 17,
                       height: 17,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
                     )
-                  : const Icon(Icons.add_rounded),
-              label: Text(_isBrowsing ? 'Opening picker...' : 'Browse Files'),
+                  : const Icon(
+                      Icons.add_rounded,
+                    ),
+              label: Text(
+                _isBrowsing ? 'Opening picker...' : 'Browse Files',
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: _accent,
-                side: BorderSide(color: _primary.withValues(alpha: 0.45)),
+                side: BorderSide(
+                  color: _primary.withValues(
+                    alpha: 0.45,
+                  ),
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -481,7 +541,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: _primary.withValues(alpha: 0.13),
+              color: _primary.withValues(
+                alpha: 0.13,
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
@@ -497,7 +559,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
               children: [
                 Text(
                   'Import destination',
-                  style: TextStyle(color: _muted, fontSize: 11),
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                  ),
                 ),
                 SizedBox(height: 5),
                 Text(
@@ -511,12 +576,19 @@ class _FileImportScreenState extends State<FileImportScreen> {
                 SizedBox(height: 4),
                 Text(
                   'Application storage',
-                  style: TextStyle(color: _muted, fontSize: 11),
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.lock_outline_rounded, color: _muted, size: 18),
+          const Icon(
+            Icons.lock_outline_rounded,
+            color: _muted,
+            size: 18,
+          ),
         ],
       ),
     );
@@ -529,7 +601,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
         children: [
           const Row(
             children: [
-              Icon(Icons.copy_all_outlined, color: _accent, size: 21),
+              Icon(
+                Icons.copy_all_outlined,
+                color: _accent,
+                size: 21,
+              ),
               SizedBox(width: 9),
               Expanded(
                 child: Text(
@@ -561,8 +637,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
           _buildPolicyOption(
             policy: OperationConflictPolicy.ask,
             title: 'Ask every time',
-            description:
-                'Resolve conflicts in '
+            description: 'Resolve conflicts in '
                 'Operation Center.',
             icon: Icons.help_outline_rounded,
           ),
@@ -570,7 +645,11 @@ class _FileImportScreenState extends State<FileImportScreen> {
           const Text(
             'Existing files are not overwritten '
             'by the import system.',
-            style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              height: 1.4,
+            ),
           ),
         ],
       ),
@@ -605,13 +684,19 @@ class _FileImportScreenState extends State<FileImportScreen> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected
-                  ? _primary.withValues(alpha: 0.5)
+                  ? _primary.withValues(
+                      alpha: 0.5,
+                    )
                   : Colors.transparent,
             ),
           ),
           child: Row(
             children: [
-              Icon(icon, color: selected ? _accent : _muted, size: 21),
+              Icon(
+                icon,
+                color: selected ? _accent : _muted,
+                size: 21,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -628,7 +713,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
                     const SizedBox(height: 4),
                     Text(
                       description,
-                      style: const TextStyle(color: _muted, fontSize: 11),
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -660,7 +748,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
         ),
         Text(
           '${_selectedFiles.length} files',
-          style: const TextStyle(color: _muted, fontSize: 12),
+          style: const TextStyle(
+            color: _muted,
+            fontSize: 12,
+          ),
         ),
         if (_selectedFiles.isNotEmpty)
           TextButton(
@@ -674,20 +765,32 @@ class _FileImportScreenState extends State<FileImportScreen> {
   Widget _buildEmptySelection() {
     return _panel(
       child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
+        padding: EdgeInsets.symmetric(
+          vertical: 18,
+        ),
         child: Column(
           children: [
-            Icon(Icons.insert_drive_file_outlined, color: _muted, size: 36),
+            Icon(
+              Icons.insert_drive_file_outlined,
+              color: _muted,
+              size: 36,
+            ),
             SizedBox(height: 12),
             Text(
               'No files selected',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 13,
+              ),
             ),
             SizedBox(height: 6),
             Text(
               'Browse your device to get started.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: _muted, fontSize: 11),
+              style: TextStyle(
+                color: _muted,
+                fontSize: 11,
+              ),
             ),
           ],
         ),
@@ -695,24 +798,42 @@ class _FileImportScreenState extends State<FileImportScreen> {
     );
   }
 
-  Widget _buildSelectedFile(PlatformFile file, int index) {
+  Widget _buildSelectedFile(
+    PlatformFile file,
+    int index,
+  ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 9),
+      margin: const EdgeInsets.only(
+        bottom: 9,
+      ),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+        border: Border.all(
+          color: Colors.white.withValues(
+            alpha: 0.04,
+          ),
+        ),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 4,
+        ),
         leading: Container(
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: _primary.withValues(alpha: 0.12),
+            color: _primary.withValues(
+              alpha: 0.12,
+            ),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(_fileIcon(file.name), color: _accent, size: 23),
+          child: Icon(
+            _fileIcon(file.name),
+            color: _accent,
+            size: 23,
+          ),
         ),
         title: Text(
           file.name,
@@ -726,12 +847,19 @@ class _FileImportScreenState extends State<FileImportScreen> {
         ),
         subtitle: Text(
           _formatSize(file.size),
-          style: const TextStyle(color: _muted, fontSize: 11),
+          style: const TextStyle(
+            color: _muted,
+            fontSize: 11,
+          ),
         ),
         trailing: IconButton(
           tooltip: 'Remove file',
           onPressed: _isBusy ? null : () => _removeFile(index),
-          icon: const Icon(Icons.close_rounded, color: _muted, size: 20),
+          icon: const Icon(
+            Icons.close_rounded,
+            color: _muted,
+            size: 20,
+          ),
         ),
       ),
     );
@@ -777,7 +905,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
               _currentPreparingFile!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _muted, fontSize: 12),
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 12,
+              ),
             ),
           const SizedBox(height: 12),
           ClipRRect(
@@ -793,25 +924,38 @@ class _FileImportScreenState extends State<FileImportScreen> {
           Text(
             '$_preparedItems of '
             '$_preparationTotal files prepared',
-            style: const TextStyle(color: _muted, fontSize: 11),
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 11,
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
             'Creating temporary copies so '
             'your import can continue safely '
             'after leaving this screen.',
-            style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+            style: TextStyle(
+              color: _muted,
+              fontSize: 11,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: _cancelPreparation
-                  ? null
-                  : _requestPreparationCancellation,
-              icon: const Icon(Icons.close_rounded, size: 18),
-              label: const Text('Cancel preparation'),
-              style: TextButton.styleFrom(foregroundColor: _warning),
+              onPressed:
+                  _cancelPreparation ? null : _requestPreparationCancellation,
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 18,
+              ),
+              label: const Text(
+                'Cancel preparation',
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: _warning,
+              ),
             ),
           ),
         ],
@@ -833,8 +977,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
 
     final isPreparing = operation.status == OperationStatus.preparing;
 
-    final isFinalizing =
-        isRunning &&
+    final isFinalizing = isRunning &&
         progress.byteProgress == 1.0 &&
         progress.processedItems < progress.totalItems;
 
@@ -853,14 +996,16 @@ class _FileImportScreenState extends State<FileImportScreen> {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
+                  color: statusColor.withValues(
+                    alpha: 0.12,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   operation.isTerminal
                       ? operation.status == OperationStatus.completed
-                            ? Icons.check_circle_outline
-                            : Icons.info_outline_rounded
+                          ? Icons.check_circle_outline
+                          : Icons.info_outline_rounded
                       : Icons.swap_horiz_rounded,
                   color: statusColor,
                   size: 24,
@@ -893,7 +1038,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
               ),
               Text(
                 '${operation.request.totalItems} files',
-                style: const TextStyle(color: _muted, fontSize: 11),
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),
@@ -903,7 +1051,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
               progress.currentItem!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _muted, fontSize: 12),
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 12),
           ],
@@ -925,13 +1076,16 @@ class _FileImportScreenState extends State<FileImportScreen> {
                     isFinalizing
                         ? 'Finalizing and verifying'
                         : progress.totalBytes != null
-                        ? '${_formatSize(progress.processedBytes)}'
-                              ' / '
-                              '${_formatSize(progress.totalBytes!)}'
-                        : '${progress.processedItems}'
-                              ' / '
-                              '${progress.totalItems} files',
-                    style: const TextStyle(color: _muted, fontSize: 11),
+                            ? '${_formatSize(progress.processedBytes)}'
+                                ' / '
+                                '${_formatSize(progress.totalBytes!)}'
+                            : '${progress.processedItems}'
+                                ' / '
+                                '${progress.totalItems} files',
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
                 if (!indeterminate && progressValue != null)
@@ -1011,31 +1165,53 @@ class _FileImportScreenState extends State<FileImportScreen> {
               if (operation.canPause)
                 OutlinedButton.icon(
                   onPressed: () {
-                    manager.pause(operation.request.id);
+                    manager.pause(
+                      operation.request.id,
+                    );
                   },
-                  icon: const Icon(Icons.pause_rounded, size: 18),
+                  icon: const Icon(
+                    Icons.pause_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Pause'),
                 ),
               if (operation.canResume)
                 OutlinedButton.icon(
                   onPressed: () {
-                    manager.resume(operation.request.id);
+                    manager.resume(
+                      operation.request.id,
+                    );
                   },
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                  icon: const Icon(
+                    Icons.play_arrow_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Resume'),
                 ),
               if (operation.canCancel)
                 TextButton.icon(
-                  onPressed: () =>
-                      _confirmCancellation(manager, operation.request.id),
-                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () => _confirmCancellation(
+                    manager,
+                    operation.request.id,
+                  ),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                  ),
                   label: const Text('Cancel'),
-                  style: TextButton.styleFrom(foregroundColor: _warning),
+                  style: TextButton.styleFrom(
+                    foregroundColor: _warning,
+                  ),
                 ),
               TextButton.icon(
                 onPressed: _openOperationCenter,
-                icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                label: const Text('Operation Center'),
+                icon: const Icon(
+                  Icons.open_in_new_rounded,
+                  size: 16,
+                ),
+                label: const Text(
+                  'Operation Center',
+                ),
               ),
             ],
           ),
@@ -1055,7 +1231,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: _surface,
-          title: const Text('Cancel import?'),
+          title: const Text(
+            'Cancel import?',
+          ),
           content: const Text(
             'Files that have already been '
             'imported will remain in SmartVault. '
@@ -1067,14 +1245,20 @@ class _FileImportScreenState extends State<FileImportScreen> {
               onPressed: () {
                 Navigator.of(dialogContext).pop(false);
               },
-              child: const Text('Continue import'),
+              child: const Text(
+                'Continue import',
+              ),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
-              style: TextButton.styleFrom(foregroundColor: _warning),
-              child: const Text('Cancel import'),
+              style: TextButton.styleFrom(
+                foregroundColor: _warning,
+              ),
+              child: const Text(
+                'Cancel import',
+              ),
             ),
           ],
         );
@@ -1092,13 +1276,26 @@ class _FileImportScreenState extends State<FileImportScreen> {
     }
   }
 
-  Widget _buildMetric(IconData icon, String label) {
+  Widget _buildMetric(
+    IconData icon,
+    String label,
+  ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: _muted, size: 15),
+        Icon(
+          icon,
+          color: _muted,
+          size: 15,
+        ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _muted,
+            fontSize: 11,
+          ),
+        ),
       ],
     );
   }
@@ -1109,13 +1306,19 @@ class _FileImportScreenState extends State<FileImportScreen> {
       margin: const EdgeInsets.only(top: 14),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _warning.withValues(alpha: 0.09),
+        color: _warning.withValues(
+          alpha: 0.09,
+        ),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded, color: _warning, size: 19),
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: _warning,
+            size: 19,
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
@@ -1139,27 +1342,43 @@ class _FileImportScreenState extends State<FileImportScreen> {
     final canImport = _selectedFiles.isNotEmpty && !_isBusy && managerAvailable;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 15, 20, 18),
+      padding: const EdgeInsets.fromLTRB(
+        20,
+        15,
+        20,
+        18,
+      ),
       decoration: const BoxDecoration(
         gradient: Vault.panelGradient,
-        border: Border(top: BorderSide(color: Vault.elevated)),
+        border: Border(
+          top: BorderSide(
+            color: Vault.elevated,
+          ),
+        ),
       ),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 850),
+          constraints: const BoxConstraints(
+            maxWidth: 850,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_selectedFiles.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 13),
+                  padding: const EdgeInsets.only(
+                    bottom: 13,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           '${_selectedFiles.length} files selected',
-                          style: const TextStyle(color: _muted, fontSize: 12),
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                       Text(
@@ -1182,14 +1401,18 @@ class _FileImportScreenState extends State<FileImportScreen> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
                         )
-                      : const Icon(Icons.download_rounded),
+                      : const Icon(
+                          Icons.download_rounded,
+                        ),
                   label: Text(
                     _isPreparing
                         ? 'Preparing files...'
                         : 'Import ${_selectedFiles.length} '
-                              '${_selectedFiles.length == 1 ? 'File' : 'Files'}',
+                            '${_selectedFiles.length == 1 ? 'File' : 'Files'}',
                   ),
                   style: FilledButton.styleFrom(
                     backgroundColor: _primary,
@@ -1219,8 +1442,7 @@ class _FileImportScreenState extends State<FileImportScreen> {
   Widget build(BuildContext context) {
     final manager = OperationManagerScope.maybeOf(context);
 
-    final managerAvailable =
-        manager != null &&
+    final managerAvailable = manager != null &&
         manager.isInitialized &&
         !manager.isPersistenceBlocked;
 
@@ -1231,7 +1453,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
 
     final operation = _lastOperationId == null
         ? null
-        : manager?.operationById(_lastOperationId!);
+        : manager?.operationById(
+            _lastOperationId!,
+          );
 
     return PopScope(
       canPop: !_isPreparing,
@@ -1242,7 +1466,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
           foregroundColor: Colors.white,
           title: const Text(
             'Import Files',
-            style: TextStyle(fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           actions: [
             IconButton(
@@ -1263,7 +1489,9 @@ class _FileImportScreenState extends State<FileImportScreen> {
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 850),
+                    constraints: const BoxConstraints(
+                      maxWidth: 850,
+                    ),
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
@@ -1281,7 +1509,10 @@ class _FileImportScreenState extends State<FileImportScreen> {
                           const SizedBox(height: 18),
                         ],
                         if (operation != null && manager != null) ...[
-                          _buildOperationCard(operation, manager),
+                          _buildOperationCard(
+                            operation,
+                            manager,
+                          ),
                           const SizedBox(height: 18),
                         ],
                         _buildBrowseCard(),
@@ -1296,12 +1527,16 @@ class _FileImportScreenState extends State<FileImportScreen> {
                           _buildEmptySelection()
                         else
                           ..._selectedFiles.asMap().entries.map(
-                            (entry) =>
-                                _buildSelectedFile(entry.value, entry.key),
-                          ),
+                                (entry) => _buildSelectedFile(
+                                  entry.value,
+                                  entry.key,
+                                ),
+                              ),
                         if (_selectedFiles.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.only(
+                              top: 8,
+                            ),
                             child: Text(
                               'Temporary preparation '
                               'requires additional '

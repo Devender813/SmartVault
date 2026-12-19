@@ -25,9 +25,9 @@ class FileExplorerService {
       if (aIsDirectory && !bIsDirectory) return -1;
       if (!aIsDirectory && bIsDirectory) return 1;
 
-      return _getName(a.path)
-          .toLowerCase()
-          .compareTo(_getName(b.path).toLowerCase());
+      return _getName(a.path).toLowerCase().compareTo(
+            _getName(b.path).toLowerCase(),
+          );
     });
 
     return entities;

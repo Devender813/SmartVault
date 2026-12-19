@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../ui/vault_design.dart';
-
 import 'package:saf/saf.dart';
 
 import 'android_file_action_menu.dart';
@@ -111,7 +110,10 @@ class AndroidFileListTile extends StatelessWidget {
     final iconColor = _iconColor();
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
         color: selected
             ? Vault.accent.withValues(alpha: 0.16)
@@ -127,7 +129,10 @@ class AndroidFileListTile extends StatelessWidget {
         selected: selected,
         onTap: onTap,
         onLongPress: onLongPress,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 4,
+        ),
         leading: Stack(
           alignment: Alignment.center,
           children: [
@@ -138,7 +143,11 @@ class AndroidFileListTile extends StatelessWidget {
                 color: iconColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(_fileIcon(), color: iconColor, size: 22),
+              child: Icon(
+                _fileIcon(),
+                color: iconColor,
+                size: 22,
+              ),
             ),
             if (selected)
               Container(
@@ -171,7 +180,10 @@ class AndroidFileListTile extends StatelessWidget {
           child: AndroidFileMetadata(entry: entry),
         ),
         trailing: selected
-            ? const Icon(Icons.check_circle_rounded, color: Vault.highlight)
+            ? const Icon(
+                Icons.check_circle_rounded,
+                color: Vault.highlight,
+              )
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -41,7 +41,9 @@ class AndroidFileOperationsService {
     return _saf.rename(uri, name);
   }
 
-  static Future<void> delete({required String uri}) async {
+  static Future<void> delete({
+    required String uri,
+  }) async {
     _ensureAndroid();
     await _saf.delete(uri);
   }
@@ -71,7 +73,9 @@ class AndroidFileOperationsService {
     return _saf.moveTo(sourceUri, destinationFolderUri);
   }
 
-  static Future<int> deleteMultiple(Iterable<String> uris) async {
+  static Future<int> deleteMultiple(
+    Iterable<String> uris,
+  ) async {
     _ensureAndroid();
 
     var deletedCount = 0;
