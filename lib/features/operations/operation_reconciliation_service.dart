@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'operation_models.dart';
 import 'operation_path_utils.dart';
 import 'operation_recovery_journal.dart';
@@ -42,31 +43,29 @@ class OperationReconciliationResult {
     required Iterable<OperationRecoveryRecord> orphanedRecords,
     required this.reconciledOperations,
     required this.verifiedCompletedSources,
-  })  : operations = List.unmodifiable(operations),
-        issues = List.unmodifiable(issues),
-        orphanedRecords = List.unmodifiable(orphanedRecords);
+  }) : operations = List.unmodifiable(operations),
+       issues = List.unmodifiable(issues),
+       orphanedRecords = List.unmodifiable(orphanedRecords);
 
   bool get hasIssues => issues.isNotEmpty;
 
   bool get hasOrphanedRecords => orphanedRecords.isNotEmpty;
 
   bool get hasPendingRecovery => issues.any(
-        (issue) =>
-            issue.type == OperationReconciliationIssueType.pendingRecovery,
-      );
+    (issue) => issue.type == OperationReconciliationIssueType.pendingRecovery,
+  );
 
   bool get hasInconsistentRecords => issues.any(
-        (issue) =>
-            issue.type ==
-                OperationReconciliationIssueType.inconsistentRecoveryRecord ||
-            issue.type ==
-                OperationReconciliationIssueType.missingRecoveryRecord,
-      );
+    (issue) =>
+        issue.type ==
+            OperationReconciliationIssueType.inconsistentRecoveryRecord ||
+        issue.type == OperationReconciliationIssueType.missingRecoveryRecord,
+  );
 
   bool get hasUnrecordedCompletions => issues.any(
-        (issue) =>
-            issue.type == OperationReconciliationIssueType.unrecordedCompletion,
-      );
+    (issue) =>
+        issue.type == OperationReconciliationIssueType.unrecordedCompletion,
+  );
 
   bool get requiresInspection => hasIssues || hasOrphanedRecords;
 
@@ -105,9 +104,7 @@ class OperationReconciliationService {
       final id = operation.request.id;
 
       if (id.trim().isEmpty || history.containsKey(id)) {
-        throw StateError(
-          'Invalid or duplicate operation identity.',
-        );
+        throw StateError('Invalid or duplicate operation identity.');
       }
 
       history[id] = operation;
@@ -118,10 +115,7 @@ class OperationReconciliationService {
 
     for (final record in records) {
       groupedRecords
-          .putIfAbsent(
-            record.operationId,
-            () => <OperationRecoveryRecord>[],
-          )
+          .putIfAbsent(record.operationId, () => <OperationRecoveryRecord>[])
           .add(record);
 
       if (!history.containsKey(record.operationId)) {
@@ -135,9 +129,9 @@ class OperationReconciliationService {
             recoveryRecordId: record.id,
             message: record.requiresAttention
                 ? 'An unfinished recovery record has '
-                    'no matching operation history.'
+                      'no matching operation history.'
                 : 'A terminal recovery record has '
-                    'no matching operation history.',
+                      'no matching operation history.',
           ),
         );
       }
@@ -146,7 +140,8 @@ class OperationReconciliationService {
     final reconciled = <OperationSnapshot>[];
 
     for (final operation in history.values) {
-      final operationRecords = groupedRecords[operation.request.id] ??
+      final operationRecords =
+          groupedRecords[operation.request.id] ??
           const <OperationRecoveryRecord>[];
 
       final outcome = _reconcileOperation(
@@ -197,10 +192,7 @@ class OperationReconciliationService {
     final matchedRecords = <String, List<OperationRecoveryRecord>>{};
 
     for (final record in records) {
-      final item = _matchingItem(
-        request,
-        record,
-      );
+      final item = _matchingItem(request, record);
 
       if (item == null || !_matchesOperation(request, record)) {
         inconsistent = true;
@@ -211,7 +203,8 @@ class OperationReconciliationService {
             operationId: request.id,
             source: record.sourcePath,
             recoveryRecordId: record.id,
-            message: 'The recovery record does not '
+            message:
+                'The recovery record does not '
                 'match its saved operation request.',
           ),
         );
@@ -220,10 +213,7 @@ class OperationReconciliationService {
       }
 
       matchedRecords
-          .putIfAbsent(
-            item.source,
-            () => <OperationRecoveryRecord>[],
-          )
+          .putIfAbsent(item.source, () => <OperationRecoveryRecord>[])
           .add(record);
 
       if (record.requiresAttention) {
@@ -259,11 +249,7 @@ class OperationReconciliationService {
             record.operationId != request.id ||
             !_matchesBackend(request, record) ||
             record.type != request.type ||
-            !_sameSource(
-              record.sourcePath,
-              recovery.source,
-              request.backend,
-            )) {
+            !_sameSource(record.sourcePath, recovery.source, request.backend)) {
           inconsistent = true;
 
           issues.add(
@@ -272,7 +258,8 @@ class OperationReconciliationService {
               operationId: request.id,
               source: recovery.source,
               recoveryRecordId: recordId,
-              message: 'A recovery reference is missing '
+              message:
+                  'A recovery reference is missing '
                   'or does not match its operation.',
             ),
           );
@@ -286,9 +273,7 @@ class OperationReconciliationService {
       final sourceRecords = entry.value;
 
       final completed = sourceRecords
-          .where(
-            (record) => record.hasVerifiedCompletion,
-          )
+          .where((record) => record.hasVerifiedCompletion)
           .toList();
 
       final hasPending = sourceRecords.any(
@@ -303,7 +288,8 @@ class OperationReconciliationService {
             type: OperationReconciliationIssueType.inconsistentRecoveryRecord,
             operationId: request.id,
             source: source,
-            message: 'Multiple completed transactions '
+            message:
+                'Multiple completed transactions '
                 'exist for the same operation source.',
           ),
         );
@@ -321,11 +307,11 @@ class OperationReconciliationService {
 
       final aggregateCompletion =
           operation.status == OperationStatus.completed &&
-              result != null &&
-              result.successfulItems == request.totalItems &&
-              !result.hasErrors &&
-              !result.hasSkippedItems &&
-              !result.requiresRecovery;
+          result != null &&
+          result.successfulItems == request.totalItems &&
+          !result.hasErrors &&
+          !result.hasSkippedItems &&
+          !result.requiresRecovery;
 
       // Aggregate completion is only accepted as
       // consistent history when every item succeeded.
@@ -340,7 +326,8 @@ class OperationReconciliationService {
             operationId: request.id,
             source: source,
             recoveryRecordId: completed.single.id,
-            message: 'The journal contains verified '
+            message:
+                'The journal contains verified '
                 'completion evidence that is not fully '
                 'represented in operation history.',
           ),
@@ -359,7 +346,8 @@ class OperationReconciliationService {
               type: OperationReconciliationIssueType.missingRecoveryRecord,
               operationId: request.id,
               source: source,
-              message: 'A successful import source has '
+              message:
+                  'A successful import source has '
                   'no matching verified completion record.',
             ),
           );
@@ -380,13 +368,13 @@ class OperationReconciliationService {
 
       final message = pendingRecovery
           ? 'Startup reconciliation found unfinished '
-              'recovery transactions. Inspection is required.'
+                'recovery transactions. Inspection is required.'
           : inconsistent
-              ? 'Startup reconciliation found inconsistent '
-                  'operation or recovery history.'
-              : 'Verified transaction evidence was found '
-                  'after an incomplete history update. '
-                  'Review before retrying.';
+          ? 'Startup reconciliation found inconsistent '
+                'operation or recovery history.'
+          : 'Verified transaction evidence was found '
+                'after an incomplete history update. '
+                'Review before retrying.';
 
       final updated = _withAttentionStatus(
         operation,
@@ -408,7 +396,8 @@ class OperationReconciliationService {
         OperationReconciliationIssue(
           type: OperationReconciliationIssueType.interruptedOperation,
           operationId: request.id,
-          message: 'An active operation was restored '
+          message:
+              'An active operation was restored '
               'after application shutdown.',
         ),
       );
@@ -417,7 +406,8 @@ class OperationReconciliationService {
         operation: _withAttentionStatus(
           operation,
           status: OperationStatus.interrupted,
-          message: 'The operation was interrupted by '
+          message:
+              'The operation was interrupted by '
               'application shutdown. Review before retrying.',
         ),
         changed: true,
@@ -432,7 +422,8 @@ class OperationReconciliationService {
               ? OperationReconciliationIssueType.pendingRecovery
               : OperationReconciliationIssueType.interruptedOperation,
           operationId: request.id,
-          message: operation.errorMessage ??
+          message:
+              operation.errorMessage ??
               'This operation still requires inspection.',
         ),
       );
@@ -452,7 +443,9 @@ class OperationReconciliationService {
   // ZIP and document publication uses the platform transfer transaction. Match its
   // exact staged source, destination parent and operation-specific workspace.
   static bool _matchesBackend(
-      OperationRequest request, OperationRecoveryRecord record) {
+    OperationRequest request,
+    OperationRecoveryRecord record,
+  ) {
     if (request.backend != OperationBackend.conversion &&
         request.backend != OperationBackend.document &&
         request.backend != OperationBackend.zipCreate &&
@@ -466,12 +459,13 @@ class OperationReconciliationService {
                 ? OperationBackend.androidSharedStorage
                 : OperationBackend.windows) &&
         OperationPathUtils.samePath(parent.parent.path, request.destination!) &&
-        OperationPathUtils.basename(parent.path)
-            .startsWith(request.backend == OperationBackend.conversion
-                ? '.sv-convert-${request.id}-'
-                : request.backend == OperationBackend.document
-                    ? '.sv-doc-${request.id}-'
-                    : '.sv-zip-${request.id}-');
+        OperationPathUtils.basename(parent.path).startsWith(
+          request.backend == OperationBackend.conversion
+              ? '.sv-convert-${request.id}-'
+              : request.backend == OperationBackend.document
+              ? '.sv-doc-${request.id}-'
+              : '.sv-zip-${request.id}-',
+        );
   }
 
   static bool _matchesOperation(
@@ -542,11 +536,7 @@ class OperationReconciliationService {
         .where(
           (item) =>
               item.isDirectory == record.isDirectory &&
-              _sameSource(
-                item.source,
-                record.sourcePath,
-                request.backend,
-              ),
+              _sameSource(item.source, record.sourcePath, request.backend),
         )
         .toList();
 
@@ -571,10 +561,7 @@ class OperationReconciliationService {
     }
 
     try {
-      return OperationPathUtils.samePath(
-        first,
-        second,
-      );
+      return OperationPathUtils.samePath(first, second);
     } catch (_) {
       return false;
     }

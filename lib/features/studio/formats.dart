@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:image/image.dart' as im;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -59,7 +60,7 @@ List<List<int>> splitPlan(String mode, String input, int count) {
     throw const FormatException('Choose a positive interval within this PDF.');
   return [
     for (int i = 0; i < count; i += step)
-      all.sublist(i, math.min(count, i + step))
+      all.sublist(i, math.min(count, i + step)),
   ];
 }
 
@@ -68,14 +69,14 @@ const paperSizes = {
   'A4': PdfPageFormat.a4,
   'A5': PdfPageFormat.a5,
   'Letter': PdfPageFormat.letter,
-  'Legal': PdfPageFormat.legal
+  'Legal': PdfPageFormat.legal,
 };
 const ink = {
   'Black': 0xff172031,
   'Blue': 0xff235bb9,
   'Red': 0xffb73542,
   'White': 0xffffffff,
-  'Cream': 0xfffff8e8
+  'Cream': 0xfffff8e8,
 };
 typedef Photo = ({String path, int turns, bool square});
 typedef Sheet = ({double width, double height, Uint8List jpg});
@@ -87,7 +88,7 @@ typedef Stamp = ({
   int opacity,
   int degrees,
   String position,
-  List<int> pages
+  List<int> pages,
 });
 typedef Layout = ({
   String paper,
@@ -102,7 +103,7 @@ typedef Layout = ({
   String color,
   String align,
   bool numbers,
-  String font
+  String font,
 });
 pw.Font safeFont(ByteData bytes, String value, String family) {
   if (family != 'Noto Sans') {
@@ -114,7 +115,8 @@ pw.Font safeFont(ByteData bytes, String value, String family) {
   for (final r in value.runes) {
     if (r != 10 && r != 13 && (map[r] ?? 0) == 0)
       throw FormatException(
-          'The selected font lacks U+${r.toRadixString(16)}. Change the text before export.');
+        'The selected font lacks U+${r.toRadixString(16)}. Change the text before export.',
+      );
   }
   return pw.Font.ttf(bytes);
 }
@@ -137,30 +139,41 @@ im.Image decodePhoto(Uint8List bytes) {
   return im.bakeOrientation(frame);
 }
 
-Future<Uint8List> composePdf(Layout l, String title, String? body,
-    List<Photo> photos, ByteData fontData) async {
+Future<Uint8List> composePdf(
+  Layout l,
+  String title,
+  String? body,
+  List<Photo> photos,
+  ByteData fontData,
+) async {
   final doc = pw.Document(title: title, creator: 'SmartVault');
   final bg = PdfColor.fromInt(ink[l.background]!);
   pw.PageTheme theme([int? w, int? h]) {
-    final paper = paperSizes[l.paper] ??
+    final paper =
+        paperSizes[l.paper] ??
         (l.paper == 'Original'
             ? PdfPageFormat(
-                w!.toDouble() + 2 * l.margin, h!.toDouble() + 2 * l.margin)
+                w!.toDouble() + 2 * l.margin,
+                h!.toDouble() + 2 * l.margin,
+              )
             : PdfPageFormat(
-                l.width * PdfPageFormat.mm, l.height * PdfPageFormat.mm));
+                l.width * PdfPageFormat.mm,
+                l.height * PdfPageFormat.mm,
+              ));
     if (paper.width > 14400 ||
         paper.height > 14400 ||
         math.min(paper.width, paper.height) <= l.margin * 2 + 60)
       throw const FormatException('Check paper dimensions and margins.');
     return pw.PageTheme(
-        pageFormat: l.paper == 'Original'
-            ? paper
-            : l.landscape
-                ? paper.landscape
-                : paper.portrait,
-        margin: pw.EdgeInsets.all(l.margin.toDouble()),
-        buildBackground: (_) =>
-            pw.FullPage(ignoreMargins: true, child: pw.Container(color: bg)));
+      pageFormat: l.paper == 'Original'
+          ? paper
+          : l.landscape
+          ? paper.landscape
+          : paper.portrait,
+      margin: pw.EdgeInsets.all(l.margin.toDouble()),
+      buildBackground: (_) =>
+          pw.FullPage(ignoreMargins: true, child: pw.Container(color: bg)),
+    );
   }
 
   if (photos.isNotEmpty) {
@@ -174,72 +187,98 @@ Future<Uint8List> composePdf(Layout l, String title, String? body,
         frame = im.copyRotate(frame, angle: 90 * photo.turns);
       if (photo.square) {
         final side = math.min(frame.width, frame.height);
-        frame = im.copyCrop(frame,
-            x: (frame.width - side) ~/ 2,
-            y: (frame.height - side) ~/ 2,
-            width: side,
-            height: side);
+        frame = im.copyCrop(
+          frame,
+          x: (frame.width - side) ~/ 2,
+          y: (frame.height - side) ~/ 2,
+          width: side,
+          height: side,
+        );
       }
       final page = theme(frame.width, frame.height);
-      final maxSide =
-          {'High': 3600, 'Balanced': 2200, 'Small': 1200}[l.quality]!;
+      final maxSide = {
+        'High': 3600,
+        'Balanced': 2200,
+        'Small': 1200,
+      }[l.quality]!;
       if (math.max(frame.width, frame.height) > maxSide)
         frame = frame.width > frame.height
             ? im.copyResize(frame, width: maxSide)
             : im.copyResize(frame, height: maxSide);
-      final image = pw.MemoryImage(frame.hasAlpha
-          ? im.encodePng(frame)
-          : im.encodeJpg(frame,
-              quality: {'High': 95, 'Balanced': 84, 'Small': 65}[l.quality]!));
-      doc.addPage(pw.Page(
+      final image = pw.MemoryImage(
+        frame.hasAlpha
+            ? im.encodePng(frame)
+            : im.encodeJpg(
+                frame,
+                quality: {'High': 95, 'Balanced': 84, 'Small': 65}[l.quality]!,
+              ),
+      );
+      doc.addPage(
+        pw.Page(
           pageTheme: page,
           build: (_) => pw.Center(
-              child: pw.ClipRect(
-                  child: pw.Image(image,
-                      fit: l.fit == 'Fill'
-                          ? pw.BoxFit.cover
-                          : l.fit == 'Center'
-                              ? pw.BoxFit.scaleDown
-                              : pw.BoxFit.contain)))));
+            child: pw.ClipRect(
+              child: pw.Image(
+                image,
+                fit: l.fit == 'Fill'
+                    ? pw.BoxFit.cover
+                    : l.fit == 'Center'
+                    ? pw.BoxFit.scaleDown
+                    : pw.BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      );
     }
   } else if (body != null) {
     if (title.length > 200)
       throw const FormatException(
-          'Use up to 200 characters for the PDF title.');
+        'Use up to 200 characters for the PDF title.',
+      );
     if (body.length > 50000 || body.split('\n').length > 2000)
       throw const FormatException(
-          'Text PDFs support 50,000 characters and 2,000 lines.');
+        'Text PDFs support 50,000 characters and 2,000 lines.',
+      );
     final text = body
         .replaceAll('\t', '    ')
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n');
     final font = safeFont(fontData, title + text, l.font);
     final style = pw.TextStyle(
-        font: font,
-        fontSize: l.size.toDouble(),
-        color: PdfColor.fromInt(ink[l.color]!));
+      font: font,
+      fontSize: l.size.toDouble(),
+      color: PdfColor.fromInt(ink[l.color]!),
+    );
     final align = {
       'Left': pw.TextAlign.left,
       'Right': pw.TextAlign.right,
       'Center': pw.TextAlign.center,
-      'Justify': pw.TextAlign.justify
+      'Justify': pw.TextAlign.justify,
     }[l.align]!;
-    doc.addPage(pw.MultiPage(
+    doc.addPage(
+      pw.MultiPage(
         pageTheme: theme(),
         maxPages: 300,
         footer: l.numbers
             ? (c) => pw.Center(child: pw.Text('${c.pageNumber}', style: style))
             : null,
         build: (_) => [
-              if (title.isNotEmpty)
-                pw.Text(title,
-                    style: style.copyWith(fontSize: l.size + 6.0),
-                    textAlign: align),
-              pw.Text(text,
-                  style: style,
-                  textAlign: align,
-                  overflow: pw.TextOverflow.span)
-            ]));
+          if (title.isNotEmpty)
+            pw.Text(
+              title,
+              style: style.copyWith(fontSize: l.size + 6.0),
+              textAlign: align,
+            ),
+          pw.Text(
+            text,
+            style: style,
+            textAlign: align,
+            overflow: pw.TextOverflow.span,
+          ),
+        ],
+      ),
+    );
   } else {
     doc.addPage(pw.Page(pageTheme: theme(), build: (_) => pw.SizedBox()));
   }
@@ -247,16 +286,21 @@ Future<Uint8List> composePdf(Layout l, String title, String? body,
 }
 
 Uint8List pageJpeg(Uint8List data, int w, int h, int quality) => im.encodeJpg(
-    im.Image.fromBytes(
-        width: w,
-        height: h,
-        bytes: data.buffer,
-        bytesOffset: data.offsetInBytes,
-        order: im.ChannelOrder.bgra,
-        numChannels: 4),
-    quality: quality);
+  im.Image.fromBytes(
+    width: w,
+    height: h,
+    bytes: data.buffer,
+    bytesOffset: data.offsetInBytes,
+    order: im.ChannelOrder.bgra,
+    numChannels: 4,
+  ),
+  quality: quality,
+);
 Future<Uint8List> flattened(
-    List<Sheet> pages, Stamp? stamp, ByteData bytes) async {
+  List<Sheet> pages,
+  Stamp? stamp,
+  ByteData bytes,
+) async {
   final doc = pw.Document(creator: 'SmartVault');
   final font = stamp == null ? null : safeFont(bytes, stamp.text, 'Noto Sans');
   final markBytes = stamp?.image;
@@ -265,35 +309,50 @@ Future<Uint8List> flattened(
       : pw.MemoryImage(im.encodePng(decodePhoto(markBytes)));
   for (final (i, s) in pages.indexed) {
     final base = pw.MemoryImage(s.jpg);
-    doc.addPage(pw.Page(
+    doc.addPage(
+      pw.Page(
         pageFormat: PdfPageFormat(s.width, s.height, marginAll: 0),
-        build: (_) => pw.Stack(children: [
-              pw.Image(base,
-                  width: s.width, height: s.height, fit: pw.BoxFit.fill),
-              if (stamp != null && stamp.pages.contains(i))
-                pw.Positioned.fill(
-                    child: pw.Padding(
-                        padding: const pw.EdgeInsets.all(22),
-                        child: pw.Align(
-                            alignment: stamp.position == 'Top'
-                                ? pw.Alignment.topCenter
-                                : stamp.position == 'Bottom'
-                                    ? pw.Alignment.bottomCenter
-                                    : pw.Alignment.center,
-                            child: pw.Opacity(
-                                opacity: stamp.opacity / 100,
-                                child: pw.Transform.rotate(
-                                    angle: stamp.degrees * math.pi / 180,
-                                    child: mark != null
-                                        ? pw.Image(mark,
-                                            width: stamp.size * 3.0)
-                                        : pw.Text(stamp.text,
-                                            style: pw.TextStyle(
-                                                font: font,
-                                                fontSize: stamp.size.toDouble(),
-                                                color: PdfColor.fromInt(
-                                                    ink[stamp.color]!))))))))
-            ])));
+        build: (_) => pw.Stack(
+          children: [
+            pw.Image(
+              base,
+              width: s.width,
+              height: s.height,
+              fit: pw.BoxFit.fill,
+            ),
+            if (stamp != null && stamp.pages.contains(i))
+              pw.Positioned.fill(
+                child: pw.Padding(
+                  padding: const pw.EdgeInsets.all(22),
+                  child: pw.Align(
+                    alignment: stamp.position == 'Top'
+                        ? pw.Alignment.topCenter
+                        : stamp.position == 'Bottom'
+                        ? pw.Alignment.bottomCenter
+                        : pw.Alignment.center,
+                    child: pw.Opacity(
+                      opacity: stamp.opacity / 100,
+                      child: pw.Transform.rotate(
+                        angle: stamp.degrees * math.pi / 180,
+                        child: mark != null
+                            ? pw.Image(mark, width: stamp.size * 3.0)
+                            : pw.Text(
+                                stamp.text,
+                                style: pw.TextStyle(
+                                  font: font,
+                                  fontSize: stamp.size.toDouble(),
+                                  color: PdfColor.fromInt(ink[stamp.color]!),
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
   return doc.save();
 }
@@ -305,6 +364,6 @@ Map<String, dynamic> officeImage(Uint8List bytes) {
     throw const FormatException('Crop this tall image before inserting it.');
   return {
     'image': base64.encode(im.encodeJpg(small, quality: 86)),
-    'height': math.min(4700000, (5400000 * small.height / small.width).round())
+    'height': math.min(4700000, (5400000 * small.height / small.width).round()),
   };
 }

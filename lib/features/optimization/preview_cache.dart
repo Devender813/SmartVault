@@ -1,7 +1,9 @@
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../operations/operation_controller.dart';
 import '../operations/operation_executor.dart';
 import '../operations/operation_models.dart';
@@ -14,8 +16,9 @@ import '../workspace/library.dart';
 class PreviewCache extends OperationExecutor {
   static const prefix = 'preview.closed.v1.';
   static Future<Directory> create() async {
-    final root =
-        Directory(await (await getTemporaryDirectory()).resolveSymbolicLinks());
+    final root = Directory(
+      await (await getTemporaryDirectory()).resolveSymbolicLinks(),
+    );
     return root.createTemp('sv-preview-');
   }
 
@@ -25,7 +28,8 @@ class PreviewCache extends OperationExecutor {
     if (!PathRules.isInside(path, root) ||
         !PathRules.samePath(await file.resolveSymbolicLinks(), path) ||
         await FileSystemEntity.type(path, followLinks: false) !=
-            FileSystemEntityType.file) throw StateError('Invalid preview path');
+            FileSystemEntityType.file)
+      throw StateError('Invalid preview path');
     final relative = PathRules.normalize(path)
         .substring(PathRules.normalize(root).length)
         .split('/')
@@ -47,8 +51,10 @@ class PreviewCache extends OperationExecutor {
       await File(path).delete();
     } on FileSystemException {
       if (await File(path).exists())
-        await (await SharedPreferences.getInstance())
-            .setString('$prefix$path', token);
+        await (await SharedPreferences.getInstance()).setString(
+          '$prefix$path',
+          token,
+        );
     }
   }
 
@@ -81,11 +87,12 @@ class PreviewCache extends OperationExecutor {
   }
 
   @override
-  Future<OperationResult> execute(
-      {required OperationRequest request,
-      required OperationController controller,
-      required OperationProgressCallback onProgress,
-      required OperationConflictCallback onConflict}) async {
+  Future<OperationResult> execute({
+    required OperationRequest request,
+    required OperationController controller,
+    required OperationProgressCallback onProgress,
+    required OperationConflictCallback onConflict,
+  }) async {
     await validate(request);
     final path = request.items.single.source, key = '$prefix$path';
     final prefs = await SharedPreferences.getInstance();
@@ -96,7 +103,8 @@ class PreviewCache extends OperationExecutor {
     if (!journal.isInitialized ||
         journal.isWriteBlocked ||
         covered(path, Library(prefs).favorites.map((b) => b.path)) ||
-        journal.pendingRecords.any((r) => covered(
+        journal.pendingRecords.any(
+          (r) => covered(
             path,
             [
               r.sourcePath,
@@ -105,8 +113,10 @@ class PreviewCache extends OperationExecutor {
               r.workspacePath,
               r.backupPath,
               r.sourceQuarantinePath,
-              r.sourceWorkspacePath
-            ].whereType<String>()))) {
+              r.sourceWorkspacePath,
+            ].whereType<String>(),
+          ),
+        )) {
       throw StateError('This preview is protected');
     }
     if (controller.isCancelled) return OperationResult(cancelled: true);

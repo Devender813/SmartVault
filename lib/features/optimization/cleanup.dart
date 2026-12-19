@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:isolate';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../operations/direct_filesystem_executor.dart';
 import '../operations/operation_controller.dart';
 import '../operations/operation_manager.dart';
@@ -32,7 +34,9 @@ class ReviewItem {
   }
 
   Future<void> verify(
-      OperationController controller, Set<String> favorites) async {
+    OperationController controller,
+    Set<String> favorites,
+  ) async {
     await controller.checkpoint();
     if (covered(path, favorites) || protectedPath(path))
       throw StateError('Protected or favorite item');
@@ -79,14 +83,20 @@ class CleanupBatch {
               n +
               (manager.operationById(e.key)?.status == OperationStatus.completed
                   ? e.value.size
-                  : 0));
-  Future<void> enqueue(OperationManager manager, List<ReviewItem> items,
-      SharedPreferences prefs) async {
+                  : 0),
+        );
+  Future<void> enqueue(
+    OperationManager manager,
+    List<ReviewItem> items,
+    SharedPreferences prefs,
+  ) async {
     final paths = items.map((i) => PathRules.normalize(i.path)).toSet();
     if (paths.length != items.length ||
-        items.any((i) =>
-            i.keeper != null &&
-            paths.contains(PathRules.normalize(i.keeper!.path))))
+        items.any(
+          (i) =>
+              i.keeper != null &&
+              paths.contains(PathRules.normalize(i.keeper!.path)),
+        ))
       throw StateError('A retained copy cannot be selected');
     for (final item in items) {
       if (cancelled) {
@@ -102,8 +112,11 @@ class CleanupBatch {
         String? target;
         if (trash) {
           final slot = await File(item.path).parent.createTemp('.sv-trash-');
-          await TrashRecord(item.path, slot.path, DateTime.now())
-              .persist(prefs);
+          await TrashRecord(
+            item.path,
+            slot.path,
+            DateTime.now(),
+          ).persist(prefs);
           target = slot.path;
         }
         if (cancelled) {
@@ -111,19 +124,21 @@ class CleanupBatch {
           continue;
         }
         final request = OperationRequest(
-            id: manager.generateId(),
-            reviewedCleanup: true,
-            type: trash ? OperationType.move : OperationType.delete,
-            backend: item.cache ? OperationBackend.previewCache : localBackend,
-            items: [
-              OperationItem(
-                  source: item.path,
-                  name: PathRules.basename(item.path),
-                  isDirectory: item.folder,
-                  sizeBytes: item.size)
-            ],
-            destination: target,
-            conflictPolicy: OperationConflictPolicy.skip);
+          id: manager.generateId(),
+          reviewedCleanup: true,
+          type: trash ? OperationType.move : OperationType.delete,
+          backend: item.cache ? OperationBackend.previewCache : localBackend,
+          items: [
+            OperationItem(
+              source: item.path,
+              name: PathRules.basename(item.path),
+              isDirectory: item.folder,
+              sizeBytes: item.size,
+            ),
+          ],
+          destination: target,
+          conflictPolicy: OperationConflictPolicy.skip,
+        );
         if (!item.cache)
           DirectFilesystemExecutor.cleanupChecks[request] = (controller) async {
             await item.verify(controller, favoritePaths(prefs));

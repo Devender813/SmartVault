@@ -9,8 +9,11 @@ import 'operation_models.dart';
 import 'operation_recovery_journal.dart';
 
 class OperationCenterScreen extends StatefulWidget {
-  const OperationCenterScreen(
-      {super.key, this.initialTab = 0, this.onTabChanged});
+  const OperationCenterScreen({
+    super.key,
+    this.initialTab = 0,
+    this.onTabChanged,
+  });
   final int initialTab;
   final ValueChanged<int>? onTabChanged;
 
@@ -41,9 +44,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     };
 
     final hasRemovableHistory = manager.history.any(
-      (item) => manager.canRemoveHistoryItem(
-        item.request.id,
-      ),
+      (item) => manager.canRemoveHistoryItem(item.request.id),
     );
 
     return Scaffold(
@@ -52,9 +53,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         backgroundColor: Colors.transparent,
         title: const Text(
           'Operation Center',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
           if (_selectedTab == 1)
@@ -63,9 +62,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               onPressed: hasRemovableHistory && !manager.isPersistenceBlocked
                   ? () => _confirmClearHistory(manager)
                   : null,
-              icon: const Icon(
-                Icons.delete_sweep_outlined,
-              ),
+              icon: const Icon(Icons.delete_sweep_outlined),
             ),
           const SizedBox(width: 8),
         ],
@@ -73,55 +70,34 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 1100,
-            ),
+            constraints: const BoxConstraints(maxWidth: 1100),
             child: CustomScrollView(
               slivers: [
-                SliverToBoxAdapter(
-                  child: _buildOverview(manager),
-                ),
+                SliverToBoxAdapter(child: _buildOverview(manager)),
                 if (manager.isInitializing)
-                  SliverToBoxAdapter(
-                    child: _buildInitializationBanner(),
-                  ),
+                  SliverToBoxAdapter(child: _buildInitializationBanner()),
                 if (manager.hasStartupRecoveryIssues ||
                     manager.orphanedRecoveryRecords.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: _buildStartupRecoveryBanner(
-                      manager,
-                    ),
+                    child: _buildStartupRecoveryBanner(manager),
                   ),
                 if (manager.persistenceError != null)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        16,
-                        0,
-                        16,
-                        12,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: _buildWarning(
                         manager.persistenceError!,
                         title: 'Operation storage warning',
                       ),
                     ),
                   ),
-                SliverToBoxAdapter(
-                  child: _buildTabs(manager),
-                ),
+                SliverToBoxAdapter(child: _buildTabs(manager)),
                 if (_selectedTab == 1 && manager.history.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: _buildHistoryProtection(
-                      manager,
-                    ),
-                  ),
+                  SliverToBoxAdapter(child: _buildHistoryProtection(manager)),
                 if (_selectedTab == 2 &&
                     manager.orphanedRecoveryRecords.isNotEmpty)
                   SliverToBoxAdapter(
-                    child: _buildOrphanedRecoverySection(
-                      manager,
-                    ),
+                    child: _buildOrphanedRecoverySection(manager),
                   ),
                 if (operations.isEmpty)
                   SliverFillRemaining(
@@ -130,24 +106,13 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      16,
-                      8,
-                      16,
-                      24,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final operation = operations[index];
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final operation = operations[index];
 
-                          return _buildOperationCard(
-                            manager,
-                            operation,
-                          );
-                        },
-                        childCount: operations.length,
-                      ),
+                        return _buildOperationCard(manager, operation);
+                      }, childCount: operations.length),
                     ),
                   ),
               ],
@@ -162,44 +127,30 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Overview and startup recovery.
   // --------------------------------------------------
 
-  Widget _buildOverview(
-    OperationManager manager,
-  ) {
+  Widget _buildOverview(OperationManager manager) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Vault.selected,
-            Vault.surface,
-          ],
+          colors: [Vault.selected, Vault.surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: _accent.withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: _accent.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.swap_horiz_rounded,
-                color: _accent,
-                size: 26,
-              ),
+              Icon(Icons.swap_horiz_rounded, color: _accent, size: 26),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'File Operations',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -208,10 +159,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
           const Text(
             'Manage, monitor and review your file '
             'operations in one place.',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -219,31 +167,16 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             runSpacing: 8,
             children: [
               if (manager.isInitializing)
-                _buildResultChip(
-                  'Initializing',
-                  _blue,
-                )
+                _buildResultChip('Initializing', _blue)
               else if (manager.isPersistenceBlocked ||
                   manager.hasStartupRecoveryIssues)
-                _buildResultChip(
-                  'Inspection required',
-                  _warning,
-                )
+                _buildResultChip('Inspection required', _warning)
               else if (manager.isStartupRecoveryReconciled)
-                _buildResultChip(
-                  'Startup checks complete',
-                  _success,
-                )
+                _buildResultChip('Startup checks complete', _success)
               else
-                _buildResultChip(
-                  'Startup checks pending',
-                  _muted,
-                ),
+                _buildResultChip('Startup checks pending', _muted),
               if (manager.isProcessing)
-                _buildResultChip(
-                  'Processing queue',
-                  _accent,
-                ),
+                _buildResultChip('Processing queue', _accent),
             ],
           ),
           const SizedBox(height: 24),
@@ -293,25 +226,14 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            color: _muted,
-            fontSize: 12,
-          ),
-        ),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 12)),
       ],
     );
   }
 
   Widget _buildInitializationBanner() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
@@ -322,20 +244,14 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
           SizedBox(
             width: 20,
             height: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: _accent,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 2, color: _accent),
           ),
           SizedBox(width: 12),
           Expanded(
             child: Text(
               'Restoring operation history and '
               'checking recovery records...',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: _muted, fontSize: 12),
             ),
           ),
         ],
@@ -343,38 +259,25 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildStartupRecoveryBanner(
-    OperationManager manager,
-  ) {
+  Widget _buildStartupRecoveryBanner(OperationManager manager) {
     final issueCount = manager.startupRecoveryIssues.length;
 
     final orphanCount = manager.orphanedRecoveryRecords.length;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Vault.cautionSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: _warning.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: _warning.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.gpp_maybe_outlined,
-                color: _warning,
-                size: 25,
-              ),
+              Icon(Icons.gpp_maybe_outlined, color: _warning, size: 25),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -393,29 +296,18 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             'SmartVault detected recovery information '
             'that needs inspection. Existing recovery '
             'evidence is being retained.',
-            style: TextStyle(
-              fontSize: 13,
-            ),
+            style: TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              _buildResultChip(
-                '$issueCount reconciliation issues',
-                _warning,
-              ),
+              _buildResultChip('$issueCount reconciliation issues', _warning),
               if (orphanCount > 0)
-                _buildResultChip(
-                  '$orphanCount unmatched records',
-                  _warning,
-                ),
+                _buildResultChip('$orphanCount unmatched records', _warning),
               if (manager.isPersistenceBlocked)
-                _buildResultChip(
-                  'New operations restricted',
-                  _error,
-                ),
+                _buildResultChip('New operations restricted', _error),
             ],
           ),
           const SizedBox(height: 12),
@@ -423,10 +315,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             'Do not delete temporary files, recovery '
             'workspaces or affected source files until '
             'their contents have been inspected.',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -435,50 +324,32 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                 _selectedTab = 2;
               });
             },
-            icon: const Icon(
-              Icons.fact_check_outlined,
-              size: 18,
-            ),
-            label: const Text(
-              'Review recovery information',
-            ),
+            icon: const Icon(Icons.fact_check_outlined, size: 18),
+            label: const Text('Review recovery information'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildOrphanedRecoverySection(
-    OperationManager manager,
-  ) {
+  Widget _buildOrphanedRecoverySection(OperationManager manager) {
     final records = manager.orphanedRecoveryRecords;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Unmatched recovery records',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           const Text(
             'These journal records have no matching '
             'operation history entry. They are '
             'preserved for inspection.',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 12),
           for (final record in records) _buildRecoveryRecordCard(record),
@@ -487,18 +358,14 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildRecoveryRecordCard(
-    OperationRecoveryRecord record,
-  ) {
+  Widget _buildRecoveryRecordCard(OperationRecoveryRecord record) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: _warning.withValues(alpha: 0.18),
-        ),
+        border: Border.all(color: _warning.withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -533,18 +400,12 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             record.sourcePath,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _muted,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: _muted, fontSize: 12),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: () => _showRecoveryRecordDetails(record),
-            icon: const Icon(
-              Icons.info_outline,
-              size: 17,
-            ),
+            icon: const Icon(Icons.info_outline, size: 17),
             label: const Text('Inspect record'),
           ),
         ],
@@ -556,16 +417,9 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Tabs and history protection.
   // --------------------------------------------------
 
-  Widget _buildTabs(
-    OperationManager manager,
-  ) {
+  Widget _buildTabs(OperationManager manager) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Row(
         children: [
           _buildTab(
@@ -574,16 +428,13 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             count: manager.activeOperations.length,
           ),
           const SizedBox(width: 6),
-          _buildTab(
-            index: 1,
-            label: 'History',
-            count: manager.history.length,
-          ),
+          _buildTab(index: 1, label: 'History', count: manager.history.length),
           const SizedBox(width: 6),
           _buildTab(
             index: 2,
             label: 'Attention',
-            count: manager.attentionRequiredCount +
+            count:
+                manager.attentionRequiredCount +
                 manager.orphanedRecoveryRecords.length,
           ),
         ],
@@ -614,10 +465,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             });
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: 12,
-              horizontal: 4,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
             child: Column(
               children: [
                 Text(
@@ -646,54 +494,34 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildHistoryProtection(
-    OperationManager manager,
-  ) {
+  Widget _buildHistoryProtection(OperationManager manager) {
     final removableCount = manager.history
         .where(
-          (operation) => manager.canRemoveHistoryItem(
-            operation.request.id,
-          ),
+          (operation) => manager.canRemoveHistoryItem(operation.request.id),
         )
         .length;
 
     final protectedCount = manager.history.length - removableCount;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        12,
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: Vault.panelGradient,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withValues(
-            alpha: 0.05,
-          ),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.shield_outlined,
-                color: _accent,
-                size: 20,
-              ),
+              Icon(Icons.shield_outlined, color: _accent, size: 20),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'History protection',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                 ),
               ),
             ],
@@ -703,14 +531,8 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _buildResultChip(
-                '$removableCount removable',
-                _success,
-              ),
-              _buildResultChip(
-                '$protectedCount retained',
-                _accent,
-              ),
+              _buildResultChip('$removableCount removable', _success),
+              _buildResultChip('$protectedCount retained', _accent),
             ],
           ),
           if (protectedCount > 0) ...[
@@ -720,10 +542,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               'or recovery are protected. Removal '
               'may also be restricted by the '
               'operation storage state.',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: _muted, fontSize: 12),
             ),
           ],
         ],
@@ -753,16 +572,19 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     final showProgress =
         !operation.isTerminal && operation.status != OperationStatus.queued;
 
-    final isFinalizing = request.isTransfer &&
+    final isFinalizing =
+        request.isTransfer &&
         isRunning &&
         progress.byteProgress == 1.0 &&
         progress.processedItems < progress.totalItems;
 
-    final indeterminate = operation.status == OperationStatus.preparing ||
+    final indeterminate =
+        operation.status == OperationStatus.preparing ||
         isFinalizing ||
         (progressValue == null && isRunning);
 
-    final showLiveMetrics = operation.capabilities.supportsByteProgress &&
+    final showLiveMetrics =
+        operation.capabilities.supportsByteProgress &&
         request.isTransfer &&
         isRunning &&
         !isFinalizing;
@@ -793,23 +615,25 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: _accent.withValues(
-                    alpha: 0.12,
-                  ),
+                  color: _accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: AnimatedSwitcher(
-                    duration: VaultMotion.of(context, VaultMotion.complete),
-                    child: operation.status == OperationStatus.completed
-                        ? const Icon(Icons.check_rounded,
-                            key: ValueKey('complete'), color: Vault.success)
-                        : Icon(
-                            isImport
-                                ? Icons.file_download_outlined
-                                : _operationIcon(request.type),
-                            color: _accent,
-                            size: 22,
-                          )),
+                  duration: VaultMotion.of(context, VaultMotion.complete),
+                  child: operation.status == OperationStatus.completed
+                      ? const Icon(
+                          Icons.check_rounded,
+                          key: ValueKey('complete'),
+                          color: Vault.success,
+                        )
+                      : Icon(
+                          isImport
+                              ? Icons.file_download_outlined
+                              : _operationIcon(request.type),
+                          color: _accent,
+                          size: 22,
+                        ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -828,10 +652,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                       '${request.totalItems} '
                       '${request.totalItems == 1 ? 'item' : 'items'}'
                       ' • ${_backendLabel(request.backend)}',
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(color: _muted, fontSize: 12),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -862,31 +683,30 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               ),
               IconButton(
                 tooltip: 'Operation details',
-                onPressed: () => _showOperationDetails(
-                  manager,
-                  request.id,
-                ),
-                icon: const Icon(
-                  Icons.info_outline_rounded,
-                  size: 20,
-                ),
+                onPressed: () => _showOperationDetails(manager, request.id),
+                icon: const Icon(Icons.info_outline_rounded, size: 20),
               ),
             ],
           ),
           ExpansionTile(
             key: PageStorageKey(request.id),
-            expansionAnimationStyle:
-                VaultMotion.style(context, VaultMotion.selection),
+            expansionAnimationStyle: VaultMotion.style(
+              context,
+              VaultMotion.selection,
+            ),
             tilePadding: EdgeInsets.zero,
             childrenPadding: const EdgeInsets.only(bottom: 8),
             title: const Text('Transfer details', style: Vault.caption),
             children: [
               Align(
-                  alignment: Alignment.centerLeft,
-                  child: SelectableText([
+                alignment: Alignment.centerLeft,
+                child: SelectableText(
+                  [
                     request.title,
-                    if (request.destination != null) request.destination!
-                  ].join('\n')))
+                    if (request.destination != null) request.destination!,
+                  ].join('\n'),
+                ),
+              ),
             ],
           ),
           if (request.isRetry ||
@@ -898,10 +718,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               runSpacing: 8,
               children: [
                 if (request.isRetry)
-                  _buildResultChip(
-                    'Retry ${request.retryAttempt}',
-                    _accent,
-                  ),
+                  _buildResultChip('Retry ${request.retryAttempt}', _accent),
                 if (operation.hasResolvedRetries)
                   _buildResultChip(
                     '${operation.resolvedRetrySourceCount}'
@@ -909,10 +726,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                     _success,
                   ),
                 if (historyProtected)
-                  _buildMetric(
-                    Icons.lock_outline,
-                    'History retained',
-                  ),
+                  _buildMetric(Icons.lock_outline, 'History retained'),
               ],
             ),
           ],
@@ -922,10 +736,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               progress.currentItem!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: _muted, fontSize: 12),
             ),
           ],
           if (showProgress) ...[
@@ -934,8 +745,11 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               borderRadius: BorderRadius.circular(8),
               child: indeterminate
                   ? LinearProgressIndicator(minHeight: 7, color: statusColor)
-                  : VaultProgress(progressValue ?? 0,
-                      color: statusColor, duration: VaultMotion.selection),
+                  : VaultProgress(
+                      progressValue ?? 0,
+                      color: statusColor,
+                      duration: VaultMotion.selection,
+                    ),
             ),
             const SizedBox(height: 8),
             Row(
@@ -945,10 +759,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                     isFinalizing
                         ? 'Finalizing and verifying...'
                         : _progressLabel(progress),
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 11,
-                    ),
+                    style: const TextStyle(color: _muted, fontSize: 11),
                   ),
                 ),
                 if (!indeterminate && progressValue != null)
@@ -994,10 +805,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
           ],
           if (operation.conflict != null &&
               operation.status == OperationStatus.waitingForConflict)
-            _buildConflict(
-              manager,
-              operation,
-            ),
+            _buildConflict(manager, operation),
           if (operation.isTerminal) _buildResultSummary(operation),
           if (operation.needsAttention)
             _buildWarning(
@@ -1007,27 +815,16 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               title: 'Inspection required',
             ),
           if (operation.errorMessage != null)
-            _buildWarning(
-              operation.errorMessage!,
-            ),
-          _buildControls(
-            manager,
-            operation,
-          ),
+            _buildWarning(operation.errorMessage!),
+          _buildControls(manager, operation),
         ],
       ),
     );
   }
 
-  Widget _buildMetric(
-    IconData icon,
-    String value,
-  ) {
+  Widget _buildMetric(IconData icon, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
         color: Vault.elevated,
         borderRadius: BorderRadius.circular(8),
@@ -1035,19 +832,9 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: _muted,
-            size: 14,
-          ),
+          Icon(icon, color: _muted, size: 14),
           const SizedBox(width: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              color: _muted,
-              fontSize: 11,
-            ),
-          ),
+          Text(value, style: const TextStyle(color: _muted, fontSize: 11)),
         ],
       ),
     );
@@ -1057,10 +844,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Operation controls.
   // --------------------------------------------------
 
-  Widget _buildControls(
-    OperationManager manager,
-    OperationSnapshot operation,
-  ) {
+  Widget _buildControls(OperationManager manager, OperationSnapshot operation) {
     final id = operation.request.id;
 
     final controls = <Widget>[
@@ -1068,75 +852,42 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         OutlinedButton.icon(
           onPressed: () {
             if (!manager.pause(id)) {
-              _showMessage(
-                'This operation cannot be paused.',
-              );
+              _showMessage('This operation cannot be paused.');
             }
           },
-          icon: const Icon(
-            Icons.pause_rounded,
-            size: 18,
-          ),
+          icon: const Icon(Icons.pause_rounded, size: 18),
           label: const Text('Pause'),
         ),
       if (operation.canResume)
         FilledButton.icon(
           onPressed: () {
             if (!manager.resume(id)) {
-              _showMessage(
-                'This operation cannot be resumed.',
-              );
+              _showMessage('This operation cannot be resumed.');
             }
           },
-          icon: const Icon(
-            Icons.play_arrow_rounded,
-            size: 18,
-          ),
+          icon: const Icon(Icons.play_arrow_rounded, size: 18),
           label: const Text('Resume'),
         ),
       if (operation.canCancel)
         TextButton.icon(
-          onPressed: () => confirmOperationCancel(
-            context,
-            manager,
-            operation,
-          ),
-          icon: const Icon(
-            Icons.close_rounded,
-            size: 18,
-          ),
+          onPressed: () => confirmOperationCancel(context, manager, operation),
+          icon: const Icon(Icons.close_rounded, size: 18),
           label: const Text('Cancel'),
-          style: TextButton.styleFrom(
-            foregroundColor: _error,
-          ),
+          style: TextButton.styleFrom(foregroundColor: _error),
         ),
       if (operation.canRetryFailedItems &&
           !manager.isPersistenceBlocked &&
           manager.isStartupRecoveryReconciled &&
           !manager.isCleaningImports)
         OutlinedButton.icon(
-          onPressed: () => _retryOperation(
-            manager,
-            id,
-          ),
-          icon: const Icon(
-            Icons.refresh_rounded,
-            size: 18,
-          ),
-          label: Text(
-            'Retry ${operation.unresolvedRetryableFailureCount}',
-          ),
+          onPressed: () => _retryOperation(manager, id),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text('Retry ${operation.unresolvedRetryableFailureCount}'),
         ),
       if (operation.canReviewRecovery || operation.needsAttention)
         OutlinedButton.icon(
-          onPressed: () => _showOperationDetails(
-            manager,
-            id,
-          ),
-          icon: const Icon(
-            Icons.warning_amber_rounded,
-            size: 18,
-          ),
+          onPressed: () => _showOperationDetails(manager, id),
+          icon: const Icon(Icons.warning_amber_rounded, size: 18),
           label: const Text('Review'),
         ),
       if (manager.canRemoveHistoryItem(id))
@@ -1146,22 +897,15 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               final removed = manager.removeHistoryItem(id);
 
               if (!removed) {
-                _showMessage(
-                  'This history record is protected.',
-                );
+                _showMessage('This history record is protected.');
               } else {
-                _showMessage(
-                  'Operation history entry removed.',
-                );
+                _showMessage('Operation history entry removed.');
               }
             } catch (error) {
               _showMessage(error.toString());
             }
           },
-          icon: const Icon(
-            Icons.delete_outline_rounded,
-            size: 18,
-          ),
+          icon: const Icon(Icons.delete_outline_rounded, size: 18),
           label: const Text('Remove'),
         ),
     ];
@@ -1172,18 +916,11 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
 
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: controls,
-      ),
+      child: Wrap(spacing: 8, runSpacing: 8, children: controls),
     );
   }
 
-  void _retryOperation(
-    OperationManager manager,
-    String id,
-  ) {
+  void _retryOperation(OperationManager manager, String id) {
     try {
       final current = manager.operationById(id);
 
@@ -1192,9 +929,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
           manager.isPersistenceBlocked ||
           !manager.isStartupRecoveryReconciled ||
           manager.isCleaningImports) {
-        _showMessage(
-          'Retry is currently unavailable.',
-        );
+        _showMessage('Retry is currently unavailable.');
         return;
       }
 
@@ -1214,9 +949,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         _selectedTab = 0;
       });
 
-      _showMessage(
-        'Eligible failed items queued for retry.',
-      );
+      _showMessage('Eligible failed items queued for retry.');
     } catch (error) {
       _showMessage(error.toString());
     }
@@ -1237,8 +970,9 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     return switch (backend) {
       OperationBackend.storageScan || OperationBackend.previewCache => false,
       OperationBackend.androidSaf => policy == OperationConflictPolicy.skip,
-      OperationBackend.fileImport => policy == OperationConflictPolicy.skip ||
-          policy == OperationConflictPolicy.keepBoth,
+      OperationBackend.fileImport =>
+        policy == OperationConflictPolicy.skip ||
+            policy == OperationConflictPolicy.keepBoth,
       OperationBackend.conversion ||
       OperationBackend.document ||
       OperationBackend.zipCreate ||
@@ -1251,10 +985,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     };
   }
 
-  Widget _buildConflict(
-    OperationManager manager,
-    OperationSnapshot operation,
-  ) {
+  Widget _buildConflict(OperationManager manager, OperationSnapshot operation) {
     final conflict = operation.conflict!;
     final backend = operation.request.backend;
 
@@ -1285,11 +1016,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         children: [
           const Row(
             children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                color: _warning,
-                size: 20,
-              ),
+              Icon(Icons.warning_amber_rounded, color: _warning, size: 20),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1306,31 +1033,23 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
           Text(
             'An item named "${conflict.name}" '
             'already exists at the destination.',
-            style: const TextStyle(
-              fontSize: 13,
-            ),
+            style: const TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 8),
           SelectableText(
             conflict.destination,
-            style: const TextStyle(
-              color: _muted,
-              fontSize: 11,
-            ),
+            style: const TextStyle(color: _muted, fontSize: 11),
           ),
           if (isSaf || isImport) ...[
             const SizedBox(height: 8),
             Text(
               isSaf
                   ? 'This document provider currently '
-                      'supports Skip only.'
+                        'supports Skip only.'
                   : 'Choose Skip or Keep both. '
-                      'Replacing existing imported '
-                      'files is not supported.',
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 12,
-              ),
+                        'Replacing existing imported '
+                        'files is not supported.',
+              style: const TextStyle(color: _muted, fontSize: 12),
             ),
           ],
           const SizedBox(height: 12),
@@ -1382,10 +1101,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   ) async {
     final backend = operation.request.backend;
 
-    if (!_supportsConflictPolicy(
-      backend,
-      policy,
-    )) {
+    if (!_supportsConflictPolicy(backend, policy)) {
       _showMessage(
         'This conflict policy is not supported '
         'by the selected backend.',
@@ -1403,35 +1119,31 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Text(
-                switch (policy) {
-                  OperationConflictPolicy.skip => 'Skip existing item?',
-                  OperationConflictPolicy.keepBoth => 'Keep both items?',
-                  OperationConflictPolicy.replace => 'Replace existing item?',
-                  OperationConflictPolicy.ask => 'Resolve conflict',
-                },
-              ),
+              title: Text(switch (policy) {
+                OperationConflictPolicy.skip => 'Skip existing item?',
+                OperationConflictPolicy.keepBoth => 'Keep both items?',
+                OperationConflictPolicy.replace => 'Replace existing item?',
+                OperationConflictPolicy.ask => 'Resolve conflict',
+              }),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      switch (policy) {
-                        OperationConflictPolicy.skip =>
-                          'The existing destination item '
-                              'will remain unchanged.',
-                        OperationConflictPolicy.keepBoth =>
-                          'The transferred item will use '
-                              'a different available name.',
-                        OperationConflictPolicy.replace =>
-                          'The existing destination item '
-                              'will be replaced. Review '
-                              'the destination carefully.',
-                        OperationConflictPolicy.ask =>
-                          'Choose a conflict policy.',
-                      },
-                    ),
+                    Text(switch (policy) {
+                      OperationConflictPolicy.skip =>
+                        'The existing destination item '
+                            'will remain unchanged.',
+                      OperationConflictPolicy.keepBoth =>
+                        'The transferred item will use '
+                            'a different available name.',
+                      OperationConflictPolicy.replace =>
+                        'The existing destination item '
+                            'will be replaced. Review '
+                            'the destination carefully.',
+                      OperationConflictPolicy.ask =>
+                        'Choose a conflict policy.',
+                    }),
                     if (operation.conflict != null) ...[
                       const SizedBox(height: 12),
                       _buildDetail(
@@ -1445,9 +1157,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                       value: applyToAll,
                       title: const Text(
                         'Apply to remaining conflicts',
-                        style: TextStyle(
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(fontSize: 13),
                       ),
                       onChanged: (value) {
                         setDialogState(() {
@@ -1484,29 +1194,17 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       return;
     }
 
-    final current = manager.operationById(
-      operation.request.id,
-    );
+    final current = manager.operationById(operation.request.id);
 
     if (current == null ||
         current.status != OperationStatus.waitingForConflict ||
-        !identical(
-          current.conflict,
-          operation.conflict,
-        )) {
-      _showMessage(
-        'This conflict is no longer active.',
-      );
+        !identical(current.conflict, operation.conflict)) {
+      _showMessage('This conflict is no longer active.');
       return;
     }
 
-    if (!_supportsConflictPolicy(
-      current.request.backend,
-      policy,
-    )) {
-      _showMessage(
-        'This conflict policy is no longer available.',
-      );
+    if (!_supportsConflictPolicy(current.request.backend, policy)) {
+      _showMessage('This conflict policy is no longer available.');
       return;
     }
 
@@ -1518,9 +1216,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       );
 
       if (!resolved) {
-        _showMessage(
-          'Unable to resolve this conflict.',
-        );
+        _showMessage('Unable to resolve this conflict.');
       }
     } catch (error) {
       _showMessage(error.toString());
@@ -1531,9 +1227,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Result summaries.
   // --------------------------------------------------
 
-  Widget _buildResultSummary(
-    OperationSnapshot operation,
-  ) {
+  Widget _buildResultSummary(OperationSnapshot operation) {
     final result = operation.result;
 
     final isImport = operation.request.backend == OperationBackend.fileImport;
@@ -1561,15 +1255,9 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             _success,
           ),
           if (result.skippedItems > 0)
-            _buildResultChip(
-              '${result.skippedItems} skipped',
-              _warning,
-            ),
+            _buildResultChip('${result.skippedItems} skipped', _warning),
           if (result.failedItems > 0)
-            _buildResultChip(
-              '${result.failedItems} originally failed',
-              _error,
-            ),
+            _buildResultChip('${result.failedItems} originally failed', _error),
           if (result.recoveryRequiredItems > 0)
             _buildResultChip(
               '${result.recoveryRequiredItems} need review',
@@ -1592,15 +1280,9 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildResultChip(
-    String label,
-    Color color,
-  ) {
+  Widget _buildResultChip(String label, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 6,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(8),
@@ -1616,10 +1298,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildWarning(
-    String message, {
-    String? title,
-  }) {
+  Widget _buildWarning(String message, {String? title}) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 12),
@@ -1631,11 +1310,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.warning_amber_rounded,
-            color: _warning,
-            size: 19,
-          ),
+          const Icon(Icons.warning_amber_rounded, color: _warning, size: 19),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -1654,10 +1329,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                 ],
                 SelectableText(
                   message,
-                  style: const TextStyle(
-                    color: _warning,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: _warning, fontSize: 12),
                 ),
               ],
             ),
@@ -1671,41 +1343,44 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Empty states.
   // --------------------------------------------------
 
-  Widget _buildEmptyState(
-    OperationManager manager,
-  ) {
-    final hasRecoveryWarnings = manager.hasStartupRecoveryIssues ||
+  Widget _buildEmptyState(OperationManager manager) {
+    final hasRecoveryWarnings =
+        manager.hasStartupRecoveryIssues ||
         manager.orphanedRecoveryRecords.isNotEmpty ||
         manager.isPersistenceBlocked;
 
     final icon = switch (_selectedTab) {
       0 => Icons.swap_horiz_rounded,
       1 => Icons.history_rounded,
-      _ => hasRecoveryWarnings
-          ? Icons.warning_amber_rounded
-          : Icons.verified_outlined,
+      _ =>
+        hasRecoveryWarnings
+            ? Icons.warning_amber_rounded
+            : Icons.verified_outlined,
     };
 
     final title = switch (_selectedTab) {
       0 => 'No active operations',
       1 => 'No operation history',
-      _ => hasRecoveryWarnings
-          ? 'No additional operation entries'
-          : 'Nothing needs attention',
+      _ =>
+        hasRecoveryWarnings
+            ? 'No additional operation entries'
+            : 'Nothing needs attention',
     };
 
     final description = switch (_selectedTab) {
-      0 => manager.isPersistenceBlocked
-          ? 'Review the recovery or storage warning '
-              'before starting another operation.'
-          : 'Your file operations will appear here.',
+      0 =>
+        manager.isPersistenceBlocked
+            ? 'Review the recovery or storage warning '
+                  'before starting another operation.'
+            : 'Your file operations will appear here.',
       1 => 'Completed operations will appear here.',
-      _ => hasRecoveryWarnings
-          ? 'Review the recovery information shown '
-              'above. The absence of operation entries '
-              'does not confirm successful recovery.'
-          : 'Interrupted operations and recovery '
-              'warnings will appear here.',
+      _ =>
+        hasRecoveryWarnings
+            ? 'Review the recovery information shown '
+                  'above. The absence of operation entries '
+                  'does not confirm successful recovery.'
+            : 'Interrupted operations and recovery '
+                  'warnings will appear here.',
     };
 
     return Center(
@@ -1718,9 +1393,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: _accent.withValues(
-                  alpha: 0.10,
-                ),
+                color: _accent.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
@@ -1735,19 +1408,13 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
               description,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: _muted, fontSize: 13),
             ),
           ],
         ),
@@ -1759,21 +1426,15 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Confirmation dialogs.
   // --------------------------------------------------
 
-  Future<void> _confirmClearHistory(
-    OperationManager manager,
-  ) async {
+  Future<void> _confirmClearHistory(OperationManager manager) async {
     final removableCount = manager.history
         .where(
-          (operation) => manager.canRemoveHistoryItem(
-            operation.request.id,
-          ),
+          (operation) => manager.canRemoveHistoryItem(operation.request.id),
         )
         .length;
 
     if (removableCount == 0) {
-      _showMessage(
-        'No history records are eligible for removal.',
-      );
+      _showMessage('No history records are eligible for removal.');
       return;
     }
 
@@ -1810,9 +1471,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     }
 
     if (manager.isPersistenceBlocked) {
-      _showMessage(
-        'Operation history is currently unavailable.',
-      );
+      _showMessage('Operation history is currently unavailable.');
       return;
     }
 
@@ -1846,9 +1505,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       animationStyle: VaultMotion.style(context, VaultMotion.menu),
       builder: (context) {
         return AlertDialog(
-          title: const Text(
-            'Recovery record details',
-          ),
+          title: const Text('Recovery record details'),
           content: SizedBox(
             width: 520,
             child: SingleChildScrollView(
@@ -1878,78 +1535,31 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildJournalRecordDetails(
-    OperationRecoveryRecord record,
-  ) {
+  Widget _buildJournalRecordDetails(OperationRecoveryRecord record) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildDetail(
-          'Recovery record ID',
-          record.id,
-        ),
-        _buildDetail(
-          'Operation ID',
-          record.operationId,
-        ),
-        _buildDetail(
-          'Operation type',
-          record.type.name,
-        ),
-        _buildDetail(
-          'Backend',
-          _backendLabel(record.backend),
-        ),
-        _buildDetail(
-          'Recovery phase',
-          record.phase.name,
-        ),
+        _buildDetail('Recovery record ID', record.id),
+        _buildDetail('Operation ID', record.operationId),
+        _buildDetail('Operation type', record.type.name),
+        _buildDetail('Backend', _backendLabel(record.backend)),
+        _buildDetail('Recovery phase', record.phase.name),
         if (record.previousPhase != null)
-          _buildDetail(
-            'Previous phase',
-            record.previousPhase!.name,
-          ),
-        _buildDetail(
-          'Created',
-          _formatDate(record.createdAt),
-        ),
-        _buildDetail(
-          'Last updated',
-          _formatDate(record.updatedAt),
-        ),
-        _buildDetail(
-          'Source',
-          record.sourcePath,
-        ),
-        _buildDetail(
-          'Destination',
-          record.destinationPath,
-        ),
+          _buildDetail('Previous phase', record.previousPhase!.name),
+        _buildDetail('Created', _formatDate(record.createdAt)),
+        _buildDetail('Last updated', _formatDate(record.updatedAt)),
+        _buildDetail('Source', record.sourcePath),
+        _buildDetail('Destination', record.destinationPath),
         if (record.workspacePath != null)
-          _buildDetail(
-            'Recovery workspace',
-            record.workspacePath!,
-          ),
+          _buildDetail('Recovery workspace', record.workspacePath!),
         if (record.stagingPath != null)
-          _buildDetail(
-            'Staging path',
-            record.stagingPath!,
-          ),
+          _buildDetail('Staging path', record.stagingPath!),
         if (record.backupPath != null)
-          _buildDetail(
-            'Backup path',
-            record.backupPath!,
-          ),
+          _buildDetail('Backup path', record.backupPath!),
         if (record.sourceQuarantinePath != null)
-          _buildDetail(
-            'Source quarantine',
-            record.sourceQuarantinePath!,
-          ),
+          _buildDetail('Source quarantine', record.sourceQuarantinePath!),
         if (record.sourceWorkspacePath != null)
-          _buildDetail(
-            'Source workspace',
-            record.sourceWorkspacePath!,
-          ),
+          _buildDetail('Source workspace', record.sourceWorkspacePath!),
         _buildDetail(
           'Destination publication',
           record.destinationPublished ? 'Recorded' : 'Not confirmed',
@@ -1982,10 +1592,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
             record.backupRemoved ? 'Recorded' : 'Not confirmed',
           ),
         ],
-        if (record.message != null)
-          _buildWarning(
-            record.message!,
-          ),
+        if (record.message != null) _buildWarning(record.message!),
       ],
     );
   }
@@ -2010,9 +1617,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
 
             if (operation == null) {
               return AlertDialog(
-                title: const Text(
-                  'Operation unavailable',
-                ),
+                title: const Text('Operation unavailable'),
                 content: const Text(
                   'This operation record is no '
                   'longer available.',
@@ -2038,51 +1643,31 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                 : <OperationRecoveryRecord>[];
 
             return AlertDialog(
-              title: Text(
-                _operationTitle(request),
-              ),
+              title: Text(_operationTitle(request)),
               content: SizedBox(
                 width: 520,
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildDetail(
-                        'Operation ID',
-                        request.id,
-                      ),
-                      _buildDetail(
-                        'Status',
-                        operation.statusLabel,
-                      ),
-                      _buildDetail(
-                        'Backend',
-                        _backendLabel(request.backend),
-                      ),
-                      _buildDetail(
-                        'Created',
-                        _formatDate(request.createdAt),
-                      ),
+                      _buildDetail('Operation ID', request.id),
+                      _buildDetail('Status', operation.statusLabel),
+                      _buildDetail('Backend', _backendLabel(request.backend)),
+                      _buildDetail('Created', _formatDate(request.createdAt)),
                       if (operation.startedAt != null)
                         _buildDetail(
                           'Started',
-                          _formatDate(
-                            operation.startedAt!,
-                          ),
+                          _formatDate(operation.startedAt!),
                         ),
                       if (operation.finishedAt != null)
                         _buildDetail(
                           'Finished',
-                          _formatDate(
-                            operation.finishedAt!,
-                          ),
+                          _formatDate(operation.finishedAt!),
                         ),
                       if (operation.executionDuration != null)
                         _buildDetail(
                           'Duration',
-                          _formatDuration(
-                            operation.executionDuration!,
-                          ),
+                          _formatDuration(operation.executionDuration!),
                         ),
                       if (request.isRetry) ...[
                         _buildDetail(
@@ -2100,21 +1685,13 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                         ),
                       ],
                       if (request.destination != null)
-                        _buildDetail(
-                          'Destination',
-                          request.destination!,
-                        ),
+                        _buildDetail('Destination', request.destination!),
                       if (request.newName != null)
-                        _buildDetail(
-                          'New name',
-                          request.newName!,
-                        ),
+                        _buildDetail('New name', request.newName!),
                       if (request.isTransfer)
                         _buildDetail(
                           'Conflict policy',
-                          _conflictPolicyLabel(
-                            request.conflictPolicy,
-                          ),
+                          _conflictPolicyLabel(request.conflictPolicy),
                         ),
                       _buildDetail(
                         'Processed items',
@@ -2137,9 +1714,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                       if (operation.isTerminal)
                         _buildDetail(
                           'History removal',
-                          manager.canRemoveHistoryItem(
-                            request.id,
-                          )
+                          manager.canRemoveHistoryItem(request.id)
                               ? 'Eligible'
                               : 'Protected or currently restricted',
                         ),
@@ -2153,19 +1728,17 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                           'needed for recovery or retry.',
                         ),
                       if (operation.errorMessage != null)
-                        _buildWarning(
-                          operation.errorMessage!,
-                        ),
+                        _buildWarning(operation.errorMessage!),
                       if (operation.needsAttention)
                         _buildWarning(
                           isImport
                               ? 'Inspect the imported files '
-                                  'and temporary sources '
-                                  'before repeating this '
-                                  'operation.'
+                                    'and temporary sources '
+                                    'before repeating this '
+                                    'operation.'
                               : 'Inspect the affected files '
-                                  'before repeating this '
-                                  'operation.',
+                                    'before repeating this '
+                                    'operation.',
                           title: 'Manual inspection required',
                         ),
                       if (result != null) ...[
@@ -2184,67 +1757,45 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                             'Historical failure counts remain '
                             'unchanged. Verified retry results '
                             'are tracked separately.',
-                            style: TextStyle(
-                              color: _muted,
-                              fontSize: 12,
-                            ),
+                            style: TextStyle(color: _muted, fontSize: 12),
                           ),
                         ],
                         if (result.successfulSources.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           const Text(
                             'Recorded successful sources',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 8),
                           for (final source in result.successfulSources)
-                            _buildDetail(
-                              'Successful source',
-                              source,
-                            ),
+                            _buildDetail('Successful source', source),
                         ],
                         for (final failure in result.failures) ...[
                           const Divider(),
-                          _buildDetail(
-                            'Failed item',
-                            failure.name,
-                          ),
+                          _buildDetail('Failed item', failure.name),
                           _buildDetail(
                             isImport ? 'Prepared source' : 'Source',
                             failure.source,
                           ),
-                          _buildDetail(
-                            'Error',
-                            failure.message,
-                          ),
+                          _buildDetail('Error', failure.message),
                           _buildDetail(
                             'Retry eligibility',
-                            result.isRetrySourceResolved(
-                              failure.source,
-                            )
+                            result.isRetrySourceResolved(failure.source)
                                 ? 'Resolved by a recorded retry'
                                 : failure.retryable
-                                    ? 'Retry candidate; safety checks required'
-                                    : 'Not retryable',
+                                ? 'Retry candidate; safety checks required'
+                                : 'Not retryable',
                           ),
                         ],
                         for (final recovery in result.recoveryItems) ...[
                           const Divider(),
-                          _buildDetail(
-                            'Recovery item',
-                            recovery.name,
-                          ),
+                          _buildDetail('Recovery item', recovery.name),
                           _buildDetail(
                             isImport ? 'Prepared source' : 'Source',
                             recovery.source,
                           ),
                           if (recovery.destination != null)
-                            _buildDetail(
-                              'Destination',
-                              recovery.destination!,
-                            ),
+                            _buildDetail('Destination', recovery.destination!),
                           if (recovery.recoveryRecordId != null)
                             _buildDetail(
                               'Recovery record',
@@ -2269,9 +1820,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                                   ? 'Reported yes'
                                   : 'Not confirmed',
                             ),
-                          _buildWarning(
-                            recovery.message,
-                          ),
+                          _buildWarning(recovery.message),
                         ],
                       ],
                       if (journalRecords.isNotEmpty) ...[
@@ -2290,17 +1839,12 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                           'historical recovery evidence. '
                           'No recovery action is executed '
                           'from this screen.',
-                          style: TextStyle(
-                            color: _muted,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: _muted, fontSize: 12),
                         ),
                         const SizedBox(height: 12),
                         for (final record in journalRecords)
                           Container(
-                            margin: const EdgeInsets.only(
-                              bottom: 10,
-                            ),
+                            margin: const EdgeInsets.only(bottom: 10),
                             decoration: BoxDecoration(
                               color: _background,
                               borderRadius: BorderRadius.circular(12),
@@ -2332,27 +1876,18 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
                                   fontSize: 11,
                                 ),
                               ),
-                              children: [
-                                _buildJournalRecordDetails(
-                                  record,
-                                ),
-                              ],
+                              children: [_buildJournalRecordDetails(record)],
                             ),
                           ),
                       ],
                       const SizedBox(height: 16),
                       Text(
                         isImport ? 'Requested import files' : 'Requested items',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 8),
                       for (final item in request.items)
-                        _buildDetail(
-                          item.name,
-                          item.source,
-                        ),
+                        _buildDetail(item.name, item.source),
                     ],
                   ),
                 ),
@@ -2370,29 +1905,15 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     );
   }
 
-  Widget _buildDetail(
-    String label,
-    String value,
-  ) {
+  Widget _buildDetail(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: _muted,
-              fontSize: 11,
-            ),
-          ),
+          Text(label, style: const TextStyle(color: _muted, fontSize: 11)),
           const SizedBox(height: 4),
-          SelectableText(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-            ),
-          ),
+          SelectableText(value, style: const TextStyle(fontSize: 13)),
         ],
       ),
     );
@@ -2402,9 +1923,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
   // Formatting and presentation helpers.
   // --------------------------------------------------
 
-  String _operationTitle(
-    OperationRequest request,
-  ) {
+  String _operationTitle(OperationRequest request) {
     final title = request.backend == OperationBackend.fileImport
         ? 'Import files'
         : request.title;
@@ -2416,9 +1935,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     return title;
   }
 
-  String _conflictPolicyLabel(
-    OperationConflictPolicy policy,
-  ) {
+  String _conflictPolicyLabel(OperationConflictPolicy policy) {
     return switch (policy) {
       OperationConflictPolicy.ask => 'Ask every time',
       OperationConflictPolicy.skip => 'Skip',
@@ -2427,9 +1944,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     };
   }
 
-  String _progressLabel(
-    OperationProgress progress,
-  ) {
+  String _progressLabel(OperationProgress progress) {
     if (progress.totalBytes != null && progress.totalBytes! > 0) {
       return '${_formatBytes(progress.processedBytes)}'
           ' / ${_formatBytes(progress.totalBytes!)}'
@@ -2461,9 +1976,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     return '${(bytes / (1024 * 1024 * 1024 * 1024)).toStringAsFixed(2)} TB';
   }
 
-  String _formatDuration(
-    Duration duration,
-  ) {
+  String _formatDuration(Duration duration) {
     final hours = duration.inHours;
 
     final minutes = duration.inMinutes.remainder(60);
@@ -2492,9 +2005,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
         '${pad(local.minute)}';
   }
 
-  String _backendLabel(
-    OperationBackend backend,
-  ) {
+  String _backendLabel(OperationBackend backend) {
     return switch (backend) {
       OperationBackend.storageScan => 'Storage scan',
       OperationBackend.previewCache => 'Preview cache',
@@ -2504,15 +2015,12 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       OperationBackend.conversion ||
       OperationBackend.document ||
       OperationBackend.zipCreate ||
-      OperationBackend.zipExtract =>
-        backend.label,
+      OperationBackend.zipExtract => backend.label,
       OperationBackend.fileImport => 'SmartVault Import',
     };
   }
 
-  IconData _operationIcon(
-    OperationType type,
-  ) {
+  IconData _operationIcon(OperationType type) {
     return switch (type) {
       OperationType.copy => Icons.copy_rounded,
       OperationType.move => Icons.drive_file_move_outline,
@@ -2523,9 +2031,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
     };
   }
 
-  Color _statusColor(
-    OperationStatus status,
-  ) {
+  Color _statusColor(OperationStatus status) {
     return switch (status) {
       OperationStatus.completed => _success,
       OperationStatus.failed => _error,
@@ -2533,8 +2039,7 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
       OperationStatus.waitingForConflict ||
       OperationStatus.partiallyCompleted ||
       OperationStatus.interrupted ||
-      OperationStatus.requiresRecovery =>
-        _warning,
+      OperationStatus.requiresRecovery => _warning,
       OperationStatus.cancelled || OperationStatus.cancelling => _muted,
       OperationStatus.queued => _blue,
       OperationStatus.preparing || OperationStatus.running => _accent,
@@ -2548,10 +2053,6 @@ class _OperationCenterScreenState extends State<OperationCenterScreen> {
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }

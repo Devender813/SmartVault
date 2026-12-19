@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+
 import '../workspace/library.dart';
 import '../studio/office.dart';
 import '../operations/operation_path_utils.dart';
@@ -20,7 +21,7 @@ const plainTypes = {
   'ini',
   'dart',
   'tsv',
-  'srt'
+  'srt',
 };
 bool privatePath(String path) {
   final p = path.replaceAll('\\', '/').toLowerCase();
@@ -30,21 +31,26 @@ bool privatePath(String path) {
     if (profile != null &&
         !PathGuard.samePath(path, profile) &&
         !PathGuard.isInside(path, profile) &&
-        !RegExp(r'^[a-z]:/users/public(/|$)').hasMatch(p)) return true;
+        !RegExp(r'^[a-z]:/users/public(/|$)').hasMatch(p))
+      return true;
   }
-  return p.split('/').any((n) =>
-          n.startsWith('.') ||
-          const {
-            'windows',
-            'program files',
-            'program files (x86)',
-            'programdata',
-            'appdata',
-            'system volume information',
-            r'$recycle.bin',
-            'recovery',
-            'config.msi'
-          }.contains(n)) ||
+  return p
+          .split('/')
+          .any(
+            (n) =>
+                n.startsWith('.') ||
+                const {
+                  'windows',
+                  'program files',
+                  'program files (x86)',
+                  'programdata',
+                  'appdata',
+                  'system volume information',
+                  r'$recycle.bin',
+                  'recovery',
+                  'config.msi',
+                }.contains(n),
+          ) ||
       RegExp(r'/android/(data|obb|sandbox)(/|$)').hasMatch(p);
 }
 
@@ -52,17 +58,18 @@ class SearchSpec {
   final String name, content, extension, type, kind, root;
   final int? min, max;
   final DateTime? from, through;
-  const SearchSpec(
-      {this.name = '',
-      this.content = '',
-      this.extension = '',
-      this.type = 'All',
-      this.kind = 'Any',
-      this.root = '',
-      this.min,
-      this.max,
-      this.from,
-      this.through});
+  const SearchSpec({
+    this.name = '',
+    this.content = '',
+    this.extension = '',
+    this.type = 'All',
+    this.kind = 'Any',
+    this.root = '',
+    this.min,
+    this.max,
+    this.from,
+    this.through,
+  });
   bool get empty =>
       name.isEmpty &&
       content.isEmpty &&
@@ -74,40 +81,43 @@ class SearchSpec {
       from == null &&
       through == null;
   String encode() => jsonEncode([
-        name,
-        content,
-        extension,
-        type,
-        kind,
-        root,
-        min,
-        max,
-        from?.toIso8601String(),
-        through?.toIso8601String()
-      ]);
+    name,
+    content,
+    extension,
+    type,
+    kind,
+    root,
+    min,
+    max,
+    from?.toIso8601String(),
+    through?.toIso8601String(),
+  ]);
   static SearchSpec decode(String raw) {
     final a = jsonDecode(raw) as List;
     return SearchSpec(
-        name: a[0],
-        content: a[1],
-        extension: a[2],
-        type: a[3],
-        kind: a[4],
-        root: a[5],
-        min: a[6],
-        max: a[7],
-        from: DateTime.tryParse('${a[8]}'),
-        through: DateTime.tryParse('${a[9]}'));
+      name: a[0],
+      content: a[1],
+      extension: a[2],
+      type: a[3],
+      kind: a[4],
+      root: a[5],
+      min: a[6],
+      max: a[7],
+      from: DateTime.tryParse('${a[8]}'),
+      through: DateTime.tryParse('${a[9]}'),
+    );
   }
 
   bool matches(Entry e) {
     if (!e.name.toLowerCase().contains(name.toLowerCase()) ||
         kind == 'Files' && e.folder ||
-        kind == 'Folders' && !e.folder) return false;
+        kind == 'Folders' && !e.folder)
+      return false;
     if (from != null && e.modified.isBefore(from!) ||
         through != null &&
             !e.modified.isBefore(
-                DateTime(through!.year, through!.month, through!.day + 1)))
+              DateTime(through!.year, through!.month, through!.day + 1),
+            ))
       return false;
     if (e.folder)
       return extension.isEmpty &&
@@ -136,8 +146,8 @@ class SearchSpec {
     return a == b
         ? 0
         : a.startsWith(b)
-            ? 1
-            : 2;
+        ? 1
+        : 2;
   }
 
   int compare(Entry a, Entry b, String order) {
@@ -145,7 +155,7 @@ class SearchSpec {
       'Date' => b.modified.compareTo(a.modified),
       'Size' => b.size.compareTo(a.size),
       'Relevance' => rank(a).compareTo(rank(b)),
-      _ => 0
+      _ => 0,
     };
     return v != 0 ? v : a.name.toLowerCase().compareTo(b.name.toLowerCase());
   }
@@ -153,9 +163,11 @@ class SearchSpec {
 
 String officeText(Entry e) {
   final view = inspectOffice(e.path, e.extension);
-  final text = view.blocks
+  final text =
+      view.blocks
           ?.expand(
-              (b) => [b['text'], b['title'], b['right']].whereType<String>())
+            (b) => [b['text'], b['title'], b['right']].whereType<String>(),
+          )
           .join('\n') ??
       view.text;
   if (text.length > 1048576)
@@ -178,8 +190,12 @@ class SearchRun {
   Stream<SearchPage> start(SearchSpec spec, List<String> roots) async* {
     if (stopped) return;
     try {
-      _worker = await Isolate.spawn(_search, (spec, roots, _port.sendPort),
-          onError: _port.sendPort, onExit: _port.sendPort);
+      _worker = await Isolate.spawn(
+        _search,
+        (spec, roots, _port.sendPort),
+        onError: _port.sendPort,
+        onExit: _port.sendPort,
+      );
       if (stopped) return;
       await for (final m in _port) {
         if (stopped) return;
@@ -205,7 +221,7 @@ Future<void> _search((SearchSpec, List<String>, SendPort) args) async {
       hits: List<Entry>.of(hits),
       scanned: scanned,
       skipped: skipped,
-      done: done
+      done: done,
     ));
     hits.clear();
     watch.reset();
@@ -224,7 +240,8 @@ Future<void> _search((SearchSpec, List<String>, SendPort) args) async {
         if (item is Directory) pending.add(item);
         if (!PathGuard.basename(item.path)
             .toLowerCase()
-            .contains(q.name.toLowerCase())) continue;
+            .contains(q.name.toLowerCase()))
+          continue;
         try {
           final e = await Entry.read(item.path);
           if (!q.matches(e)) continue;
@@ -233,11 +250,12 @@ Future<void> _search((SearchSpec, List<String>, SendPort) args) async {
             final t = !plainTypes.contains(e.extension)
                 ? officeText(e)
                 : await File(e.path)
-                    .openRead(0, e.size)
-                    .transform(utf8.decoder)
-                    .join();
+                      .openRead(0, e.size)
+                      .transform(utf8.decoder)
+                      .join();
             if (t.contains('\x00') ||
-                !t.toLowerCase().contains(q.content.toLowerCase())) continue;
+                !t.toLowerCase().contains(q.content.toLowerCase()))
+              continue;
           }
           hits.add(e);
           total++;
