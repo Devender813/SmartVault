@@ -6,6 +6,23 @@ SmartVault is actively developed for Android and Windows using Flutter and Dart.
 
 ---
 
+## [0.10.0] — Advanced Search and SmartVault Drop (unreleased)
+
+- Updated Drop to protocol 2. Both devices need this update. Added receiver-initiated downloads, route selection, offline Android hotspots, visual matching and an animated nearby device view. See [Drop update](DROP-UPDATE.md).
+
+- Combined Stages 9 and 10 in one candidate. Search now streams filtered results from accessible drives or a selected folder. Added saved queries, supported text matching and multi-select actions.
+- Added optional LAN discovery, manual IP connection, mutual device verification, receiver approval and SHA-256 checked folder transfers.
+- Added Android network permission handling and optional completion notifications. Windows uses the existing desktop drop integration.
+- Added synthetic search and transfer tests, including a Windows loopback TLS case. Verification is pending. See [known limitations and checklist](RELEASE-0.10.0.md).
+
+## [0.8.0] — Universal File Conversion Update (unreleased)
+
+- Added local image conversion, preview, resizing, compression and frame selection.
+- Added text, Office and PDF exports through Document Studio services.
+- Added PCM WAV processing, Android track copying and optional Windows FFmpeg support.
+- Added batch name review, conflict handling, reusable presets and conversion history linked to Operations.
+- CI and device verification remain pending. See the [candidate report](RELEASE-0.8.0.md).
+
 ## [0.7.0] — Document Studio Update (unreleased)
 
 - Added a local PDF reader, creation from text and photos, page assembly, splitting, rotation and extraction. Compression and watermarking require acceptance of an image-only preview.

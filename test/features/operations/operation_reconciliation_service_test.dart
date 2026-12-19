@@ -8,26 +8,35 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Startup reconciliation safety', () {
-    test('rejects reconciliation with an uninitialized recovery journal', () {
-      final journal = OperationRecoveryJournal.instance;
+    test(
+      'rejects reconciliation with an uninitialized recovery journal',
+      () {
+        final journal = OperationRecoveryJournal.instance;
 
-      expect(journal.isInitialized, isFalse);
+        expect(
+          journal.isInitialized,
+          isFalse,
+        );
 
-      expect(
-        () => OperationReconciliationService.reconcile(
-          operations: <OperationSnapshot>[],
-          journal: journal,
-        ),
-        throwsA(
-          isA<StateError>().having(
-            (error) => error.message,
-            'message',
-            contains('recovery journal'),
+        expect(
+          () => OperationReconciliationService.reconcile(
+            operations: <OperationSnapshot>[],
+            journal: journal,
           ),
-        ),
-      );
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              contains('recovery journal'),
+            ),
+          ),
+        );
 
-      expect(journal.isInitialized, isFalse);
-    });
+        expect(
+          journal.isInitialized,
+          isFalse,
+        );
+      },
+    );
   });
 }

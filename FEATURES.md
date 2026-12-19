@@ -72,21 +72,32 @@ Windows accepts dropped photos. Android uses the file picker and shared storage.
 
 ## 4. File Conversion Studio
 
-- JPG to PNG and PNG to JPG.
-- Image resizing.
-- Image compression.
-- PDF merging.
-- PDF compression.
-- Batch file conversion.
-- Text document conversion.
+**v0.8.0 candidate, pending verification.** Open File Converter from Home or Tools, or select compatible files in Workspace. Windows also accepts dropped files. Add up to 50 items from the same category. Folder selection takes up to 50 matching direct entries. Check the list before continuing.
 
-## 5. Smart Search
+1. Choose an output shared by the selected files. The app checks signatures, filename extensions and decoder support. An incompatible file may be excluded with a warning.
+2. Choose a preset or adjust settings. For photos, use Preview to encode the first result and compare its dimensions and byte count. Some formats lack inline previews. A larger output is possible.
+3. Choose a folder or save beside each original where writable. Use `{name}` for the original stem and `{n}` for a padded number. Keep both adds a suffix. Skip omits conflicts. Replace requires review and cannot target a selected input.
+4. Review the full list and queue the exports. Each file has its own Operations entry. Cancellation can wait for the current codec call. Check results individually and retry failed files after reviewing the destination again. Clearing conversion history leaves files and the Operations log intact.
 
-- Search by file name.
-- Filter by extension.
-- Filter by size.
-- Filter by modification date.
-- Search within supported document formats.
+**Images** support JPEG, PNG, WebP, BMP, GIF, TIFF and ICO, with restrictions on animation and multiple images. Choose one animation frame. Pixel exports remove metadata, apply orientation and can rotate, crop to a center square or resize. JPEG and WebP have quality controls. PNG compression changes encoding effort. JPEG, BMP and GIF flatten transparency.
+
+**Documents** use Studio services for photo or UTF-8 text to PDF, plain text to DOCX, PDF page to PNG or JPEG and existing PDF or Office text to TXT. Use Studio for PDF merging and compression. Markdown syntax stays literal. No OCR or Office layout conversion.
+
+**Media** includes PCM16 WAV trimming, channel mixing and resampling on both platforms. Android copies compatible AVC and AAC tracks without re-encoding. On Windows, only enable **Check installed FFmpeg** if you trust both executables in `%ProgramFiles%\FFmpeg\bin`. Optional formats depend on local codec support. No hardware encoding mode is provided.
+
+Conversion is local. History includes paths and settings. Keep the app open and use disposable files during testing. See [format limits and platform requirements](RELEASE-0.8.0.md).
+
+## 5. Advanced Search and SmartVault Drop
+
+**Advanced Search** scans shared Android storage or drive-letter paths on Windows, with a selectable folder scope. Combine a partial name, category, comma-separated extensions, byte range, inclusive local dates and file or folder type. Sort by relevance, name, size or date. Use the result menu for location or selection. Selected files and folders can be copied, moved or sent through Drop.
+
+Content matching is case-insensitive and limited to 1 MiB inputs. UTF-8 TXT, MD, CSV, JSON, XML, LOG, YAML, YML, INI, Dart, TSV and SRT are supported. DOCX and PPTX use the bounded Studio text reader. PDF, OCR, encrypted documents and arbitrary binary formats are excluded. The first 2,000 matches are displayed. Narrow the folder or filters for larger result sets.
+
+Submit a query or use a result to remember it. Bookmark a search to save its criteria. Tap a suggestion to restore it or use its remove button to delete it. Local history stores up to 30 recent and 30 saved searches. One saved metadata query can prioritize up to 12 previously matched folders. Results are always read again.
+
+**SmartVault Drop** transfers selected files and folders over a trusted private IPv4 network. Discovery does not grant access. Either device can initiate the connection. Check both verification lines directly on the two devices. Android 13+ can host a local-only hotspot on supported devices. See [Drop update](DROP-UPDATE.md). Only accept expected files. Each accepted batch goes into its own new folder. Use the progress controls to cancel or pause a live sender briefly. If confirmation is lost, check the destination before retrying. Clearing history leaves files intact.
+
+See the [network requirements, transfer limits and test checklist](RELEASE-0.10.0.md). Both features are awaiting CI and device verification.
 
 ## 6. User Interface
 

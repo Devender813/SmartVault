@@ -16,8 +16,8 @@ and privacy tools into one powerful application.
 
 | Property | Status |
 |---|---|
-| Target Version | v0.7.0 |
-| Release Name | Document Studio Update |
+| Target Version | v0.10.0 |
+| Release Name | Advanced Search and SmartVault Drop |
 | Development Status | Active Development |
 | Platforms | Android and Windows |
 | Framework | Flutter |
@@ -40,9 +40,10 @@ and privacy tools into one powerful application.
 | 5 | Duplicate Finder | Verification pending |
 | 6 | Storage Analyzer and Cleaner | Verification pending |
 | 7 | Document Studio | Candidate, partial support |
-| 8 | File Conversion | Planned |
-| 9 | Smart Search | Planned |
-| 10 | Privacy and Security | Planned |
+| 8 | Universal File Conversion | Partial implementation, verification pending |
+| 9 | Advanced Search | Candidate, checks pending |
+| 10 | SmartVault Drop | Candidate, checks pending |
+| Future | Privacy and Security | Planned |
 | 11 | UI and Performance | Planned |
 | 12 | Production Release | Planned |
 
@@ -530,48 +531,50 @@ available cross-platform libraries.
 
 ---
 
-## Stage 8 — File Conversion
+## Stage 8 — Universal File Conversion
 
-**Status: Planned**
+**Unreleased candidate**
+
+Checks indicate source changes only. Android media exports are limited to compatible track copies and PCM WAV. Video compression and additional audio formats depend on optional Windows software. See the [compatibility matrices](RELEASE-0.8.0.md).
 
 ### Image Conversion
 
-- [ ] JPG conversion
-- [ ] PNG conversion
-- [ ] WebP conversion
-- [ ] Supported additional image formats
-- [ ] Image resizing
-- [ ] Image compression
-- [ ] Image quality settings
+- [x] JPG conversion
+- [x] PNG conversion
+- [x] WebP conversion
+- [x] Supported additional image formats
+- [x] Image resizing
+- [x] Image compression
+- [x] Image quality settings
 
 ### Audio Conversion
 
-- [ ] Supported audio format conversion
-- [ ] Audio quality settings
-- [ ] Audio compression
+- [x] Supported audio format conversion
+- [x] Audio quality settings
+- [x] Audio compression
 
 ### Video Conversion
 
-- [ ] Supported video format conversion
-- [ ] Video compression
-- [ ] Video resolution settings
-- [ ] Video quality settings
+- [x] Supported video format conversion
+- [x] Video compression
+- [x] Video resolution settings
+- [x] Video quality settings
 
 ### Document Conversion
 
-- [ ] Supported document format conversion
-- [ ] PDF conversion tools
-- [ ] Text document conversion
+- [x] Supported document format conversion
+- [x] PDF conversion tools
+- [x] Text document conversion
 
 ### Conversion Management
 
-- [ ] Dedicated File Conversion Studio
-- [ ] Batch conversion
-- [ ] Output destination selection
-- [ ] Conversion progress
-- [ ] Conversion cancellation
-- [ ] Conversion history
-- [ ] Operation Manager integration
+- [x] Dedicated File Conversion Studio
+- [x] Batch conversion
+- [x] Output destination selection
+- [x] Conversion progress
+- [x] Conversion cancellation
+- [x] Conversion history
+- [x] Operation Manager integration
 - [ ] Android testing
 - [ ] Windows testing
 
@@ -580,33 +583,22 @@ platform compatibility and licensing requirements.
 
 ---
 
-## Stage 9 — Smart Search
+## Stage 9 — Advanced Search
 
-**Status: Planned**
+Search by name, type, extension, size, modification date and supported document text. Save filters, change the result view or select several items for Operations. This candidate uses fresh scans and limited folder hints. Background indexing remains open.
 
-- [ ] Dedicated Smart Search interface
-- [ ] Advanced file name search
-- [ ] File extension search
-- [ ] File type search
-- [ ] File size search
-- [ ] Modification date search
-- [ ] Combined search filters
-- [ ] Content search where supported
-- [ ] Search suggestions
-- [ ] Recent searches
-- [ ] Search history
-- [ ] Persistent search preferences
-- [ ] File indexing
-- [ ] Incremental index updates
-- [ ] Search progress
-- [ ] Search cancellation
-- [ ] Search performance optimization
-- [ ] Android testing
-- [ ] Windows testing
+- [ ] Android and Windows search benchmarks and access checks
+- [ ] Background index and incremental updates
 
----
+## Stage 10 — SmartVault Drop
 
-## Stage 10 — Privacy and Security
+Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming, integrity checks, cancellation and local history are implemented in source. Real devices and firewall behavior still require testing. See the [candidate report](RELEASE-0.10.0.md).
+
+- [ ] Android and Windows builds and all device pairs
+- [ ] Independent protocol review and interruption tests
+- [ ] Resume across disconnects
+
+## Future — Privacy and Security
 
 **Status: Planned**
 
@@ -736,9 +728,9 @@ platform compatibility and licensing requirements.
 | v0.4.0 | Advanced File & Archive Manager Update |
 | v0.6.0 | Storage Optimization Update |
 | v0.7.0 | Document Studio |
-| v0.8.0 | File Conversion |
-| v0.9.0 | Smart Search |
-| v0.10.0 | Privacy and Security |
+| v0.8.0 | Universal File Conversion |
+| v0.10.0 | Advanced Search and SmartVault Drop |
+| Unscheduled | Privacy and Security |
 | v0.11.0 | UI and Performance |
 | v1.0.0 | Production Release |
 
