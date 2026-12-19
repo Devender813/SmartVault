@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 enum VaultPage {
+  drop('SmartVault Drop', Icons.wifi_tethering_rounded),
+  converter('File Converter', Icons.transform),
   studio('Document Studio', Icons.edit_document),
   optimize('Storage Analyzer', Icons.donut_large_rounded),
   duplicates('Duplicate Finder', Icons.file_copy_outlined),
@@ -18,7 +20,7 @@ enum VaultPage {
   importFiles('Import', Icons.download_rounded),
   recovery('Recovery', Icons.health_and_safety_outlined),
   settings('Settings', Icons.settings_outlined),
-  search('Search', Icons.search),
+  search('Advanced Search', Icons.search),
   documents('Documents', Icons.description_outlined),
   provider('Choose a provider folder', Icons.folder_shared_outlined);
 
