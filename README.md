@@ -2,75 +2,114 @@
 
 ### Your Files. Your Space. Your Control.
 
-![Version](https://img.shields.io/badge/version-0.10.0--dev-5B9CFF)
+![Version](https://img.shields.io/badge/version-v0.10.0-5B9CFF)
+![Status](https://img.shields.io/badge/status-Pre--release-orange)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20Windows-blue)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B)
-![Status](https://img.shields.io/badge/status-Active%20Development-success)
+![Development](https://img.shields.io/badge/Development-Active-success)
 
-SmartVault is a modern, cross-platform file management application built with Flutter and Dart.
+SmartVault is a modern, cross-platform file management and productivity application built with Flutter and Dart.
 
-Designed for Android and Windows, SmartVault combines powerful file management, intelligent organization and a premium user interface into one unified application.
+Designed for Android and Windows, SmartVault combines advanced file management, document creation, archive management, storage optimization, file conversion, intelligent search and wireless file sharing into one unified application.
 
-Our vision is to transform SmartVault into an all-in-one file management and productivity solution.
+Our vision is to make SmartVault an all-in-one productivity and file management solution while keeping users in control of their files.
 
----
-
-## Development Version
-
-**v0.10.0 — Advanced Search and SmartVault Drop (unreleased, verification pending)**
-
-Open **Advanced Search** from Home, Ctrl+K or the Workspace search icon. Find files across accessible storage or choose one folder. Combine name, extension, category, size, date and content filters. See [supported formats and limits](FEATURES.md#5-advanced-search-and-smartvault-drop).
-
-**SmartVault Drop** requires the updated build on both devices. On the sender choose **Select files** and **Share nearby**. On the receiving phone or PC tap **Find devices**, select the sender and choose a folder. Compare both verification lines on the two screens before confirming. Review the file list and accept on the receiver. Keep both devices awake. See the [Drop update](DROP-UPDATE.md) for offline setup, manual IP and alternate directions.
-
-Drop uses TCP and UDP port 42681. Allow the app on private Windows networks only. Android may prompt for local network and storage access. Notifications are optional. See the [network and verification guide](RELEASE-0.10.0.md).
-
-Open **File Converter** from Home or Tools. Choose local files, review the available outputs and select a destination. The converter supports still images, selected document exports and PCM WAV. Android can copy compatible media tracks. Additional Windows formats require a trusted, separately installed FFmpeg and ffprobe. No media executables ship with SmartVault. See the [conversion guide](FEATURES.md#4-file-conversion-studio) and [third-party notices](THIRD_PARTY_NOTICES.md).
-
-Open **Document Studio** from Tools or Home. Use **Open** to read PDF, TXT, DOCX and PPTX files, or use **New document** inside Workspace to start in a specific folder. The Studio creates local PDFs, editable Office packages and UTF-8 notes. Review [format limits and safeguards](FEATURES.md#3-document-studio) before using personal documents.
-
-**Build requirements** include Flutter 3.50 or newer with Dart 3.14 or newer. Include the entire `assets/studio/` directory. The PDFium build hooks need access to native artifacts during CI. No cloud processing is required to use the tools.
-
-
-Open **Storage Analyzer** or **Duplicate Finder** in the Windows Tools section or the Android Home menu. Choose New scan, review its scope and start the scan. Both tools use the same results. The scan reads files without modifying them. View suggestions in Smart Cleanup, inspect each selection and confirm before any removal.
-
-**Before testing** use disposable folders. SmartVault Trash keeps files beside their original location and still occupies disk space. Permanent deletion cannot be undone. See the [candidate report and verification checklist](RELEASE-0.10.0.md). The public download link refers to previously published builds.
+**[Download SmartVault](https://github.com/Devender813/SmartVault/releases)** · **[Roadmap](ROADMAP.md)** · **[Changelog](CHANGELOG.md)** · **[Report an Issue](https://github.com/Devender813/SmartVault/issues)**
 
 ---
 
-## Features
+## 🚀 Latest Pre-release
 
-### File Management
+# SmartVault v0.10.0
+### The Power & Connectivity Update
+
+**Release Date:** 19 December 2026
+
+This update combines three major development milestones into a single public pre-release, following v0.7.0.
+
+- Stage 8 — Universal File Conversion
+- Stage 9 — Advanced Search
+- Stage 10 — SmartVault Drop
+
+SmartVault now brings file conversion, advanced file discovery and local wireless file sharing together within the existing SmartVault experience.
+
+### What's New
+
+- File Conversion Studio.
+- Batch file conversion.
+- Supported image and document conversion.
+- Platform-dependent media conversion.
+- Advanced global search.
+- Combined search filters.
+- Supported document content search.
+- Saved searches.
+- SmartVault Drop.
+- Local wireless file sharing.
+- Nearby device discovery.
+- Transfer approval and verification.
+- Transfer integrity checking.
+- Local transfer history.
+
+> SmartVault v0.10.0 is a pre-release. Some functionality remains subject to platform limitations, device compatibility and further testing.
+
+**[Download SmartVault v0.10.0](https://github.com/Devender813/SmartVault/releases)**
+
+---
+
+# ✨ Features
+
+## 📁 Advanced File Manager
 
 - Browse files and folders.
-- Access Android internal storage.
-- Browse Windows directories.
+- Access Android shared internal storage.
+- Browse Windows drives and directories.
 - Navigate through nested folders.
+- Folder breadcrumbs.
 - Create new folders.
 - Open files using compatible applications.
 - Rename files and folders.
 - Copy and move files.
 - Delete files and folders.
 - View file and folder information.
-- Select multiple files and folders.
-- Perform bulk file operations.
-- Navigate to destination folders.
+- Multiple file and folder selection.
+- Bulk file operations.
+- Destination folder selection.
+- Favorites and pinned locations.
+- Folder tabs.
+- File previews where supported.
+- List and grid layouts.
+- Sorting preferences.
+- Recoverable Workspace Trash for supported locations.
+- Dual-pane workspace on supported Windows layouts.
+- Windows Explorer drag-and-drop support.
 
-### Operation Manager
+---
 
-- Centralized file operation queue.
+## ⚡ Operation Manager
+
+A centralized operation management system for monitoring and controlling supported file operations.
+
+### Operation Tracking
+
+- Centralized operation queue.
 - Dedicated Operation Center.
-- Live transfer progress.
+- Live operation progress.
 - Byte-based progress where supported.
 - Item-based progress tracking.
 - Real-time transfer speed.
-- Estimated remaining transfer time.
+- Estimated remaining time.
 - Operation duration tracking.
-- Pause and resume supported transfers.
-- Cancel queued and supported active operations.
-- Background operation tracking within the app.
-- Operation status indicators.
+- Active operation indicators.
+- Queued operation indicators.
 - Detailed operation results.
+
+### Operation Controls
+
+- Pause supported operations.
+- Resume supported operations.
+- Cancel queued operations.
+- Cancel supported active operations.
+- Retry eligible failed operations.
 - Partial completion reporting.
 - Failed operation reporting.
 
@@ -80,15 +119,13 @@ Open **Storage Analyzer** or **Duplicate Finder** in the Windows Tools section o
 - Skip conflicting items.
 - Keep both files with unique names.
 - Replace existing items where supported.
-- Apply selected conflict policies to remaining conflicts.
-- Backend-specific conflict handling.
+- Apply conflict policies to remaining items.
 - Confirmation dialogs for destructive actions.
 
-### Operation History and Recovery
+### History and Recovery
 
 - Persistent operation history.
 - Detailed operation inspection.
-- Retry eligible failed operations.
 - Retry attempt tracking.
 - Retry resolution tracking.
 - Interrupted operation detection.
@@ -96,48 +133,317 @@ Open **Storage Analyzer** or **Duplicate Finder** in the Windows Tools section o
 - Startup recovery reconciliation.
 - Recovery information inspection.
 - Protected operation history.
-- Unmatched recovery record inspection.
 - File transfer verification.
 - Conservative recovery safeguards.
 
-Recovery inspection is currently read-only.
-Automatic recovery and temporary import cleanup
-remain limited to protect user files.
+Recovery inspection is currently read-only. Automatic recovery and temporary import cleanup remain limited to protect user files.
 
-### Windows File Manager
+---
 
-- Windows filesystem browsing.
-- File and folder navigation.
-- Multiple file and folder selection.
-- Ctrl + Click selection.
-- Shift + Click range selection.
-- Ctrl + A selection.
-- Bulk copy, move and delete.
-- Folder destination selection.
-- File properties.
-- Integrated Operation Manager.
-- Automatic file list refresh.
+## 🗜️ Archive Manager
 
-### Android File Manager
+Manage supported archives directly within SmartVault.
 
-- Native-style internal storage browsing.
-- All-files access permission handling.
-- Folder navigation and breadcrumbs.
-- List and grid layouts.
-- Multiple file and folder selection.
-- Bulk file operations.
-- Internal storage destination selection.
-- Search and sorting.
-- File properties.
-- Android Storage Access Framework support.
-- Integrated Operation Manager.
-- Automatic file list refresh.
+- Create ZIP archives.
+- Extract ZIP archives.
+- Browse archive contents.
+- Search inside archives.
+- Extract selected files.
+- Multiple archive processing.
+- Compression level selection.
+- Optional password protection where supported.
+- Destination folder selection.
+- File conflict handling.
+- Archive operation progress.
+- Operation history integration.
 
-Android system restrictions and document provider
-capabilities may limit access to certain directories
-and operation controls.
+### Archive Format Support
 
-### File Importing
+| Format | Status |
+|---|---|
+| ZIP | Supported |
+| RAR | Planned |
+| 7Z | Planned |
+| TAR | Planned |
+| TAR.GZ | Planned |
+| GZIP | Planned |
+| BZIP2 | Planned |
+
+Additional archive formats are planned for future development.
+
+---
+
+## 📄 Document Studio
+
+An integrated workspace for reading, creating and exporting supported documents.
+
+### Document Reading
+
+- PDF viewing.
+- TXT file reading.
+- DOCX document reading.
+- PPTX presentation reading.
+- Supported document previews.
+- Local document access.
+
+### Document Creation
+
+- PDF creation.
+- Supported image-to-PDF workflows.
+- Supported text-to-PDF workflows.
+- Editable DOCX document creation.
+- Editable PPTX presentation creation.
+- UTF-8 text notes.
+- Local document saving.
+- Document export where supported.
+
+Document Studio supports selected document structures and formatting. Advanced Microsoft Office compatibility and complex document layouts remain limited.
+
+**[View Document Studio Features and Limitations](FEATURES.md#3-document-studio)**
+
+---
+
+## 🔍 Duplicate Finder
+
+Identify duplicate files and review unnecessary copies before removing them.
+
+- Duplicate file detection.
+- File size comparison.
+- SHA-256 hash verification.
+- Streamed file hashing.
+- Duplicate grouping.
+- Retained copy selection.
+- Favorite file protection.
+- Manual duplicate selection.
+- Optional similar-photo comparison.
+- Cleanup review.
+- Operation Manager integration.
+
+Similar-photo comparisons are currently review-only.
+
+SmartVault allows users to inspect duplicate groups before confirming supported cleanup actions.
+
+---
+
+## 📊 Storage Analyzer
+
+Understand how your storage is being used.
+
+- Storage capacity overview.
+- Used and available storage information.
+- Category-wise storage breakdown.
+- Large file detection.
+- Large folder detection.
+- File age analysis.
+- Download folder analysis.
+- Installer detection.
+- Old archive detection.
+- Empty folder detection.
+- Saved scan summaries.
+- Shared scanning results with Duplicate Finder.
+
+Storage Analyzer distinguishes reported storage capacity from files that SmartVault can actually access and scan.
+
+---
+
+## 🧹 Smart Cleanup
+
+Review potential cleanup opportunities without automatically deleting personal files.
+
+- Large file recommendations.
+- Old download detection.
+- Duplicate file review.
+- Unused installer review.
+- Old archive review.
+- Empty folder identification.
+- Eligible temporary ZIP preview cleanup.
+- Manual cleanup selection.
+- Confirmation before removal.
+- Operation Manager integration.
+
+Storage scans are read-only. Cleanup requires user confirmation.
+
+---
+
+## 🔄 File Conversion Studio
+
+**Introduced in v0.10.0**
+
+Convert supported files directly within SmartVault.
+
+### Conversion Features
+
+- Individual file conversion.
+- Batch file conversion.
+- Supported image format conversion.
+- Selected document exports.
+- PCM WAV audio processing.
+- Compatible Android media track copying.
+- Destination folder selection.
+- Available output format selection.
+- Local file processing.
+- Platform-specific conversion support.
+
+### Platform Support
+
+| Conversion Feature | Android | Windows |
+|---|---|---|
+| Supported still images | Supported | Supported |
+| Selected document exports | Supported | Supported |
+| PCM WAV processing | Supported | Supported |
+| Compatible media track copying | Platform-dependent | Backend-dependent |
+| Additional audio and video formats | Limited | External FFmpeg required |
+
+### Windows Media Conversion
+
+Additional media conversion formats require a trusted, separately installed copy of:
+
+- FFmpeg
+- ffprobe
+
+SmartVault does not bundle media executables.
+
+Available conversion formats depend on the input file, platform and installed conversion backend.
+
+**[View File Conversion Guide](FEATURES.md#4-file-conversion-studio)**
+
+**[View Third-Party Notices](THIRD_PARTY_NOTICES.md)**
+
+---
+
+## 🔎 Advanced Search
+
+**Introduced in v0.10.0**
+
+Find files across accessible storage using advanced search filters.
+
+### Search Capabilities
+
+- Global file search.
+- Folder-specific search.
+- Filename search.
+- File extension search.
+- File category filters.
+- File size filters.
+- Modification date filters.
+- Supported document content search.
+- Multiple combined filters.
+- Recent searches.
+- Saved searches.
+- Search result view preferences.
+- Multiple result selection.
+- Operation Manager integration.
+
+### Access Advanced Search
+
+- Open Advanced Search from Home.
+- Use the Workspace search icon.
+- Press `Ctrl + K` on Windows.
+
+Search currently uses fresh scans and limited folder hints. Persistent background indexing is planned for future improvements.
+
+Large searches may take additional time depending on storage size, device performance and available permissions.
+
+---
+
+## 📡 SmartVault Drop
+
+**Introduced in v0.10.0**
+
+SmartVault Drop introduces local wireless file sharing between compatible SmartVault devices.
+
+Share files over a supported local network without requiring cloud storage.
+
+### Features
+
+- Nearby device discovery.
+- Local network file sharing.
+- Manual IP connection.
+- Multiple file transfers.
+- Folder streaming.
+- Transfer approval.
+- Transfer verification.
+- TLS-protected transfer sessions.
+- File integrity checking.
+- Transfer cancellation.
+- Destination folder selection.
+- Local transfer history.
+- User-controlled discoverability.
+
+### How to Use SmartVault Drop
+
+#### Step 1 — Connect Your Devices
+
+- Install the updated SmartVault build on both devices.
+- Connect both devices to the same trusted local network.
+- Open SmartVault Drop.
+
+#### Step 2 — Select Files
+
+On the sending device:
+
+1. Select **Select files**.
+2. Choose the files you want to transfer.
+3. Select **Share nearby**.
+
+#### Step 3 — Discover the Sender
+
+On the receiving device:
+
+1. Select **Find devices**.
+2. Choose the sending device.
+3. Select a receiving folder.
+
+#### Step 4 — Verify and Accept
+
+- Compare both verification lines displayed on the devices.
+- Confirm only when both lines match.
+- Review the incoming file list.
+- Accept the transfer.
+
+#### Step 5 — Complete the Transfer
+
+Keep both devices awake until the transfer finishes. Verify that the received files open correctly.
+
+### Network Requirements
+
+- Compatible private IPv4 network.
+- TCP port 42681.
+- UDP port 42681.
+- Required local network permissions.
+- Appropriate storage permissions.
+
+Windows Firewall may require permission to allow SmartVault on private networks.
+
+Android may request local network and storage access. Notifications are optional.
+
+Device discovery, transfer directions and network compatibility may vary across devices and remain subject to further verification during the pre-release period.
+
+**[SmartVault Drop Setup Guide](DROP-UPDATE.md)**
+
+**[Network and Verification Guide](RELEASE-0.10.0.md)**
+
+---
+
+## 🏠 Dashboard and Quick Access
+
+- Dedicated SmartVault dashboard.
+- Quick Access shortcuts.
+- Recent files.
+- Storage overview.
+- Storage categories.
+- File importing.
+- Access to integrated productivity tools.
+- Live Operation Center preview.
+- Active operation indicators.
+- Queued operation indicators.
+- Recovery warning indicators.
+- Automatic refresh after supported operations.
+- Manual dashboard refresh.
+
+---
+
+## 📥 File Importing
 
 - Import files into SmartVault.
 - Multiple file importing.
@@ -148,50 +454,95 @@ and operation controls.
 - Import cancellation.
 - Temporary source validation.
 - Recovery journal integration.
-- Safe staging directory management.
+- Managed staging directory handling.
 
-### Search and Organization
+Automatic cleanup of submitted import staging files remains disabled to protect user data.
 
-- Search for files and folders.
-- Sort files by name.
-- Sort files by size.
-- Sort files by modification date.
-- Folder-first sorting.
-- File organization tools.
+---
 
-### Dashboard
+## 🎨 User Interface
 
-- Premium SmartVault dashboard.
-- Quick Access shortcuts.
-- Recent files.
-- Storage overview.
-- Android storage categories.
-- Live Operation Center preview.
-- Active operation indicators.
-- Queued operation indicators.
-- Recovery warning indicators.
-- Automatic refresh after operations finish.
-- Manual dashboard refresh.
+SmartVault features a premium dark interface designed for consistency across desktop and mobile devices.
 
-### User Interface
-
-- Premium dark appearance.
-- Blue highlights, frosted storage surfaces and reduced-motion support.
+- Dark charcoal and navy appearance.
+- Soft blue accent styling.
+- Frosted glass-inspired surfaces.
 - Responsive layouts.
-- Android and Windows support.
 - Modern file cards.
 - Interactive operation cards.
+- Smooth transitions.
+- Reduced-motion support.
 - Progress indicators.
 - Empty states.
 - Confirmation dialogs.
 - Consistent navigation.
+- Platform-adaptive controls.
+
+Additional personalization and customization options are planned for future releases.
 
 ---
 
-## Supported Platforms
+# 📱 Android
+
+SmartVault provides native-style shared storage management on Android.
+
+- Shared internal storage browsing.
+- Storage permission management.
+- Nested directory navigation.
+- Folder breadcrumbs.
+- List and grid layouts.
+- Multiple file selection.
+- Bulk file operations.
+- Internal storage destination selection.
+- File search and sorting.
+- File properties.
+- Storage analysis.
+- Android Storage Access Framework integration.
+- Operation Manager integration.
+- Automatic file list refresh.
+
+### Android Storage Access
+
+SmartVault uses Android's All files access permission for broad shared-storage file management.
+
+Android system restrictions continue to apply to certain protected directories, other applications' private data and protected system locations.
+
+SmartVault does not claim unrestricted access to Android's protected storage.
+
+---
+
+# 🖥️ Windows
+
+SmartVault provides a desktop file management experience for Windows.
+
+- Windows filesystem browsing.
+- Drive and directory navigation.
+- Multiple file and folder selection.
+- Dual-pane Workspace support.
+- Folder tabs.
+- Favorites and shortcuts.
+- Windows Explorer drag-and-drop.
+- Bulk copy, move and delete.
+- Folder destination selection.
+- File properties.
+- Integrated Operation Manager.
+- Automatic file list refresh.
+
+### Keyboard Shortcuts
+
+| Shortcut | Function |
+|---|---|
+| Ctrl + Click | Select multiple items |
+| Shift + Click | Select a range of items |
+| Ctrl + A | Select all items |
+| Ctrl + K | Open Advanced Search |
+
+---
+
+# 🌐 Supported Platforms
 
 | Platform | Status |
-|----------|--------|
+|---|---|
 | Android | Supported |
 | Windows | Supported |
 | Linux | Not currently supported |
@@ -200,13 +551,15 @@ and operation controls.
 
 ---
 
-## Downloads
+# 📦 Downloads and Installation
 
 Download SmartVault from the official GitHub Releases page.
 
-[Download SmartVault](https://github.com/Devender813/SmartVault/releases/latest)
+## [Download SmartVault](https://github.com/Devender813/SmartVault/releases)
 
-### Android
+Locate **v0.10.0** under Pre-releases and expand the Assets section.
+
+### Android Installation
 
 1. Download the Android APK.
 2. Allow installation from the relevant source if required.
@@ -214,174 +567,358 @@ Download SmartVault from the official GitHub Releases page.
 4. Grant the required storage permissions.
 5. Start managing your files.
 
-### Windows
+### Windows Installation
 
 1. Download the Windows release package.
 2. Extract the complete package.
 3. Open `smartvault.exe`.
-4. Keep the accompanying application files together.
+4. Keep all accompanying application files together.
 5. Start managing your files.
 
 ---
 
-## Development Roadmap
+# 🗺️ Development Roadmap
 
-### Stage 1 — Foundation and Stabilization
+## Completed Public Releases
 
-Status: Completed
-
-- [x] Flutter project initialization
-- [x] Android configuration
-- [x] Windows configuration
-- [x] Project architecture
-- [x] Premium dark theme
-- [x] Responsive navigation
-- [x] Basic file management
-- [x] Android internal storage browsing
-- [x] Storage permission management
-- [x] File importing
-- [x] Dashboard
-- [x] GitHub repository
-- [x] Automated build workflow
-- [x] Cross-platform testing
-
-### Stage 2 — Operation Manager
-
-Status: Completed for v0.2.0
-
-- [x] Centralized operation architecture
-- [x] Operation queue
-- [x] Dedicated Operation Center
-- [x] Live operation progress
-- [x] Transfer speed tracking
-- [x] Estimated remaining time
-- [x] Supported pause and resume controls
-- [x] Operation cancellation
-- [x] Windows multi-file selection
-- [x] Cross-platform bulk operations
-- [x] Improved Android destination selection
-- [x] Conflict resolution
-- [x] Persistent operation history
-- [x] Eligible failed-item retries
-- [x] Retry lineage tracking
-- [x] Recovery journal
-- [x] Startup recovery reconciliation
-- [x] Read-only recovery inspection
-- [x] Protected history records
-- [x] Managed file importing
-- [x] Dashboard refresh integration
-- [x] Operation safety safeguards
-- [x] Manual platform testing
-
-### Stage 3 — Advanced File Manager
-
-Workspace adds folder tabs, favorites, list and grid preferences, sorting, selection, previews, properties and recoverable Trash for writable local folders. Wide layouts on Windows can show two panes and receive drops from Explorer. Classic file browsing remains available.
-
-### Stage 4 — Archive Manager
-
-Browse, search, create and extract ZIPs on both platforms. Select entries or queue multiple archives. Choose a compression level, optional password, destination and conflict policy. Operations shows progress and history. RAR, 7Z, TAR, TAR.GZ, GZIP and BZIP2 are unsupported in this build.
-
-Stages 3 and 4 form the local v0.4.0 baseline. See [feature details](FEATURES.md) and [verification checklist and limitations](RELEASE-0.4.0.md).
-
-### Stage 5 — Duplicate Finder
-
-The v0.6.0 candidate groups files by size and verifies potential matches with streamed SHA-256. Expand a group to review the retained copy, select redundant copies or protect favorites. Similar photos uses an optional visual comparison with no cleanup actions.
-
-### Stage 6 — Storage Analyzer and Cleaner
-
-Compare reported capacity with the files actually scanned. Explore categories, largest folders and files, then review large files, modification dates, downloads, installers, old archives, empty folders and eligible closed ZIP previews. Operation Manager tracks scans and cleanup. The clock button opens up to 30 saved summaries.
-
-Both stages await CI and device testing. [Read about platform limits and safeguards](FEATURES.md).
-
-### Stage 7 — Document Studio
-
-- [ ] PDF viewing
-- [ ] Image to PDF
-- [ ] Text to PDF
-- [ ] PDF merging
-- [ ] PDF splitting
-- [ ] PDF compression
-- [ ] PDF page organization
-- [ ] Word document creation
-- [ ] PowerPoint presentation creation
-- [ ] Document export
-- [ ] Supported document editing
-
-### Stage 8 — Universal File Conversion
-
-Source implementation available for review. [Format coverage, remaining gaps and platform checks](RELEASE-0.8.0.md) are documented separately. Both builds and manual testing are pending.
-
-### Stage 9 — Advanced Search
-
-Search by name, type, extension, size, modification date and supported document text. Save filters, change the result view or select several items for Operations. This candidate uses fresh scans and limited folder hints. Background indexing remains open.
-
-### Stage 10 — SmartVault Drop
-
-Opt-in private IPv4 discovery, verified TLS sessions, approval, folder streaming, integrity checks, cancellation and local history are implemented in source. Real devices and firewall behavior still require testing. See the [candidate report](RELEASE-0.10.0.md).
-
-### Future — Privacy and Security
-
-- [ ] Secure folders
-- [ ] Application lock
-- [ ] PIN protection
-- [ ] Biometric authentication
-- [ ] File encryption
-- [ ] Secure backup
-- [ ] File restoration
-- [ ] Privacy settings
-- [ ] Improved recovery tools
-
-### Stage 11 — UI and Performance
-
-- [ ] Additional themes
-- [ ] Custom accent colors
-- [ ] Improved animations
-- [ ] Responsive interface improvements
-- [ ] Large folder optimization
-- [ ] Memory optimization
-- [ ] Accessibility improvements
-- [ ] Improved cross-platform consistency
-
-### Stage 12 — Production Release
-
-- [ ] Full regression testing
-- [ ] Security review
-- [ ] Performance testing
-- [ ] Bug fixes
-- [ ] Improved onboarding
-- [ ] Application documentation
-- [ ] Android release preparation
-- [ ] Windows installer
-- [ ] Application signing
-- [ ] Production release
-
-Target: SmartVault v1.0.0
+| Version | Update | Status |
+|---|---|---|
+| v0.1.0 | Initial Prototype | ✅ Released |
+| v0.1.5 | Stability Update | ✅ Released |
+| v0.2.0 | Operation Manager | ✅ Released |
+| v0.2.5 | Complete UI Overhaul | ✅ Released |
+| v0.6.0 | Advanced File Management, Archives and Storage Tools | ✅ Released |
+| v0.7.0 | Document Studio | ✅ Released |
+| v0.10.0 | Power & Connectivity Update | 🚀 Pre-release |
 
 ---
 
-## Technology Stack
+## Stage 1 — Foundation and Stabilization
+
+- [x] Flutter project initialization.
+- [x] Android and Windows configuration.
+- [x] Project architecture.
+- [x] Responsive navigation.
+- [x] Basic file management.
+- [x] Android shared storage integration.
+- [x] Storage permissions.
+- [x] Automated build pipelines.
+- [x] Initial public release.
+- [x] Cross-platform stabilization.
+
+## Stage 2 — Operation Manager
+
+- [x] Centralized operation architecture.
+- [x] Operation queue.
+- [x] Operation Center.
+- [x] Progress tracking.
+- [x] Supported pause and resume.
+- [x] Operation cancellation.
+- [x] Conflict resolution.
+- [x] Operation history.
+- [x] Recovery journal.
+- [x] Multi-selection and bulk operations.
+
+## Stage 2.5 — Complete UI Overhaul
+
+- [x] Redesigned dashboard.
+- [x] Premium dark interface.
+- [x] Blue accent styling.
+- [x] Responsive desktop layouts.
+- [x] Responsive mobile layouts.
+- [x] Improved navigation.
+- [x] Refined visual experience.
+
+## Stage 3 — Advanced File Manager
+
+- [x] Advanced Workspace.
+- [x] Folder tabs.
+- [x] Favorites.
+- [x] Sorting preferences.
+- [x] File previews.
+- [x] Recoverable Workspace Trash.
+- [x] Windows dual-pane layouts.
+- [x] Windows drag-and-drop support.
+
+## Stage 4 — Archive Manager
+
+- [x] ZIP creation.
+- [x] ZIP extraction.
+- [x] Archive browsing.
+- [x] Selected file extraction.
+- [x] Compression level selection.
+- [x] Archive operation tracking.
+- [ ] Additional archive format support.
+
+## Stage 5 — Duplicate Finder
+
+- [x] Duplicate file detection.
+- [x] SHA-256 file comparison.
+- [x] Duplicate grouping.
+- [x] Manual duplicate review.
+- [x] Similar-photo review.
+- [x] Cleanup confirmation.
+
+## Stage 6 — Storage Analyzer and Smart Cleanup
+
+- [x] Storage analysis.
+- [x] Category breakdown.
+- [x] Large file detection.
+- [x] Empty folder detection.
+- [x] Old file recommendations.
+- [x] Storage cleanup review.
+- [x] Scan history.
+
+## Stage 7 — Document Studio
+
+- [x] Supported document viewing.
+- [x] PDF creation.
+- [x] DOCX creation.
+- [x] PPTX creation.
+- [x] Text notes.
+- [x] Supported document exports.
+- [ ] Advanced PDF editing and processing enhancements.
+- [ ] Extended Office compatibility.
+
+## Stage 8 — Universal File Conversion
+
+**Included in v0.10.0 Pre-release**
+
+- [x] File Conversion Studio.
+- [x] Supported image conversion.
+- [x] Selected document exports.
+- [x] Batch conversion.
+- [x] Supported audio processing.
+- [x] Platform-specific media conversion.
+- [ ] Extended media format compatibility.
+
+## Stage 9 — Advanced Search
+
+**Included in v0.10.0 Pre-release**
+
+- [x] Global search.
+- [x] Folder-specific search.
+- [x] Advanced filters.
+- [x] Supported content search.
+- [x] Saved searches.
+- [x] Search history.
+- [x] Multiple result selection.
+- [ ] Persistent background indexing.
+
+## Stage 10 — SmartVault Drop
+
+**Included in v0.10.0 Pre-release**
+
+- [x] Local wireless file sharing implementation.
+- [x] Nearby device discovery.
+- [x] Manual connection support.
+- [x] Transfer approval.
+- [x] Transfer verification.
+- [x] File integrity checking.
+- [x] Transfer cancellation.
+- [x] Transfer history.
+- [ ] Extended cross-device compatibility verification.
+- [ ] Additional connectivity and reliability improvements.
+
+---
+
+# 🔮 Upcoming Features
+
+## Stage 11 — App Manager and Advanced Uninstaller
+
+**Target Version: v0.11.0**
+
+### Windows
+
+- [ ] Installed application management.
+- [ ] Third-party software detection.
+- [ ] EXE and MSI application support.
+- [ ] Supported Microsoft Store application management.
+- [ ] Application size and publisher information.
+- [ ] Standard software uninstallation.
+- [ ] Batch uninstallation.
+- [ ] Leftover file detection.
+- [ ] Broken uninstall entry detection.
+- [ ] Application storage analysis.
+- [ ] Protected system component safeguards.
+- [ ] Uninstallation history.
+
+### Android
+
+- [ ] Supported installed application management.
+- [ ] Application information.
+- [ ] Application storage details.
+- [ ] System-confirmed application uninstallation.
+
+---
+
+## Stage 12 — Privacy and Security
+
+**Target Version: v0.12.0**
+
+- [ ] Secure folders.
+- [ ] Application lock.
+- [ ] PIN protection.
+- [ ] Biometric authentication.
+- [ ] Private file storage.
+- [ ] File encryption.
+- [ ] Secure backup and restoration.
+- [ ] Privacy controls.
+- [ ] Improved recovery tools.
+
+---
+
+## Stage 13 — Customization and Performance
+
+**Target Version: v0.13.0**
+
+### Appearance
+
+- [ ] Light mode.
+- [ ] Dark mode enhancements.
+- [ ] AMOLED black mode.
+- [ ] System theme synchronization.
+- [ ] Custom accent colors.
+- [ ] Adjustable transparency and blur.
+- [ ] Custom backgrounds.
+- [ ] Theme presets.
+- [ ] Live customization previews.
+
+### Functional Dashboard
+
+- [ ] Interactive dashboard widgets.
+- [ ] Drag-and-drop widget rearrangement.
+- [ ] Resizable dashboard widgets.
+- [ ] Custom Quick Access shortcuts.
+- [ ] Personalized dashboard layouts.
+- [ ] Multiple dashboard presets.
+- [ ] Direct access to productivity tools.
+- [ ] Active transfer monitoring.
+- [ ] Interactive storage visualization.
+- [ ] User-controlled recommendations.
+
+### File Explorer Personalization
+
+- [ ] Custom folder colors.
+- [ ] Custom folder icons.
+- [ ] Adjustable icon sizes.
+- [ ] Adjustable text sizes.
+- [ ] Customizable sidebar.
+- [ ] Individual folder preferences.
+- [ ] Theme import and export.
+
+### Performance
+
+- [ ] Large directory optimization.
+- [ ] Memory optimization.
+- [ ] Cache management.
+- [ ] Adjustable animation preferences.
+- [ ] Low-power mode.
+- [ ] Accessibility improvements.
+- [ ] Improved cross-platform consistency.
+
+---
+
+## Stage 14 — SmartVault AI
+
+**Target Version: v0.14.0**
+
+An optional AI-assisted experience designed to simplify file management and productivity.
+
+### AI Integration
+
+- [ ] Direct ChatGPT account connection where supported.
+- [ ] Google Gemini integration feasibility testing.
+- [ ] AI provider selection.
+- [ ] Account connection and disconnection.
+- [ ] Simplified authentication without manual API key entry where supported.
+- [ ] Offline AI feasibility evaluation.
+
+### AI File Management
+
+- [ ] Natural-language file search.
+- [ ] Intelligent file organization.
+- [ ] AI-assisted file renaming.
+- [ ] Storage recommendations.
+- [ ] File categorization.
+- [ ] Intelligent cleanup suggestions.
+
+### AI Document Studio
+
+- [ ] Document summarization.
+- [ ] Document-based questions and answers.
+- [ ] AI-assisted document creation.
+- [ ] Presentation generation.
+- [ ] Document translation.
+- [ ] Study notes generation.
+- [ ] Writing assistance.
+
+### AI Privacy
+
+- [ ] Optional AI functionality.
+- [ ] Explicit permission before sharing file contents.
+- [ ] Secure account authentication.
+- [ ] Confirmation before destructive operations.
+- [ ] User-controlled AI history.
+
+AI integrations are planned features and depend on provider availability, authorization requirements, usage limits and technical feasibility.
+
+---
+
+## Final Stage — Production Release
+
+**Target Version: v1.0.0**
+
+- [ ] Complete regression testing.
+- [ ] Security review.
+- [ ] Performance optimization.
+- [ ] File safety verification.
+- [ ] Cross-platform compatibility testing.
+- [ ] Bug fixes.
+- [ ] Improved onboarding.
+- [ ] Complete application documentation.
+- [ ] Android production preparation.
+- [ ] Windows installer.
+- [ ] Application signing.
+- [ ] Production release.
+
+### 🎯 Target Launch — January 2027
+
+Release targets may change based on testing, reliability and development progress.
+
+**[View the Complete Development Roadmap](ROADMAP.md)**
+
+---
+
+# 🛠️ Technology Stack
 
 | Technology | Purpose |
-|------------|---------|
-| Flutter | Cross-platform application framework |
+|---|---|
+| Flutter | Cross-platform application development |
 | Dart | Application programming language |
 | Kotlin | Android native integration |
-| C++ | Windows application integration |
-| Material Design | User interface |
+| C++ | Windows native integration |
+| Material Design | User interface components |
+| Android Storage APIs | Shared storage management |
+| Storage Access Framework | User-controlled document access |
+| SharedPreferences | Local preference storage |
+| PDFium | PDF rendering |
+| FFmpeg | Optional external media processing |
+| SHA-256 | File integrity and duplicate verification |
+| TLS | Protected local transfer sessions |
 | GitHub | Source code management |
 | GitHub Actions | Automated testing and builds |
 
 ---
 
-## Project Architecture
+# 🏗️ Project Architecture
 
-SmartVault uses a modular architecture designed
-for maintainability, scalability and cross-platform
-development.
+SmartVault uses a modular architecture designed for maintainability, scalability and cross-platform development.
 
 Major application modules include:
 
 - Dashboard
+- Workspace
 - File Manager
 - Android Storage
 - Windows Storage
@@ -392,147 +929,217 @@ Major application modules include:
 - Recovery Journal
 - Operation Persistence
 - Operation Center
-
-Advanced Search and SmartVault Drop extend Workspace and use the existing file safety and Operations services.
-
----
-
-## Build from Source
-
-### Requirements
-
-- Flutter SDK
-- Dart SDK
-- Git
-- Android SDK for Android builds
-- Visual Studio with Desktop development
-  with C++ for Windows builds
-
-### Clone the Repository
-
-    git clone https://github.com/Devender813/SmartVault.git
-    cd SmartVault
-
-### Install Dependencies
-
-    flutter pub get
-
-### Analyze and Test
-
-    flutter analyze
-    flutter test
-
-### Build Android APK
-
-    flutter build apk --release
-
-### Build Windows Application
-
-    flutter build windows --release
+- Archive Manager
+- Duplicate Finder
+- Storage Analyzer
+- Smart Cleanup
+- Document Studio
+- File Conversion Studio
+- Advanced Search
+- SmartVault Drop
 
 ---
 
-## Automated Builds
+# 💻 Build from Source
 
-SmartVault uses GitHub Actions for automated
-development verification.
+## Requirements
 
-The workflow includes:
+- Flutter 3.50 or newer.
+- Dart 3.14 or newer.
+- Git.
+- Android SDK for Android builds.
+- Visual Studio with Desktop development with C++ for Windows builds.
+- Complete `assets/studio/` directory.
+- Access to required native PDFium artifacts during builds.
 
-- Dart formatting
-- Flutter static analysis
-- Automated tests
-- Android release APK compilation
-- Windows release compilation
+## Clone the Repository
 
-[View GitHub Actions](https://github.com/Devender813/SmartVault/actions)
+```bash
+git clone https://github.com/Devender813/SmartVault.git
+cd SmartVault
+```
+
+## Install Dependencies
+
+```bash
+flutter pub get
+```
+
+## Analyze and Test
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Build Android APK
+
+```bash
+flutter build apk --release
+```
+
+## Build Windows Application
+
+```bash
+flutter build windows --release
+```
 
 ---
 
-## File Safety
+# ⚙️ Automated Builds
 
-SmartVault is designed to prioritize file safety
-during file operations.
+SmartVault uses GitHub Actions for automated development verification.
+
+The workflows include:
+
+- Dart formatting.
+- Flutter static analysis.
+- Automated Flutter tests.
+- Android release APK compilation.
+- Windows release compilation.
+
+**[View GitHub Actions](https://github.com/Devender813/SmartVault/actions)**
+
+---
+
+# 🛡️ File Safety
+
+SmartVault prioritizes file safety during file management operations.
 
 Current safeguards include:
 
-- File path validation
-- Destination conflict detection
-- Transfer verification
-- Temporary workspace management
-- Protected recovery information
-- Interrupted operation detection
-- Conservative retry eligibility
-- Destructive operation confirmations
+- File path validation.
+- Destination conflict detection.
+- Transfer verification.
+- Temporary workspace management.
+- Protected recovery information.
+- Interrupted operation detection.
+- Conservative retry eligibility.
+- Destructive operation confirmations.
+- Duplicate file verification.
+- User-controlled cleanup operations.
 
-SmartVault is still under active development.
-Users should maintain backups of important files.
+### Important Information
 
-Automatic cleanup of submitted import staging files
-remains disabled. Workspace Trash uses sibling folders. Moving or deleting their parent may make recovery impossible. Classic permanent deletion bypasses Trash.
-
-Some interrupted or partially completed operations
-may require manual inspection.
-
----
-
-## Privacy
-
-Drop sends a temporary device alias, platform, transfer role, public certificate fingerprint prefix and availability over the LAN while discoverable. Pair only with a device you control or trust. Recent searches may contain sensitive queries. Saved searches, folder hints, transfer dates, paths and peer IP addresses are local preferences. Clear unwanted history in each tool.
-
-SmartVault performs its core file management
-operations locally on the device.
-
-Storage permissions are required to access and
-manage user-selected files and supported storage
-locations.
-
-Users remain responsible for the permissions
-they grant and the file operations they authorize.
+- SmartVault is still under active development.
+- Users should maintain backups of important files.
+- Workspace Trash keeps files beside their original location and continues to occupy storage space.
+- Moving or deleting a parent directory may prevent recovery of associated Trash items.
+- Classic permanent deletion bypasses Trash.
+- Automatic cleanup of submitted import staging files remains disabled.
+- Some interrupted operations may require manual inspection.
+- Users should verify converted and transferred files before deleting originals.
 
 ---
 
-## Feedback and Bug Reports
+# 🔒 Privacy
+
+SmartVault aims to keep users in control of their files and personal information.
+
+- Core file management operations are performed locally.
+- Storage analysis and duplicate scanning operate locally.
+- Document processing supports local workflows.
+- File conversion does not require cloud processing.
+- SmartVault Drop uses local network communication.
+- Storage access is used for file management functionality.
+- Users control supported file sharing and cleanup operations.
+
+### SmartVault Drop Privacy
+
+While discoverable, SmartVault Drop advertises a temporary device alias, platform, transfer role, public certificate fingerprint prefix and availability over the local network.
+
+Pair only with devices you control or trust.
+
+### Local History
+
+Recent searches, saved searches, folder hints, transfer dates, file paths and peer IP addresses may be stored locally.
+
+Users can clear unwanted history through the relevant tools.
+
+Future AI features will remain optional and will require appropriate user authorization before sharing file contents with external providers.
+
+---
+
+# 📚 Documentation
+
+| Document | Description |
+|---|---|
+| [README.md](README.md) | Project overview |
+| [ROADMAP.md](ROADMAP.md) | Development roadmap |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [FEATURES.md](FEATURES.md) | Feature documentation and limitations |
+| [DROP-UPDATE.md](DROP-UPDATE.md) | SmartVault Drop setup |
+| [RELEASE-0.10.0.md](RELEASE-0.10.0.md) | Release verification and technical details |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Third-party software notices |
+
+---
+
+# 🐛 Feedback and Bug Reports
 
 Found a bug or have a feature suggestion?
 
-Open an issue on GitHub.
-
-[Report an Issue](https://github.com/Devender813/SmartVault/issues)
+**[Open a GitHub Issue](https://github.com/Devender813/SmartVault/issues)**
 
 Please include:
 
-- Application version
-- Operating system
-- Description of the issue
-- Steps to reproduce
-- Expected behavior
-- Actual behavior
-- Screenshots or relevant logs, if available
+- Application version.
+- Operating system.
+- Device information.
+- Description of the issue.
+- Steps to reproduce.
+- Expected behavior.
+- Actual behavior.
+- Screenshots or relevant logs, if available.
 
-Avoid including private files or sensitive paths
-in public bug reports.
+For SmartVault Drop issues, include the sending and receiving platforms, transfer direction and the step where the problem occurred.
 
----
-
-## Development Status
-
-SmartVault is under active development.
-
-- Stage 1: Foundation and Stabilization — Completed
-- Stage 2: Operation Manager — Completed
-- Stages 3 and 4 — Local v0.4.0 baseline, ZIP regression verification pending
-- Stages 5 and 6 — Combined v0.6.0 candidate awaiting verification
-
-The roadmap may evolve as development continues.
+Avoid including private files, sensitive paths, IP addresses or verification details in public bug reports.
 
 ---
 
-## Developer
+# 📈 Development Status
 
-Developed and maintained by
-[Devender](https://github.com/Devender813).
+| Milestone | Status |
+|---|---|
+| Foundation and Stabilization | ✅ Completed |
+| Operation Manager | ✅ Completed |
+| Complete UI Overhaul | ✅ Completed |
+| Advanced File Manager | ✅ Released |
+| Archive Manager | ✅ ZIP support released |
+| Duplicate Finder | ✅ Released |
+| Storage Analyzer | ✅ Released |
+| Document Studio | ✅ Released |
+| Universal File Conversion | 🚀 Pre-release |
+| Advanced Search | 🚀 Pre-release |
+| SmartVault Drop | 🚀 Pre-release |
+| App Manager and Uninstaller | ⏳ Planned |
+| Privacy and Security | ⏳ Planned |
+| Customization and Performance | ⏳ Planned |
+| SmartVault AI | ⏳ Planned |
+| Production Release | 🎯 January 2027 target |
 
 ---
 
-**SmartVault — Your Files. Your Space. Your Control.**
+# 👨‍💻 Developer
+
+**Devender**
+
+GitHub: [@Devender813](https://github.com/Devender813)
+
+SmartVault is an independently developed project built with the goal of creating a powerful, polished and accessible file management and productivity experience.
+
+---
+
+## ⭐ Support SmartVault
+
+If you find SmartVault useful, consider starring the repository, reporting bugs or sharing your feedback.
+
+Your support helps improve SmartVault.
+
+---
+
+# SmartVault
+
+### Your Files. Your Space. Your Control.
+
+**Android & Windows | Coming January 2027**
